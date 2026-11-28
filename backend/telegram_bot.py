@@ -425,13 +425,6 @@ class TelegramBotManager:
                         f"⏳ H2H ve form verileri (Bu biraz sürebilir)",
                         parse_mode='HTML'
                     )
-                        f"✅ <b>Maçlar Kaydedildi!</b>\n\n"
-                        f"{cleanup_msg}"
-                        f"📊 <b>{success_count}</b> maç kaydedildi\n\n"
-                        f"🔄 İlk oranlar kaydediliyor...\n"
-                        f"📊 Maç detayları çekiliyor (H2H, form)...",
-                        parse_mode='HTML'
-                    )
                     
                     # Match details fetch (thread'de çalıştır, 1-2 dakika sürebilir)
                     # Returns: (success_count, error_count, skipped_count)
