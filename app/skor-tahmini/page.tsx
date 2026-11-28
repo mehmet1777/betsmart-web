@@ -39,8 +39,8 @@ export default function SkorTahmini() {
   const CORRECT_PASSWORD = 'Bet17';
 
   useEffect(() => {
-    // Local storage'dan kontrol et
-    const savedAuth = localStorage.getItem('skorTahminAuth');
+    // Session storage'dan kontrol et (tarayıcı kapanınca siler)
+    const savedAuth = sessionStorage.getItem('skorTahminAuth');
     if (savedAuth === CORRECT_PASSWORD) {
       setIsAuthenticated(true);
     }
@@ -194,7 +194,7 @@ export default function SkorTahmini() {
     e.preventDefault();
     if (passwordInput === CORRECT_PASSWORD) {
       setIsAuthenticated(true);
-      localStorage.setItem('skorTahminAuth', CORRECT_PASSWORD);
+      sessionStorage.setItem('skorTahminAuth', CORRECT_PASSWORD);
       setPasswordError('');
     } else {
       setPasswordError('Yanlış şifre! Lütfen tekrar deneyin.');
