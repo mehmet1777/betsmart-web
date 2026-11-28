@@ -452,9 +452,9 @@ def analyze_all_matches():
                     batch = insert_data[i:i + batch_size]
                     client_admin.table('score_predictions').insert(batch).execute()
                 
-                print(f"✅ Supabase'e {len(predictions)} tahmin kaydedildi")
+                print(f"[OK] Supabase'e {len(predictions)} tahmin kaydedildi")
             else:
-                print("⚠️  Tahmin yok, Supabase güncellemesi atlandı")
+                print("[!] Tahmin yok, Supabase guncellemesi atlandi")
         
         except Exception as e:
             # Supabase hatası - detayları göster
