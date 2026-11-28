@@ -112,7 +112,8 @@ export default function SkorTahmini() {
     'Fransa Ligue 1', 'Fransa Ligue 2',
     'Hollanda Eredivisie', 'Hollanda Eerste Divisie',
     'Norveç Eliteserien', 'Norveç 1. Lig',
-    'Meksika Liga MX', 'Meksika Liga de Expansión MX'
+    'Meksika Liga MX', 'Meksika Liga de Expansión MX',
+    'Arjantin Premier Lig'
   ];
 
   const isMajorLeague = (league: string): boolean => {
