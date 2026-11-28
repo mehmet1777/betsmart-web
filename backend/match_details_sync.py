@@ -14,21 +14,13 @@ def sync_match_details_to_supabase(match_uuid, force_update=False):
         force_update: True ise mevcut kayıt varsa güncelle
         
     Returns:
-        (success: bool, error: str or "skipped")
+        (success: bool, error: str or None)
     """
     try:
+        from supabase_sync import get_supabase_client
         client = get_supabase_client()
         
-        # Önce kontrol et: Bu maç daha önce çekilmiş mi?
-        if not force_update:
-            existing = client.table('match_details').select('id').eq(
-                'match_uuid', match_uuid
-            ).execute()
-            
-            if existing.data and len(existing.data) > 0:
-                return (True, "skipped")  # Skipped flag
-        
-        # API'den çek
+        # API'den çek (artık duplicate kontrol yok, missing_uuids'te zaten sadece eksikler var)
         success, data, error = fetch_match_details(match_uuid)
         
         if not success:
@@ -75,8 +67,22 @@ def sync_multiple_matches(match_uuids, max_workers=2):
     try:
         from supabase_sync import get_supabase_client
         client = get_supabase_client()
-        existing_result = client.table('match_details').select('match_uuid').execute()
-        existing_uuids = {item['match_uuid'] for item in existing_result.data if item.get('match_uuid')}
+        
+        # TÜM kayıtları çek (limit yok)
+        all_existing_uuids = set()
+        offset = 0
+        batch_size = 1000
+        
+        while True:
+            result = client.table('match_details').select('match_uuid').range(offset, offset + batch_size - 1).execute()
+            if not result.data:
+                break
+            all_existing_uuids.update({item['match_uuid'] for item in result.data if item.get('match_uuid')})
+            if len(result.data) < batch_size:
+                break
+            offset += batch_size
+        
+        existing_uuids = all_existing_uuids
         print(f"📦 Supabase'de {len(existing_uuids)} maç detayı mevcut")
     except Exception as e:
         print(f"⚠️  Supabase kontrol hatası: {e}, devam ediliyor...")
@@ -115,12 +121,12 @@ def sync_multiple_matches(match_uuids, max_workers=2):
             try:
                 success, error = future.result()
                 if success:
-                    if error == "skipped":  # Artık gelmeyecek ama yine de kontrol et
-                        pass
-                    else:
-                        success_count += 1
+                    success_count += 1
                 else:
                     error_count += 1
+                    # Hata detayını logla
+                    if error:
+                        print(f"      Hata: {error[:60]}")
                     
                 # Progress göster
                 print(f"[{completed}/{total}] %{progress:.1f} | ✅ {success_count} | ❌ {error_count}")
