@@ -304,7 +304,11 @@ def analyze_all_matches():
         print(f"SKOR TAHMINI ANALIZI - {datetime.now().strftime('%H:%M:%S')}")
         print("="*80)
         
+        # READ için anon key
         client = get_supabase_client()
+        
+        # WRITE için service_role key (RLS bypass)
+        client_admin = get_supabase_client(use_service_role=True)
         
         # 1. future_matches'ten tüm maçları çek
         matches_result = client.table('future_matches')\
@@ -416,11 +420,18 @@ def analyze_all_matches():
         
         # SUPABASE'E KAYDET
         try:
-            # Önce eski tahminleri temizle (bugünden eskiler)
-            client.table('score_predictions').delete().lt('datetime', datetime.now().strftime('%d.%m.%Y')).execute()
-            
             if predictions:
-                # Yeni tahminleri ekle
+                # Önce bu maçların eski tahminlerini sil (match_uuid bazlı)
+                match_uuids = [p['match_uuid'] for p in predictions]
+                
+                # Batch delete (her birini tek tek)
+                for uuid in match_uuids:
+                    try:
+                        client_admin.table('score_predictions').delete().eq('match_uuid', uuid).execute()
+                    except:
+                        pass  # Zaten yoksa sorun değil
+                
+                # Yeni tahminleri ekle (insert)
                 insert_data = []
                 for pred in predictions:
                     insert_data.append({
@@ -439,14 +450,19 @@ def analyze_all_matches():
                 batch_size = 1000
                 for i in range(0, len(insert_data), batch_size):
                     batch = insert_data[i:i + batch_size]
-                    client.table('score_predictions').upsert(batch, on_conflict='match_uuid').execute()
+                    client_admin.table('score_predictions').insert(batch).execute()
                 
                 print(f"✅ Supabase'e {len(predictions)} tahmin kaydedildi")
             else:
                 print("⚠️  Tahmin yok, Supabase güncellemesi atlandı")
         
         except Exception as e:
-            print(f"❌ Supabase kayıt hatası: {e}")
+            # Supabase hatası - detayları göster
+            error_msg = str(e)
+            if hasattr(e, 'message'):
+                error_msg = e.message
+            print(f"Supabase kayit hatasi: {error_msg}")
+            # traceback.print_exc() - Windows encoding sorunu
         
         result = {
             'total_matches': total_matches,

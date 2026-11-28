@@ -13,13 +13,26 @@ load_dotenv()
 
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY")
+SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
 
-def get_supabase_client() -> Client:
-    """Supabase client oluştur"""
-    if not SUPABASE_URL or not SUPABASE_KEY:
-        raise ValueError("SUPABASE_URL ve SUPABASE_KEY .env dosyasında tanımlı olmalı!")
+def get_supabase_client(use_service_role=False) -> Client:
+    """
+    Supabase client oluştur
     
-    return create_client(SUPABASE_URL, SUPABASE_KEY)
+    Args:
+        use_service_role: True ise service_role_key kullan (RLS bypass)
+    """
+    if not SUPABASE_URL:
+        raise ValueError("SUPABASE_URL .env dosyasında tanımlı olmalı!")
+    
+    if use_service_role:
+        if not SUPABASE_SERVICE_ROLE_KEY:
+            raise ValueError("SUPABASE_SERVICE_ROLE_KEY .env dosyasında tanımlı olmalı!")
+        return create_client(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
+    else:
+        if not SUPABASE_KEY:
+            raise ValueError("SUPABASE_KEY .env dosyasında tanımlı olmalı!")
+        return create_client(SUPABASE_URL, SUPABASE_KEY)
 
 def clean_old_matches():
     """
