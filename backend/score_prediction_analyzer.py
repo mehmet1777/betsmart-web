@@ -1,0 +1,495 @@
+﻿"""
+Score Prediction Analyzer - YENİ VERSİYON
+Düşük skorlu (toplam ≤3 gol) maçları analiz eder
+ÖNCELİK: H2H aralarındaki maçlar (%60 ağırlık)
+İKİNCİL: Form durumu (%40 ağırlık)
+"""
+import json
+from datetime import datetime, timedelta
+from supabase_sync import get_supabase_client
+
+
+def parse_match_datetime(datetime_str):
+    """Maç tarihini parse et: '27.11.2026 21:00' formatı"""
+    try:
+        date_part, time_part = datetime_str.split(' ')
+        day, month, year = date_part.split('.')
+        hour, minute = time_part.split(':')
+        return datetime(int(year), int(month), int(day), int(hour), int(minute))
+    except:
+        return None
+
+
+def is_future_match(datetime_str):
+    """Maç henüz başlamadı mı kontrol et"""
+    match_time = parse_match_datetime(datetime_str)
+    if not match_time:
+        return False
+    
+    now = datetime.now()
+    # Maç saati geçmemişse göster
+    return match_time > now
+
+
+def calculate_score_probability(match_data):
+    """
+    Düşük skorlu maç (toplam ≤3 gol) ihtimalini hesapla
+    
+    Öncelik Sırası:
+    1. H2H: Son 10 maçta kaç tanesi ≤3 gol bitti? (%60 ağırlık)
+    2. Form: Son 5 maçta takımlar düşük skorlu mu? (%40 ağırlık)
+    3. Bonus: 2-1/1-2 skorları varsa ekstra puan
+    """
+    probability = 0
+    reasons = []
+    
+    try:
+        # 1. HEAD TO HEAD (ÖNCELİK - %60 ağırlık)
+        h2h_data = match_data.get('h2h_data', {})
+        if h2h_data and isinstance(h2h_data, dict):
+            last_matches = h2h_data.get('matches', [])
+            
+            if last_matches and isinstance(last_matches, list):
+                total_h2h = min(len(last_matches), 10)
+                low_score_count = 0  # Toplam ≤3 gol
+                score_21_12_count = 0  # Tam 2-1 veya 1-2
+                
+                for match in last_matches[:10]:
+                    if isinstance(match, dict):
+                        score_home = match.get('score_home', 0)
+                        score_away = match.get('score_away', 0)
+                        total_goals = score_home + score_away
+                        
+                        # Toplam gol ≤3 mü?
+                        if total_goals <= 3:
+                            low_score_count += 1
+                        
+                        # Tam 2-1 veya 1-2 mi?
+                        if (score_home == 2 and score_away == 1) or (score_home == 1 and score_away == 2):
+                            score_21_12_count += 1
+                
+                if total_h2h > 0:
+                    # Düşük skorlu maç oranı (ANA FAKTÖR)
+                    low_score_ratio = (low_score_count / total_h2h) * 100
+                    
+                    # KRITIK: Minimum %85 düşük skorlu olmalı (daha sıkı!)
+                    if low_score_ratio >= 85:
+                        probability += low_score_ratio * 0.6  # %60 ağırlık
+                        reasons.append(f"H2H: Son {total_h2h} macin {low_score_count} tanesi <=3 gol (%{low_score_ratio:.0f})")
+                    else:
+                        # %85'in altındaysa ceza ver
+                        probability -= 25
+                        reasons.append(f"H2H: Sadece %{low_score_ratio:.0f} dusuk skorlu (yetersiz)")
+                    
+                    # YENİ: Son 3 maçı özel olarak kontrol et
+                    recent_3_high_score = 0
+                    for match in last_matches[:3]:
+                        if isinstance(match, dict):
+                            sh = match.get('score_home', 0)
+                            sa = match.get('score_away', 0)
+                            if (sh + sa) > 3:
+                                recent_3_high_score += 1
+                    
+                    if recent_3_high_score >= 1:
+                        penalty = recent_3_high_score * 15
+                        probability -= penalty
+                        reasons.append(f"H2H CEZA: Son 3 mactan {recent_3_high_score} tanesi >3 gol -{penalty}p")
+                    
+                    # 2-1/1-2 bonus
+                    if score_21_12_count > 0:
+                        bonus = score_21_12_count * 5
+                        probability += bonus
+                        reasons.append(f"H2H Bonus: {score_21_12_count} kez tam 2-1/1-2 bitti (+{bonus} puan)")
+        
+        
+        # 2. EV SAHİBİ FORM (%20 ağırlık)
+        home_form = match_data.get('form_home', {})
+        home_gf = 0
+        home_ga = 0
+        
+        if home_form and isinstance(home_form, dict):
+            home_matches = home_form.get('matches', [])
+            
+            if home_matches and isinstance(home_matches, list):
+                low_score_home_count = 0
+                
+                for match in home_matches[:5]:
+                    if isinstance(match, dict):
+                        score_home = match.get('score_home', 0)
+                        score_away = match.get('score_away', 0)
+                        total_goals = score_home + score_away
+                        
+                        if total_goals <= 3:
+                            low_score_home_count += 1
+                
+                if low_score_home_count > 0:
+                    home_ratio = (low_score_home_count / 5) * 100
+                    probability += home_ratio * 0.2  # %20 ağırlık
+                    reasons.append(f"Ev sahibi: Son 5 macin {low_score_home_count} tanesi <=3 gol (%{home_ratio:.0f})")
+            
+            # Ortalama gol istatistikleri - HER ZAMAN ÇALIŞ
+            home_gf = home_form.get('goals_for', 0)
+            home_ga = home_form.get('goals_against', 0)
+            
+        # Ev sahibi ortalama gol kontrolü - DIŞARIDA
+        if home_gf is not None and home_ga is not None and (home_gf > 0 or home_ga > 0):
+            avg_total = (home_gf + home_ga) / 5
+            if avg_total > 3.5:
+                probability -= 10
+                reasons.append(f"Ev sahibi CEZA: Ort {avg_total:.1f} gol/mac (yuksek) -10p")
+            else:
+                reasons.append(f"Ev sahibi: Ort {avg_total:.1f} gol/mac")
+        
+        
+        # 3. DEPLASMAN FORM (%20 ağırlık)
+        away_form = match_data.get('form_away', {})
+        away_gf = 0
+        away_ga = 0
+        
+        if away_form and isinstance(away_form, dict):
+            away_matches = away_form.get('matches', [])
+            
+            if away_matches and isinstance(away_matches, list):
+                low_score_away_count = 0
+                
+                for match in away_matches[:5]:
+                    if isinstance(match, dict):
+                        score_home = match.get('score_home', 0)
+                        score_away = match.get('score_away', 0)
+                        total_goals = score_home + score_away
+                        
+                        if total_goals <= 3:
+                            low_score_away_count += 1
+                
+                if low_score_away_count > 0:
+                    away_ratio = (low_score_away_count / 5) * 100
+                    probability += away_ratio * 0.2  # %20 ağırlık
+                    reasons.append(f"Deplasman: Son 5 macin {low_score_away_count} tanesi <=3 gol (%{away_ratio:.0f})")
+            
+            # Ortalama gol istatistikleri - HER ZAMAN ÇALIŞ
+            away_gf = away_form.get('goals_for', 0)
+            away_ga = away_form.get('goals_against', 0)
+        
+        # Deplasman ortalama gol kontrolü - DIŞARIDA
+        if away_gf is not None and away_ga is not None and (away_gf > 0 or away_ga > 0):
+            avg_total = (away_gf + away_ga) / 5
+            if avg_total >= 3.0:
+                probability -= 100
+                reasons.append(f"Deplasman RED: Ort {avg_total:.1f} gol/mac (cok yuksek) -100p")
+            elif avg_total >= 2.8:
+                penalty = int((avg_total - 2.5) * 10)
+                probability -= penalty
+                reasons.append(f"Deplasman CEZA: Ort {avg_total:.1f} gol/mac (yuksek) -{penalty}p")
+            else:
+                reasons.append(f"Deplasman: Ort {avg_total:.1f} gol/mac")
+        
+        
+        # 4. BEKLENEN GOL HESABI (Hucum vs Savunma Dengesi)
+        if home_gf and home_ga and away_gf and away_ga:
+            # Ortalama gol istatistikleri
+            home_avg_scored = home_gf / 5
+            home_avg_conceded = home_ga / 5
+            away_avg_scored = away_gf / 5
+            away_avg_conceded = away_ga / 5
+            
+            # Ev sahibi bu maçta kaç gol atacak? (hücumu vs rakip savunması)
+            home_expected = (home_avg_scored + away_avg_conceded) / 2
+            
+            # Deplasman bu maçta kaç gol atacak? (hücumu vs rakip savunması)
+            away_expected = (away_avg_scored + home_avg_conceded) / 2
+            
+            # Toplam beklenen gol
+            total_expected = home_expected + away_expected
+            
+            # YENİ: Daha sıkı eşik - >3.0 gol bile ceza
+            if total_expected > 3.5:
+                probability -= 30
+                reasons.append(f"Beklenen toplam: {total_expected:.1f} gol - BUYUK CEZA (cok yuksek) -30p")
+            elif total_expected > 3.0:
+                probability -= 15
+                reasons.append(f"Beklenen toplam: {total_expected:.1f} gol - CEZA (yuksek) -15p")
+            elif total_expected <= 2.5:
+                # Çok düşük - büyük bonus
+                bonus = int((2.5 - total_expected) * 15)
+                probability += bonus
+                reasons.append(f"Beklenen toplam: {total_expected:.1f} gol (Ev:{home_expected:.1f} + Depl:{away_expected:.1f}) +{bonus}p")
+            elif total_expected <= 3.0:
+                # Orta - küçük bonus
+                bonus = int((3.0 - total_expected) * 10)
+                probability += bonus
+                reasons.append(f"Beklenen toplam: {total_expected:.1f} gol (sinirda) +{bonus}p")
+        
+        
+        # 5. İLK YARI ANALİZİ (Bonus bilgi - kartlarda gösterilecek)
+        h2h_data = match_data.get('h2h_data', {})
+        home_form = match_data.get('form_home', {})
+        away_form = match_data.get('form_away', {})
+        
+        # Ev sahibi ilk yarı
+        home_half_goals = 0
+        home_half_matches = 0
+        
+        if home_form and isinstance(home_form, dict):
+            home_matches = home_form.get('matches', [])
+            if home_matches and isinstance(home_matches, list):
+                for match in home_matches[:5]:
+                    if isinstance(match, dict):
+                        half_home = match.get('half_score_home')
+                        half_away = match.get('half_score_away')
+                        if half_home is not None and half_away is not None:
+                            home_half_goals += (half_home + half_away)
+                            home_half_matches += 1
+        
+        # Deplasman ilk yarı
+        away_half_goals = 0
+        away_half_matches = 0
+        
+        if away_form and isinstance(away_form, dict):
+            away_matches = away_form.get('matches', [])
+            if away_matches and isinstance(away_matches, list):
+                for match in away_matches[:5]:
+                    if isinstance(match, dict):
+                        half_home = match.get('half_score_home')
+                        half_away = match.get('half_score_away')
+                        if half_home is not None and half_away is not None:
+                            away_half_goals += (half_home + half_away)
+                            away_half_matches += 1
+        
+        # İlk yarı ortalamalarını ekle
+        if home_half_matches > 0 and away_half_matches > 0:
+            home_half_avg = home_half_goals / home_half_matches
+            away_half_avg = away_half_goals / away_half_matches
+            reasons.append(f"Ilk yari: Ev {home_half_avg:.1f} | Deplasman {away_half_avg:.1f} gol/mac")
+        elif home_half_matches > 0:
+            home_half_avg = home_half_goals / home_half_matches
+            reasons.append(f"Ilk yari: Ev {home_half_avg:.1f} gol/mac")
+        elif away_half_matches > 0:
+            away_half_avg = away_half_goals / away_half_matches
+            reasons.append(f"Ilk yari: Deplasman {away_half_avg:.1f} gol/mac")
+        
+        
+        # Güven seviyesi
+        if probability >= 75:
+            confidence = 'high'
+        elif probability >= 60:
+            confidence = 'medium'
+        else:
+            confidence = 'low'
+        
+        # Max 100
+        probability = min(probability, 100)
+        
+        return {
+            'probability': round(probability, 1),
+            'confidence': confidence,
+            'reasons': reasons
+        }
+        
+    except Exception as e:
+        print(f"Hesaplama hatasi: {e}")
+        return {
+            'probability': 0,
+            'confidence': 'low',
+            'reasons': ['Analiz yapilamadi']
+        }
+
+
+def analyze_all_matches():
+    """
+    Tüm maçları analiz et ve düşük skorlu (≤3 gol) tahminleri bul
+    SADECE GELECEK MAÇLAR (henüz başlamamış veya 2 saat içinde başlayacak)
+    """
+    try:
+        print("\n" + "="*80)
+        print(f"SKOR TAHMINI ANALIZI - {datetime.now().strftime('%H:%M:%S')}")
+        print("="*80)
+        
+        client = get_supabase_client()
+        
+        # 1. future_matches'ten tüm maçları çek
+        matches_result = client.table('future_matches')\
+            .select('match_uuid,home_team,away_team,league,datetime')\
+            .execute()
+        
+        if not matches_result.data:
+            print("Mac bulunamadi")
+            return {
+                'total_matches': 0,
+                'matches_with_details': 0,
+                'predictions': [],
+                'timestamp': datetime.now().isoformat()
+            }
+        
+        # FILTRE: Sadece gelecek maçları al
+        future_matches = []
+        past_matches = 0
+        
+        for match in matches_result.data:
+            datetime_str = match.get('datetime', '')
+            if is_future_match(datetime_str):
+                future_matches.append(match)
+            else:
+                past_matches += 1
+        
+        total_matches = len(future_matches)
+        print(f"Toplam mac: {len(matches_result.data)} (Gecmis: {past_matches}, Gelecek: {total_matches})")
+        
+        if total_matches == 0:
+            print("Gelecek mac bulunamadi")
+            result = {
+                'total_matches': 0,
+                'matches_with_details': 0,
+                'predictions': [],
+                'timestamp': datetime.now().isoformat()
+            }
+            
+            # JSON'a kaydet (0 maç olsa bile)
+            output_file = 'score_predictions.json'
+            with open(output_file, 'w', encoding='utf-8') as f:
+                json.dump(result, f, ensure_ascii=False, indent=2)
+            
+            print(f"Sonuclar kaydedildi: {output_file}")
+            print("="*80)
+            
+            return result
+        
+        # 2. match_details'ten detaylı verileri çek
+        details_result = client.table('match_details')\
+            .select('*')\
+            .execute()
+        
+        # match_uuid ile index oluştur
+        details_map = {}
+        if details_result.data:
+            for detail in details_result.data:
+                uuid = detail.get('match_uuid')
+                if uuid:
+                    details_map[uuid] = detail
+        
+        # Sadece future_matches'teki maçların kaç tanesinin detayı var?
+        future_match_uuids = {m.get('match_uuid') for m in future_matches if m.get('match_uuid')}
+        matches_with_details = len(future_match_uuids.intersection(details_map.keys()))
+        
+        print(f"Detayli: {matches_with_details}/{total_matches} (Supabase'de toplam {len(details_map)} kayit)")
+        
+        # 3. Her maç için analiz yap
+        predictions = []
+        
+        for match in future_matches:  # future_matches kullan (filtrelenmiş)
+            match_uuid = match.get('match_uuid')
+            
+            if not match_uuid or match_uuid not in details_map:
+                continue
+            
+            # Detaylı veri al
+            match_detail = details_map[match_uuid]
+            
+            # Olasılık hesapla
+            analysis = calculate_score_probability(match_detail)
+            
+            # Debug: İlk 3 maçın analizini göster
+            if len(predictions) < 3:
+                print(f"\nDebug - {match.get('home_team')} vs {match.get('away_team')}")
+                print(f"   Olasilik: %{analysis['probability']:.1f}")
+                print(f"   Nedenler: {analysis['reasons']}")
+            
+            # Minimum %85 güven eşiği (yüksek kalite)
+            if analysis['probability'] >= 85:
+                prediction = {
+                    'match_uuid': match_uuid,
+                    'home_team': match.get('home_team', ''),
+                    'away_team': match.get('away_team', ''),
+                    'league': match.get('league', ''),
+                    'datetime': match.get('datetime', ''),
+                    'probability': analysis['probability'],
+                    'confidence': analysis['confidence'],
+                    'reasons': analysis['reasons'],
+                    'predicted_scores': ['2-1', '1-2', '1-0', '0-1', '2-0', '0-2', '1-1']
+                }
+                predictions.append(prediction)
+        
+        # Olasılığa göre sırala
+        predictions.sort(key=lambda x: x['probability'], reverse=True)
+        
+        print(f"Tahmin: {len(predictions)} mac")
+        print(f"En yuksek: {predictions[0]['probability']:.1f}%" if predictions else "")
+        
+        # SUPABASE'E KAYDET
+        try:
+            # Önce eski tahminleri temizle (bugünden eskiler)
+            client.table('score_predictions').delete().lt('datetime', datetime.now().strftime('%d.%m.%Y')).execute()
+            
+            if predictions:
+                # Yeni tahminleri ekle
+                insert_data = []
+                for pred in predictions:
+                    insert_data.append({
+                        'match_uuid': pred['match_uuid'],
+                        'home_team': pred['home_team'],
+                        'away_team': pred['away_team'],
+                        'league': pred['league'],
+                        'datetime': pred['datetime'],
+                        'probability': pred['probability'],
+                        'confidence': pred['confidence'],
+                        'reasons': pred['reasons'],  # JSONB
+                        'predicted_scores': pred['predicted_scores']  # JSONB
+                    })
+                
+                # Batch insert (Supabase 1000 limit)
+                batch_size = 1000
+                for i in range(0, len(insert_data), batch_size):
+                    batch = insert_data[i:i + batch_size]
+                    client.table('score_predictions').upsert(batch, on_conflict='match_uuid').execute()
+                
+                print(f"✅ Supabase'e {len(predictions)} tahmin kaydedildi")
+            else:
+                print("⚠️  Tahmin yok, Supabase güncellemesi atlandı")
+        
+        except Exception as e:
+            print(f"❌ Supabase kayıt hatası: {e}")
+        
+        result = {
+            'total_matches': total_matches,
+            'matches_with_details': matches_with_details,
+            'predictions': predictions,
+            'timestamp': datetime.now().isoformat()
+        }
+        
+        # JSON'a da kaydet (backward compatibility)
+        output_file = 'score_predictions.json'
+        with open(output_file, 'w', encoding='utf-8') as f:
+            json.dump(result, f, ensure_ascii=False, indent=2)
+        
+        print(f"Sonuclar kaydedildi: {output_file}")
+        print("="*80)
+        
+        return result
+        
+    except Exception as e:
+        print(f"Analiz hatasi: {e}")
+        import traceback
+        traceback.print_exc()
+        return {
+            'total_matches': 0,
+            'matches_with_details': 0,
+            'predictions': [],
+            'timestamp': datetime.now().isoformat()
+        }
+
+
+if __name__ == '__main__':
+    # Test
+    result = analyze_all_matches()
+    
+    print(f"\nOzet:")
+    print(f"   Toplam: {result['total_matches']} mac")
+    print(f"   Detayli: {result['matches_with_details']} mac")
+    print(f"   Tahmin: {len(result['predictions'])} mac")
+    
+    if result['predictions']:
+        print(f"\nEn Iyi 5 Tahmin:")
+        for i, pred in enumerate(result['predictions'][:5], 1):
+            print(f"   {i}. {pred['home_team']} - {pred['away_team']}")
+            print(f"      Olasilik: %{pred['probability']:.1f} ({pred['confidence']})")
+            print(f"      Nedenler: {', '.join(pred['reasons'][:2])}")
+            print()
