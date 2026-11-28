@@ -8,7 +8,7 @@ const supabase = createClient(
 );
 
 export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+export const revalidate = 3600; // 60 dakika cache (skor tahminleri 20dk'da güncelleniyor)
 
 export async function GET() {
   try {

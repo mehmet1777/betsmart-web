@@ -58,7 +58,7 @@ export default function SkorTahmini() {
     
     try {
       const response = await fetch('/api/score-predictions', {
-        cache: 'no-store'
+        next: { revalidate: 1200 } // 20 dakika cache (backend 20dk'da günceller)
       });
       
       if (!response.ok) {
