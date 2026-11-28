@@ -113,7 +113,8 @@ export default function SkorTahmini() {
     'Hollanda Eredivisie', 'Hollanda Eerste Divisie',
     'Norveç Eliteserien', 'Norveç 1. Lig',
     'Meksika Liga MX', 'Meksika Liga de Expansión MX',
-    'Arjantin Premier Lig'
+    'Arjantin Premier Lig',
+    'Rusya Premier Lig'
   ];
 
   const isMajorLeague = (league: string): boolean => {
