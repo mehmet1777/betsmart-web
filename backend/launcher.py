@@ -286,22 +286,6 @@ class ModernLauncher:
                 self.root.after(0, lambda: self.status_label.config(text="✅ Takip sistemleri başlatıldı", fg="#00E676"))
                 time.sleep(0.5)
                 
-                # 3.5 Telegram Bot başlat (Ayrı terminal)
-                self.root.after(0, lambda: self.status_label.config(text="🤖 Telegram bot başlatılıyor...", fg="#00D9FF"))
-                telegram_script = os.path.join(backend_path, "telegram_bot.py")
-                
-                if os.path.exists(telegram_script):
-                    subprocess.Popen(['python', telegram_script],
-                                   cwd=backend_path,
-                                   creationflags=subprocess.CREATE_NEW_CONSOLE)
-                    print("✅ Telegram bot başlatıldı")
-                else:
-                    print(f"⚠️ telegram_bot.py bulunamadı: {telegram_script}")
-                
-                time.sleep(1)
-                self.root.after(0, lambda: self.status_label.config(text="✅ Telegram bot başlatıldı", fg="#00E676"))
-                time.sleep(0.5)
-                
                 # 4. GUI açılıyor (Telegram bot GUI içinde otomatik başlayacak)
                 self.root.after(0, lambda: self.status_label.config(text="🎯 Masaüstü uygulaması açılıyor...", fg="#00D9FF"))
                 time.sleep(0.5)
