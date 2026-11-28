@@ -12,7 +12,25 @@ export const revalidate = 0;
 
 export async function GET() {
   try {
-    // Supabase'den tahminleri çek (olasılığa göre sıralı)
+    // 1. Gelecek maçları say (başlamamış)
+    const { count: totalFutureMatches, error: futureError } = await supabase
+      .from('future_matches')
+      .select('*', { count: 'exact', head: true });
+
+    if (futureError) {
+      console.error('Future matches count error:', futureError);
+    }
+
+    // 2. Detaylı analizi yapılabilecek maçları say
+    const { count: matchesWithDetailsCount, error: detailsError } = await supabase
+      .from('match_details')
+      .select('*', { count: 'exact', head: true });
+
+    if (detailsError) {
+      console.error('Match details count error:', detailsError);
+    }
+
+    // 3. Tahminleri çek (kriterlere uygun)
     const { data: predictions, error } = await supabase
       .from('score_predictions')
       .select('*')
@@ -32,14 +50,10 @@ export async function GET() {
       );
     }
 
-    // Toplam maç sayısını hesapla (unique match_uuid)
-    const uniqueMatches = new Set(predictions?.map(p => p.match_uuid) || []);
-    const totalMatches = uniqueMatches.size;
-
     return NextResponse.json({
       success: true,
-      total_matches: totalMatches,
-      matches_with_details: totalMatches,
+      total_matches: totalFutureMatches || 0,
+      matches_with_details: matchesWithDetailsCount || 0,
       predictions: predictions || [],
       timestamp: new Date().toISOString()
     });
