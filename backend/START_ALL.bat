@@ -6,7 +6,7 @@ echo.
 echo 1. Python API (Port 5000)
 echo 2. Next.js Web (Port 3000)
 echo 3. Birlesik Takip Sistemi (20 dakikada bir)
-echo 4. Telegram Bot (Komut dinleme)
+echo 4. GUI Launcher (Telegram bot + yonetim paneli)
 echo.
 echo Baslatiliyor...
 echo.
@@ -37,8 +37,8 @@ start "BetSmart Tracking" cmd /k "python unified_tracker.py"
 REM Wait 2 seconds
 timeout /t 2 /nobreak > nul
 
-REM Start Telegram Bot
-start "BetSmart Telegram Bot" cmd /k "python telegram_bot.py"
+REM Start GUI Launcher (includes Telegram Bot)
+start "BetSmart GUI" cmd /k "python launcher.py"
 
 echo.
 echo Tum servisler baslatildi!
@@ -47,7 +47,7 @@ echo BILGISAYAR:
 echo    API: http://localhost:5000
 echo    Web: http://localhost:3000
 echo    Tracking: Arka planda calisiyor (20dk)
-echo    Telegram Bot: Komutlari dinliyor
+echo    GUI: Telegram bot + yonetim paneli
 echo.
 echo MOBIL (Ayni WiFi'de):
 echo    API: http://%IP%:5000
