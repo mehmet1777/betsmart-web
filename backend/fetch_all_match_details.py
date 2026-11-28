@@ -45,8 +45,8 @@ def fetch_all_match_details_for_future_matches():
             print("⚠️  Hiçbir maçta UUID yok (Mackolik fallback kullanılmış olabilir)")
             return (0, 0, no_uuid_count)
         
-        # Paralel çek (3 thread)
-        success_count, error_count = sync_multiple_matches(uuids, max_workers=3)
+        # Paralel çek (2 thread + 0.5s delay)
+        success_count, error_count = sync_multiple_matches(uuids, max_workers=2)
         
         print("\n" + "="*80)
         print("📊 MATCH DETAILS OZET")

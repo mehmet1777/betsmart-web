@@ -21,7 +21,7 @@ def fetch_mackolik_matches(days_ahead=2, status_callback=None):
         use_time_view = False  # İlk gün LİG'de bulamazsak, hep SAAT kullan
         
         # Bugünden itibaren belirtilen gün sayısı kadar çek
-        for day in range(days_ahead):
+        for day in range(days_ahead + 1):  # +1 eklendi
             target_date = datetime.now() + timedelta(days=day)
             date_str = target_date.strftime("%d.%m.%Y")
             

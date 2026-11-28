@@ -58,7 +58,7 @@ def sync_match_details_to_supabase(match_uuid, force_update=False):
         return (False, str(e))
 
 
-def sync_multiple_matches(match_uuids, max_workers=3):
+def sync_multiple_matches(match_uuids, max_workers=2):
     """
     Birden fazla maçın detaylarını çek (paralel)
     
@@ -71,20 +71,40 @@ def sync_multiple_matches(match_uuids, max_workers=3):
     """
     import concurrent.futures
     
-    total = len(match_uuids)
-    print(f"\n📊 {total} maçın detayları çekiliyor...")
+    # ÖNCELİKLE: Supabase'de hangi UUID'ler VAR, bir kerede öğren
+    try:
+        from supabase_sync import get_supabase_client
+        client = get_supabase_client()
+        existing_result = client.table('match_details').select('match_uuid').execute()
+        existing_uuids = {item['match_uuid'] for item in existing_result.data if item.get('match_uuid')}
+        print(f"📦 Supabase'de {len(existing_uuids)} maç detayı mevcut")
+    except Exception as e:
+        print(f"⚠️  Supabase kontrol hatası: {e}, devam ediliyor...")
+        existing_uuids = set()
+    
+    # Sadece olmayanları çek
+    missing_uuids = [uuid for uuid in match_uuids if uuid not in existing_uuids]
+    skipped_count = len(match_uuids) - len(missing_uuids)
+    
+    total = len(missing_uuids)
+    print(f"\n📊 Toplam: {len(match_uuids)} maç")
+    print(f"   ✅ Mevcut (skip): {skipped_count}")
+    print(f"   📡 Çekilecek: {total}")
     print(f"⚡ {max_workers} thread paralel çalışacak")
     print("="*80)
     
+    if total == 0:
+        print("✨ Tüm maçların detayı mevcut!")
+        return (0, 0)
+    
     success_count = 0
     error_count = 0
-    skipped_count = 0
     completed = 0
     
     with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
         futures = {
-            executor.submit(sync_match_details_to_supabase, uuid): uuid 
-            for uuid in match_uuids
+            executor.submit(sync_match_details_to_supabase, uuid, force_update=False): uuid 
+            for uuid in missing_uuids  # Sadece eksik olanlar
         }
         
         for future in concurrent.futures.as_completed(futures):
@@ -95,15 +115,15 @@ def sync_multiple_matches(match_uuids, max_workers=3):
             try:
                 success, error = future.result()
                 if success:
-                    if error == "skipped":  # Zaten var
-                        skipped_count += 1
+                    if error == "skipped":  # Artık gelmeyecek ama yine de kontrol et
+                        pass
                     else:
                         success_count += 1
                 else:
                     error_count += 1
                     
                 # Progress göster
-                print(f"[{completed}/{total}] %{progress:.1f} | ✅ {success_count} | ⏭️ {skipped_count} | ❌ {error_count}")
+                print(f"[{completed}/{total}] %{progress:.1f} | ✅ {success_count} | ❌ {error_count}")
                 
             except Exception as e:
                 error_count += 1
@@ -111,7 +131,6 @@ def sync_multiple_matches(match_uuids, max_workers=3):
     
     print("="*80)
     print(f"✅ Yeni eklenen: {success_count}")
-    print(f"⏭️  Zaten vardı: {skipped_count}")
     print(f"❌ Hatalı: {error_count}")
     
     return (success_count, error_count)

@@ -20,7 +20,7 @@ def fetch_sahadan_matches(days_ahead=2, status_callback=None):
         # Hedef tarih aralığını hesapla (bugün + days_ahead gün)
         today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
         target_dates = []
-        for day in range(days_ahead):
+        for day in range(days_ahead + 1):  # +1 eklendi: 0 ise sadece bugün
             target_date = today + timedelta(days=day)
             target_dates.append(target_date)
         

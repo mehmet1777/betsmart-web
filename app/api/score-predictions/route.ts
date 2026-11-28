@@ -1,36 +1,54 @@
+import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
 
-export const revalidate = 600; // 10 dakikada bir cache yenile
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+);
+
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export async function GET() {
   try {
-    // Backend'den oluşturulan JSON dosyasını oku
-    const filePath = path.join(process.cwd(), 'backend', 'score_predictions.json');
-    
-    // Dosya var mı kontrol et
-    if (!fs.existsSync(filePath)) {
-      return NextResponse.json({
-        total_matches: 0,
-        matches_with_details: 0,
-        predictions: [],
-        timestamp: new Date().toISOString(),
-        error: 'Henüz tahmin verisi oluşturulmadı'
-      });
+    // Supabase'den tahminleri çek (olasılığa göre sıralı)
+    const { data: predictions, error } = await supabase
+      .from('score_predictions')
+      .select('*')
+      .order('probability', { ascending: false });
+
+    if (error) {
+      console.error('Supabase error:', error);
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: error.message,
+          total_matches: 0,
+          matches_with_details: 0,
+          predictions: []
+        },
+        { status: 500 }
+      );
     }
-    
-    // JSON dosyasını oku
-    const fileContent = fs.readFileSync(filePath, 'utf-8');
-    const data = JSON.parse(fileContent);
-    
-    return NextResponse.json(data);
-    
-  } catch (error) {
+
+    // Toplam maç sayısını hesapla (unique match_uuid)
+    const uniqueMatches = new Set(predictions?.map(p => p.match_uuid) || []);
+    const totalMatches = uniqueMatches.size;
+
+    return NextResponse.json({
+      success: true,
+      total_matches: totalMatches,
+      matches_with_details: totalMatches,
+      predictions: predictions || [],
+      timestamp: new Date().toISOString()
+    });
+
+  } catch (error: any) {
     console.error('Score predictions API error:', error);
     return NextResponse.json(
       { 
-        error: 'Tahminler yüklenirken hata oluştu',
+        success: false, 
+        error: error.message,
         total_matches: 0,
         matches_with_details: 0,
         predictions: []

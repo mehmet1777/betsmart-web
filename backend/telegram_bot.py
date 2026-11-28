@@ -268,7 +268,7 @@ class TelegramBotManager:
             
             status_msg = await query.edit_message_text(
                 "🌐 <b>Veri kaynağından bilgiler alınıyor...</b>\n\n"
-                "📅 2 günlük maç takvimi kontrol ediliyor...\n"
+                "📅 Bugünün maç takvimi kontrol ediliyor...\n"
                 "⏳ Lütfen bekleyin...",
                 parse_mode='HTML'
             )
@@ -378,7 +378,7 @@ class TelegramBotManager:
             await status_msg.edit_text(
                 f"✅ <b>Maçlar Bulundu!</b>\n\n"
                 f"📊 Toplam <b>{unique_matches}</b> maç\n"
-                f"📅 2 günlük takvim\n\n"
+                f"📅 Bugünün takvimi\n\n"
                 f"⚙️ Supabase'e kaydediliyor...",
                 parse_mode='HTML'
             )
@@ -418,6 +418,13 @@ class TelegramBotManager:
                     from fetch_all_match_details import fetch_all_match_details_for_future_matches
                     
                     await status_msg.edit_text(
+                        f"✅ <b>Maçlar Kaydedildi!</b>\n\n"
+                        f"{cleanup_msg}"
+                        f"📊 <b>{success_count}</b> maç kaydedildi\n\n"
+                        f"🔄 Detaylı istatistikler çekiliyor...\n"
+                        f"⏳ H2H ve form verileri (Bu biraz sürebilir)",
+                        parse_mode='HTML'
+                    )
                         f"✅ <b>Maçlar Kaydedildi!</b>\n\n"
                         f"{cleanup_msg}"
                         f"📊 <b>{success_count}</b> maç kaydedildi\n\n"
@@ -544,6 +551,37 @@ class TelegramBotManager:
                     cache_status = "⚠️ Cache temizleme hatası"
                     print(f"Cache revalidation error: {e}")
                 
+                # Skor tahminlerini oluştur
+                score_pred_status = ""
+                try:
+                    await status_msg.edit_text(
+                        f"✅ <b>İşlem Tamamlandı!</b>\n\n"
+                        f"{cleanup_msg}"
+                        f"📊 <b>{success_count}</b> maç kaydedildi\n"
+                        f"☁️ Supabase'e yüklendi\n"
+                        f"{details_status}\n"
+                        f"🔄 Skor tahminleri oluşturuluyor...\n"
+                        f"⏳ Lütfen bekleyin...",
+                        parse_mode='HTML'
+                    )
+                    
+                    from score_prediction_analyzer import analyze_all_matches
+                    pred_result = await loop.run_in_executor(None, analyze_all_matches)
+                    
+                    pred_count = len(pred_result.get('predictions', []))
+                    pred_total = pred_result.get('total_matches', 0)
+                    
+                    if pred_count > 0:
+                        score_pred_status = f"⚡ <b>{pred_count}</b> skor tahmini oluşturuldu ({pred_total} maçtan)\n"
+                    else:
+                        score_pred_status = f"💡 Skor tahmini: Kriterlere uygun maç yok\n"
+                        
+                except Exception as e:
+                    print(f"Score prediction hatası: {e}")
+                    import traceback
+                    traceback.print_exc()
+                    score_pred_status = "⚠️ Skor tahmin hatası\n"
+                
                 await status_msg.edit_text(
                     f"✅ <b>İşlem Tamamlandı!</b>\n\n"
                     f"{cleanup_msg}"
@@ -552,12 +590,14 @@ class TelegramBotManager:
                     f"🌐 Web sitesinde görünür\n"
                     f"{cache_status}\n"
                     f"{odds_status}\n"
-                    f"{details_status}\n"
+                    f"{details_status}"
+                    f"{score_pred_status}\n"
                     f"📅 <b>Tarih Dağılımı:</b>\n"
                     f"   • Bugün: {today_matches} maç\n"
                     f"   • Yarın: {tomorrow_matches} maç\n"
                     f"   • Diğer: {success_count - today_matches - tomorrow_matches} maç\n\n"
-                    f"🔗 <a href='https://betsmart-web-snowy.vercel.app'>Web Sitesi</a>",
+                    f"🔗 <a href='https://betsmart-web-snowy.vercel.app'>Web Sitesi</a>\n"
+                    f"⚡ <a href='https://betsmart-web-snowy.vercel.app/skor-tahmini'>Skor Tahminleri</a>",
                     parse_mode='HTML',
                     disable_web_page_preview=True
                 )

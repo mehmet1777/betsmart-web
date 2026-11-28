@@ -23,17 +23,20 @@ def get_supabase_client() -> Client:
 
 def clean_old_matches():
     """
-    Bugünden önceki tüm maçları ve bugünün geçmiş saatlerindeki maçları Supabase'den sil
+    Bugünden ve yarından önceki tüm maçları + bugünün başlamış maçlarını Supabase'den sil
     """
     try:
         from datetime import datetime, timedelta
         supabase: Client = get_supabase_client()
         
         now = datetime.now()
-        today_str = now.strftime("%d.%m.%Y")
+        today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        tomorrow = today + timedelta(days=1)
+        day_after = today + timedelta(days=2)
         
         print(f"\n🗑️  Eski maçlar temizleniyor...")
         print(f"   📅 Şu an: {now.strftime('%d.%m.%Y %H:%M')}")
+        print(f"   🎯 Tutulacak: Bugün ({today.strftime('%d.%m.%Y')}) ve yarın ({tomorrow.strftime('%d.%m.%Y')})")
         
         # Tüm maçları çek
         all_matches = supabase.table('future_matches').select('id,datetime').execute()
@@ -41,7 +44,6 @@ def clean_old_matches():
         deleted_count = 0
         for match in all_matches.data:
             try:
-                # datetime formatı: "21.11.2026 04:00" veya "14/11/2026 04:00"
                 match_datetime_str = match['datetime']
                 
                 # Slash formatını atla (bozuk veri)
@@ -53,29 +55,40 @@ def clean_old_matches():
                 # Parse et: "21.11.2026 04:00"
                 parts = match_datetime_str.split(' ')
                 if len(parts) != 2:
-                    # Bozuk format, sil
                     supabase.table('future_matches').delete().eq('id', match['id']).execute()
                     deleted_count += 1
                     continue
                 
-                date_part = parts[0]  # "21.11.2026"
-                time_part = parts[1]  # "04:00"
+                date_part = parts[0]
+                time_part = parts[1]
                 
-                # Tarihi parse et
-                day, month, year = date_part.split('.')
-                hour, minute = time_part.split(':')
+                date_parts = date_part.split('.')
+                time_parts = time_part.split(':')
                 
-                match_datetime = datetime(
-                    int(year), int(month), int(day),
-                    int(hour), int(minute)
-                )
-                
-                # Eğer maç şu andan 2 saat önce geçmişse, sil (bitmiş olabilir)
-                time_diff = (now - match_datetime).total_seconds() / 3600  # saat cinsinden
-                
-                if time_diff > 2:  # 2 saatten eski maçlar
+                if len(date_parts) != 3 or len(time_parts) != 2:
                     supabase.table('future_matches').delete().eq('id', match['id']).execute()
                     deleted_count += 1
+                    continue
+                
+                day = int(date_parts[0])
+                month = int(date_parts[1])
+                year = int(date_parts[2])
+                hour = int(time_parts[0])
+                minute = int(time_parts[1])
+                
+                match_datetime = datetime(year, month, day, hour, minute)
+                
+                # Bugünden önceki maçları sil
+                if match_datetime < today:
+                    supabase.table('future_matches').delete().eq('id', match['id']).execute()
+                    deleted_count += 1
+                    continue
+                
+                # Yarından sonraki maçları sil (sadece bugün + yarın kalsın)
+                if match_datetime >= day_after:
+                    supabase.table('future_matches').delete().eq('id', match['id']).execute()
+                    deleted_count += 1
+                    continue
                     
             except Exception as e:
                 # Parse edilemeyen maçları da sil (bozuk veri)
@@ -86,9 +99,9 @@ def clean_old_matches():
                     pass
         
         if deleted_count > 0:
-            print(f"✅ {deleted_count} eski/bitmiş maç temizlendi")
+            print(f"✅ {deleted_count} eski/ileri tarihli maç temizlendi")
         else:
-            print(f"✅ Temizlenecek eski maç yok")
+            print(f"✅ Temizlenecek maç yok")
         
         return deleted_count
         

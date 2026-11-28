@@ -16,6 +16,11 @@ def fetch_match_details(match_uuid):
         (success: bool, data: dict, error: str)
     """
     try:
+        import time
+        
+        # Rate limit için delay
+        time.sleep(1.0)  # 0.5s → 1.0s
+        
         url = f"https://www.sahadan.com/api/index/match-detail"
         params = {
             'application': 'com.kokteyl.mackolik',
@@ -34,7 +39,26 @@ def fetch_match_details(match_uuid):
         
         print(f"📡 Çekiliyor: {match_uuid[:8]}...")
         
-        response = requests.get(url, params=params, headers=headers, timeout=30)
+        # Rate limit için retry logic (max 3 deneme)
+        max_retries = 3
+        retry_count = 0
+        
+        while retry_count < max_retries:
+            response = requests.get(url, params=params, headers=headers, timeout=30)
+            
+            if response.status_code == 429:
+                retry_count += 1
+                if retry_count < max_retries:
+                    wait_time = 10 * retry_count  # 10s, 20s, 30s
+                    print(f"⏳ Rate limit! {wait_time} saniye bekleniyor (deneme {retry_count}/{max_retries})...")
+                    import time
+                    time.sleep(wait_time)
+                    continue
+                else:
+                    return (False, None, f"API error: 429 (max retry)")
+            
+            # 429 değilse, döngüden çık
+            break
         
         if response.status_code != 200:
             return (False, None, f"API error: {response.status_code}")

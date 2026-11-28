@@ -359,6 +359,64 @@ def smart_coupon():
         }), 500
 
 
+@app.route('/api/score-predictions', methods=['GET'])
+def get_score_predictions():
+    """
+    Skor tahminlerini getir
+    
+    Response:
+    {
+        "success": true,
+        "total_matches": 395,
+        "matches_with_details": 613,
+        "predictions": [
+            {
+                "match_uuid": "...",
+                "home_team": "Wrexham",
+                "away_team": "Portsmouth",
+                "league": "İngiltere Championship",
+                "datetime": "28.11.2026 18:00",
+                "probability": 100,
+                "confidence": "high",
+                "reasons": [...],
+                "predicted_scores": ["2-1", "1-2", ...]
+            }
+        ]
+    }
+    """
+    try:
+        import json
+        import os
+        
+        predictions_file = 'score_predictions.json'
+        
+        # Dosya yoksa boş dön
+        if not os.path.exists(predictions_file):
+            return jsonify({
+                'success': False,
+                'error': 'Henüz tahmin oluşturulmadı. Lütfen birkaç dakika bekleyin.'
+            }), 404
+        
+        # JSON dosyasını oku
+        with open(predictions_file, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+        
+        print(f"✅ {len(data.get('predictions', []))} tahmin gönderildi")
+        
+        return jsonify({
+            'success': True,
+            **data  # total_matches, matches_with_details, predictions
+        })
+        
+    except Exception as e:
+        print(f"❌ Tahmin okuma hatası: {e}")
+        traceback.print_exc()
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
+
 @app.route('/health', methods=['GET'])
 def health_check():
     """Sağlık kontrolü"""
