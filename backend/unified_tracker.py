@@ -8,14 +8,51 @@ import time
 import schedule
 from datetime import datetime, timedelta
 from colorama import init, Fore, Style
+import os
 
 # Colorama başlat
 init()
+
+# Lock file path
+LOCK_FILE = os.path.join(os.path.dirname(__file__), '.match_details_lock')
 
 def print_with_prefix(prefix, message, color=Fore.WHITE):
     """Prefix ile renkli log"""
     timestamp = datetime.now().strftime('%H:%M:%S')
     print(f"{color}[{timestamp}] [{prefix}]{Style.RESET_ALL} {message}")
+
+def is_match_details_running():
+    """Match details çalışıyor mu kontrol et"""
+    if os.path.exists(LOCK_FILE):
+        # Lock file varsa, ne kadar süredir var kontrol et
+        try:
+            lock_time = os.path.getmtime(LOCK_FILE)
+            elapsed = time.time() - lock_time
+            # 30 dakikadan eskiyse lock'u sil (stuck olmuş demektir)
+            if elapsed > 1800:  # 30 dakika
+                print_with_prefix("DETAILS", "⚠️ Eski lock dosyası siliniyor (30dk+)", Fore.YELLOW)
+                os.remove(LOCK_FILE)
+                return False
+            return True
+        except:
+            return False
+    return False
+
+def create_lock():
+    """Lock file oluştur"""
+    try:
+        with open(LOCK_FILE, 'w') as f:
+            f.write(str(datetime.now()))
+    except:
+        pass
+
+def remove_lock():
+    """Lock file sil"""
+    try:
+        if os.path.exists(LOCK_FILE):
+            os.remove(LOCK_FILE)
+    except:
+        pass
 
 # ============================================================================
 # ODDS TRACKER
@@ -33,6 +70,13 @@ def check_odds_changes():
 # ============================================================================
 def check_match_details():
     """Maç detaylarını kontrol et ve sonrasında skor tahminlerini çalıştır"""
+    # Lock kontrolü
+    if is_match_details_running():
+        print_with_prefix("DETAILS", "⏭️ Atlandı (başka bir process çalışıyor)", Fore.YELLOW)
+        return
+    
+    create_lock()
+    
     try:
         from match_details_tracker import check_and_fetch_match_details
         print_with_prefix("DETAILS", "Maç detayları çekiliyor...", Fore.YELLOW)
@@ -47,6 +91,8 @@ def check_match_details():
     except Exception as e:
         print_with_prefix("DETAILS", f"Hata: {e}", Fore.RED)
         print_with_prefix("SCORE", "⚠️ Maç detayları başarısız, skor tahmini atlandı", Fore.YELLOW)
+    finally:
+        remove_lock()
 
 # ============================================================================
 # SCORE PREDICTION ANALYZER

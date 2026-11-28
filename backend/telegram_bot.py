@@ -415,41 +415,73 @@ class TelegramBotManager:
                 # Match details fetch et (H2H ve form verileri)
                 details_status = ""
                 try:
-                    from fetch_all_match_details import fetch_all_match_details_for_future_matches
+                    # Lock kontrolü
+                    import os
+                    LOCK_FILE = os.path.join(os.path.dirname(__file__), '.match_details_lock')
                     
-                    await status_msg.edit_text(
-                        f"✅ <b>Maçlar Kaydedildi!</b>\n\n"
-                        f"{cleanup_msg}"
-                        f"📊 <b>{success_count}</b> maç kaydedildi\n\n"
-                        f"🔄 Detaylı istatistikler çekiliyor...\n"
-                        f"⏳ H2H ve form verileri (Bu biraz sürebilir)",
-                        parse_mode='HTML'
-                    )
-                    
-                    # Match details fetch (thread'de çalıştır, 1-2 dakika sürebilir)
-                    # Returns: (success_count, error_count, skipped_count)
-                    details_result = await loop.run_in_executor(
-                        None, 
-                        fetch_all_match_details_for_future_matches
-                    )
-                    
-                    # Tuple unpack
-                    success_detail_count, failed_detail_count, skipped_count = details_result
-                    
-                    if success_detail_count > 0:
-                        details_status = f"📊 {success_detail_count} maç detayı eklendi\n"
-                        if failed_detail_count > 0:
-                            details_status += f"⚠️ {failed_detail_count} maç detayı alınamadı\n"
-                    elif failed_detail_count > 0:
-                        details_status = f"⚠️ {failed_detail_count} maç detayı alınamadı\n"
+                    if os.path.exists(LOCK_FILE):
+                        # Başka bir process çalışıyor
+                        await status_msg.edit_text(
+                            f"✅ <b>Maçlar Kaydedildi!</b>\n\n"
+                            f"{cleanup_msg}"
+                            f"📊 <b>{success_count}</b> maç kaydedildi\n\n"
+                            f"⏭️ Maç detayları atlandı (otomatik sistem çalışıyor)",
+                            parse_mode='HTML'
+                        )
+                        details_status = "⏭️ Atlandı (otomatik sistem aktif)\n"
                     else:
-                        details_status = "⚠️ Maç detayları alınamadı\n"
+                        # Lock oluştur
+                        with open(LOCK_FILE, 'w') as f:
+                            f.write(str(datetime.now()))
+                        
+                        from fetch_all_match_details import fetch_all_match_details_for_future_matches
+                        
+                        await status_msg.edit_text(
+                            f"✅ <b>Maçlar Kaydedildi!</b>\n\n"
+                            f"{cleanup_msg}"
+                            f"📊 <b>{success_count}</b> maç kaydedildi\n\n"
+                            f"🔄 Detaylı istatistikler çekiliyor...\n"
+                            f"⏳ H2H ve form verileri (Bu biraz sürebilir)",
+                            parse_mode='HTML'
+                        )
+                        
+                        # Match details fetch (thread'de çalıştır, 1-2 dakika sürebilir)
+                        # Returns: (success_count, error_count, skipped_count)
+                        details_result = await loop.run_in_executor(
+                            None, 
+                            fetch_all_match_details_for_future_matches
+                        )
+                        
+                        # Tuple unpack
+                        success_detail_count, failed_detail_count, skipped_count = details_result
+                        
+                        if success_detail_count > 0:
+                            details_status = f"📊 {success_detail_count} maç detayı eklendi\n"
+                            if failed_detail_count > 0:
+                                details_status += f"⚠️ {failed_detail_count} maç detayı alınamadı\n"
+                        elif failed_detail_count > 0:
+                            details_status = f"⚠️ {failed_detail_count} maç detayı alınamadı\n"
+                        else:
+                            details_status = "⚠️ Maç detayları alınamadı\n"
+                        
+                        # Lock'u temizle
+                        try:
+                            os.remove(LOCK_FILE)
+                        except:
+                            pass
                         
                 except Exception as e:
                     print(f"Match details hatası: {e}")
                     import traceback
                     traceback.print_exc()
                     details_status = "⚠️ Maç detayı hatası\n"
+                    # Hata olsa bile lock'u temizle
+                    try:
+                        LOCK_FILE = os.path.join(os.path.dirname(__file__), '.match_details_lock')
+                        if os.path.exists(LOCK_FILE):
+                            os.remove(LOCK_FILE)
+                    except:
+                        pass
                 
                 # İlk oranları odds_changes'e kaydet (Sahadan'dan tekrar çekmeden!)
                 try:
