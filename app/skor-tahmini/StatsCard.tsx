@@ -98,7 +98,7 @@ export default function StatsCard({
       )}
 
       {/* YENİ: Hücum/Savunma Karşılaştırması (Mackolik tarzı) */}
-      {(homeAttack || homeDefense || awayAttack || awayDefense) && (
+      {(homeAttack !== undefined || homeDefense !== undefined || awayAttack !== undefined || awayDefense !== undefined) && (
         <div className="mt-4 pt-4 border-t border-gray-800/50">
           <div className="text-center text-xs text-gray-400 font-semibold mb-3">
             Hücum / Savunma Karşılaştırması
@@ -124,7 +124,7 @@ export default function StatsCard({
             </div>
 
             {/* Beklenen gol */}
-            {(homeExpectedGoal || awayExpectedGoal) && (
+            {(homeExpectedGoal !== undefined || awayExpectedGoal !== undefined) && (
               <div className="flex items-center justify-between text-xs pt-1 border-t border-gray-800/30">
                 <span className="text-purple-400 w-24 font-semibold">Beklenen gol</span>
                 <div className="flex items-center gap-4 flex-1 justify-end">
@@ -138,7 +138,7 @@ export default function StatsCard({
       )}
 
       {/* Beklenen Toplam Gol */}
-      {totalExpectedGoal && (
+      {totalExpectedGoal !== undefined && totalExpectedGoal > 0 && (
         <div className="mt-3 pt-3 border-t border-purple-500/20">
           <div className="flex items-center justify-between py-2 px-3 bg-gradient-to-r from-purple-600/10 to-purple-500/10 rounded-lg border border-purple-500/20">
             <span className="text-purple-300 text-sm font-semibold">Beklenen toplam gol</span>
