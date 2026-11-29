@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 import { Zap, ChevronRight, Crown, Clock, Lock } from 'lucide-react';
 import StatsCard from './StatsCard';
+import AIModal from './AIModal';
+import { generateAICommentary } from './aiCommentary';
 
 interface Prediction {
   match_uuid: string;
@@ -45,6 +47,11 @@ export default function SkorTahmini() {
   const [expandedMatch, setExpandedMatch] = useState<string | null>(null);
   const [totalMatches, setTotalMatches] = useState(0);
   const [matchesWithDetails, setMatchesWithDetails] = useState(0);
+  
+  // AI Modal state
+  const [aiModalOpen, setAiModalOpen] = useState(false);
+  const [currentCommentary, setCurrentCommentary] = useState('');
+  const [currentMatchTeams, setCurrentMatchTeams] = useState({ home: '', away: '' });
   
   // Şifre koruması
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -202,6 +209,29 @@ export default function SkorTahmini() {
 
   const toggleExpand = (uuid: string) => {
     setExpandedMatch(expandedMatch === uuid ? null : uuid);
+  };
+
+  const handleAIAnalysis = (pred: Prediction) => {
+    const commentary = generateAICommentary({
+      homeTeam: pred.home_team,
+      awayTeam: pred.away_team,
+      homeAttack: pred.home_attack || 0,
+      homeDefense: pred.home_defense || 0,
+      awayAttack: pred.away_attack || 0,
+      awayDefense: pred.away_defense || 0,
+      homeExpected: pred.home_expected_goal || 0,
+      awayExpected: pred.away_expected_goal || 0,
+      totalExpected: pred.total_expected_goal || 0,
+      firstHalfHomeAttack: pred.first_half_home_attack,
+      firstHalfHomeDefense: pred.first_half_home_defense,
+      firstHalfAwayAttack: pred.first_half_away_attack,
+      firstHalfAwayDefense: pred.first_half_away_defense,
+      firstHalfTotalExpected: pred.first_half_total_expected
+    });
+    
+    setCurrentCommentary(commentary);
+    setCurrentMatchTeams({ home: pred.home_team, away: pred.away_team });
+    setAiModalOpen(true);
   };
 
   const handlePasswordSubmit = (e: React.FormEvent) => {
@@ -563,6 +593,22 @@ export default function SkorTahmini() {
                               firstHalfAwayExpected={pred.first_half_away_expected || 0}
                               firstHalfTotalExpected={pred.first_half_total_expected || 0}
                             />
+
+                            {/* AI Assistant Button - Floating Bottom Right */}
+                            <div className="relative pt-2">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleAIAnalysis(pred);
+                                }}
+                                className="ml-auto flex items-center gap-2 px-3 py-2 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-500 hover:to-purple-600 rounded-xl shadow-lg shadow-purple-900/50 transition-all group"
+                              >
+                                <span className="text-xs font-semibold text-white">AI Analiz</span>
+                                <svg className="w-4 h-4 text-yellow-300 group-hover:scale-110 transition-transform" fill="currentColor" viewBox="0 0 20 20">
+                                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                                </svg>
+                              </button>
+                            </div>
                           </div>
                         )}
                       </div>
@@ -666,6 +712,22 @@ export default function SkorTahmini() {
                               firstHalfAwayExpected={pred.first_half_away_expected || 0}
                               firstHalfTotalExpected={pred.first_half_total_expected || 0}
                             />
+
+                            {/* AI Assistant Button - Floating Bottom Right */}
+                            <div className="relative pt-2">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleAIAnalysis(pred);
+                                }}
+                                className="ml-auto flex items-center gap-2 px-3 py-2 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-500 hover:to-purple-600 rounded-xl shadow-lg shadow-purple-900/50 transition-all group"
+                              >
+                                <span className="text-xs font-semibold text-white">AI Analiz</span>
+                                <svg className="w-4 h-4 text-yellow-300 group-hover:scale-110 transition-transform" fill="currentColor" viewBox="0 0 20 20">
+                                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                                </svg>
+                              </button>
+                            </div>
                           </div>
                         )}
                       </div>
@@ -688,6 +750,15 @@ export default function SkorTahmini() {
           <p className="text-gray-600 text-xs mt-1">Lütfen daha sonra tekrar kontrol edin</p>
         </div>
       )}
+
+      {/* AI Modal */}
+      <AIModal
+        isOpen={aiModalOpen}
+        onClose={() => setAiModalOpen(false)}
+        commentary={currentCommentary}
+        homeTeam={currentMatchTeams.home}
+        awayTeam={currentMatchTeams.away}
+      />
     </div>
   );
 }
