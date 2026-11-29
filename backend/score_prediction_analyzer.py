@@ -368,18 +368,31 @@ def analyze_all_matches():
             
             return result
         
-        # 2. match_details'ten detaylı verileri çek
-        details_result = client.table('match_details')\
-            .select('*')\
-            .execute()
-        
-        # match_uuid ile index oluştur
+        # 2. match_details'ten detaylı verileri çek (pagination ile)
         details_map = {}
-        if details_result.data:
+        offset = 0
+        batch_size = 1000
+        
+        while True:
+            details_result = client.table('match_details')\
+                .select('*')\
+                .range(offset, offset + batch_size - 1)\
+                .execute()
+            
+            if not details_result.data:
+                break
+            
+            # match_uuid ile index oluştur
             for detail in details_result.data:
                 uuid = detail.get('match_uuid')
                 if uuid:
                     details_map[uuid] = detail
+            
+            # Eğer 1000'den az gelirse son batch
+            if len(details_result.data) < batch_size:
+                break
+            
+            offset += batch_size
         
         # Sadece future_matches'teki maçların kaç tanesinin detayı var?
         future_match_uuids = {m.get('match_uuid') for m in future_matches if m.get('match_uuid')}
