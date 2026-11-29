@@ -33,6 +33,10 @@ export default function StatsCard({
   const halfHomeAvg = halfReason?.match(/Ev ([\d.]+)/)?.[1];
   const halfAwayAvg = halfReason?.match(/Deplasman ([\d.]+)/)?.[1];
 
+  // H2H sayıları (eski section için)
+  const h2hCount = h2hMatch ? parseInt(h2hMatch[2]) : 0;
+  const h2hTotal = h2hMatch ? parseInt(h2hMatch[1]) : 0;
+
   // Takım kısaltmaları (ilk 2 harf)
   const getInitials = (name: string) => {
     const words = name.split(' ');
