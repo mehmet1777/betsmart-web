@@ -67,8 +67,8 @@ export default function StatsCard({
               <span className="text-white text-xs font-semibold">Gol Analizi</span>
             </div>
             {totalExpectedGoal !== undefined && totalExpectedGoal > 0 && (
-              <div className="px-2 py-1 bg-purple-600/20 border border-purple-500/40 rounded-lg">
-                <span className="text-purple-300 text-[10px] font-semibold">Toplam: {totalExpectedGoal.toFixed(2)}</span>
+              <div className="px-3 py-1 bg-purple-600/20 border border-purple-500/40 rounded-lg">
+                <span className="text-purple-300 text-xs font-bold">Beklenen Toplam: {totalExpectedGoal.toFixed(2)}</span>
               </div>
             )}
           </div>
