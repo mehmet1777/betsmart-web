@@ -533,6 +533,9 @@ export default function SkorTahmini() {
                               </div>
                             </div>
 
+                            {/* Gradient Divider */}
+                            <div className="w-full h-px bg-gradient-to-r from-transparent via-purple-500/40 to-transparent my-2.5"></div>
+
                             {/* Stats Display */}
                             <StatsCard 
                               reasons={pred.reasons}
@@ -625,6 +628,9 @@ export default function SkorTahmini() {
                                 <span className="text-green-400 text-xs font-bold">%{pred.probability}</span>
                               </div>
                             </div>
+
+                            {/* Gradient Divider */}
+                            <div className="w-full h-px bg-gradient-to-r from-transparent via-purple-500/40 to-transparent my-2.5"></div>
 
                             {/* Stats Display */}
                             <StatsCard 
