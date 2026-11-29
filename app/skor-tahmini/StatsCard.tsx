@@ -57,66 +57,7 @@ export default function StatsCard({
 
   return (
     <div className="space-y-2.5">
-      {/* ÜST BÖLÜM: Klasik İstatistikler */}
-      <div className="space-y-1.5">
-        {/* H2H - Aralarındaki Maçlar */}
-        {h2hMatch && (
-          <div className="flex items-center justify-between py-2 px-2.5 bg-black/30 rounded-lg">
-            <div className="flex items-center gap-2">
-              <span className="text-purple-400 text-base">⚔️</span>
-              <span className="text-gray-300 text-xs">Aralarındaki Maçlar</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-white font-bold text-sm">{h2hCount}/{h2hTotal}</span>
-              <span className="px-2 py-0.5 bg-purple-600 text-white text-[10px] rounded font-medium">2.5 Alt</span>
-            </div>
-          </div>
-        )}
-
-        {/* Ev Sahibi */}
-        {homeMatch && (
-          <div className="flex items-center justify-between py-2 px-2.5 bg-black/30 rounded-lg">
-            <div className="flex items-center gap-2">
-              <span className="text-purple-400 text-base">🏠</span>
-              <span className="text-gray-300 text-xs">Ev Sahibi</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-white font-bold text-sm">{homeCount}/{homeTotal}</span>
-              <span className="px-2 py-0.5 bg-purple-600 text-white text-[10px] rounded font-medium">2.5 Alt</span>
-            </div>
-          </div>
-        )}
-
-        {/* Deplasman */}
-        {awayMatch && (
-          <div className="flex items-center justify-between py-2 px-2.5 bg-black/30 rounded-lg">
-            <div className="flex items-center gap-2">
-              <span className="text-purple-400 text-base">✈️</span>
-              <span className="text-gray-300 text-xs">Deplasman</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-white font-bold text-sm">{awayCount}/{awayTotal}</span>
-              <span className="px-2 py-0.5 bg-purple-600 text-white text-[10px] rounded font-medium">2.5 Alt</span>
-            </div>
-          </div>
-        )}
-
-        {/* Toplam */}
-        {h2hMatch && homeMatch && awayMatch && (
-          <div className="flex items-center justify-between py-2 px-2.5 bg-black/30 rounded-lg border border-purple-500/30">
-            <div className="flex items-center gap-2">
-              <span className="text-purple-400 text-base">⚽</span>
-              <span className="text-gray-300 text-xs font-semibold">Toplam</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-white font-bold text-sm">{totalCount}/{totalMatches}</span>
-              <span className="px-2 py-0.5 bg-purple-600 text-white text-[10px] rounded font-medium">2.5 Alt</span>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* ALT BÖLÜM: Gol Analizi */}
+      {/* Gol Analizi Bölümü */}
       {(homeExpectedGoal !== undefined || awayExpectedGoal !== undefined || totalExpectedGoal !== undefined) && (
         <div className="space-y-2">
           {/* Başlık + Toplam */}
