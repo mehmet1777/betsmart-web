@@ -33,9 +33,15 @@ export default function StatsCard({
   const halfHomeAvg = halfReason?.match(/Ev ([\d.]+)/)?.[1];
   const halfAwayAvg = halfReason?.match(/Deplasman ([\d.]+)/)?.[1];
 
-  // H2H sayıları (eski section için)
+  // H2H sayıları
   const h2hCount = h2hMatch ? parseInt(h2hMatch[2]) : 0;
   const h2hTotal = h2hMatch ? parseInt(h2hMatch[1]) : 0;
+  const homeCount = homeMatch ? parseInt(homeMatch[2]) : 0;
+  const homeTotal = homeMatch ? parseInt(homeMatch[1]) : 0;
+  const awayCount = awayMatch ? parseInt(awayMatch[2]) : 0;
+  const awayTotal = awayMatch ? parseInt(awayMatch[1]) : 0;
+  const totalCount = h2hCount + homeCount + awayCount;
+  const totalMatches = h2hTotal + homeTotal + awayTotal;
 
   // Takım kısaltmaları (ilk 2 harf)
   const getInitials = (name: string) => {
@@ -50,8 +56,67 @@ export default function StatsCard({
   const awayInitials = getInitials(awayTeam);
 
   return (
-    <div className="space-y-4">
-      {/* Gol Analizi Bölümü */}
+    <div className="space-y-3">
+      {/* ÜST BÖLÜM: Klasik İstatistikler */}
+      <div className="space-y-2">
+        {/* H2H - Aralarındaki Maçlar */}
+        {h2hMatch && (
+          <div className="flex items-center justify-between py-2.5 px-3 bg-black/30 rounded-lg">
+            <div className="flex items-center gap-3">
+              <span className="text-purple-400 text-lg">⚔️</span>
+              <span className="text-gray-300 text-sm">Aralarındaki Maçlar (İlk)</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="text-white font-bold text-base">{h2hCount} / {h2hTotal}</span>
+              <span className="px-2.5 py-1 bg-purple-600 text-white text-xs rounded-md font-medium">2.5 Alt</span>
+            </div>
+          </div>
+        )}
+
+        {/* Ev Sahibi */}
+        {homeMatch && (
+          <div className="flex items-center justify-between py-2.5 px-3 bg-black/30 rounded-lg">
+            <div className="flex items-center gap-3">
+              <span className="text-purple-400 text-lg">🏠</span>
+              <span className="text-gray-300 text-sm">Ev Sahibi</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="text-white font-bold text-base">{homeCount} / {homeTotal}</span>
+              <span className="px-2.5 py-1 bg-purple-600 text-white text-xs rounded-md font-medium">2.5 Alt</span>
+            </div>
+          </div>
+        )}
+
+        {/* Deplasman */}
+        {awayMatch && (
+          <div className="flex items-center justify-between py-2.5 px-3 bg-black/30 rounded-lg">
+            <div className="flex items-center gap-3">
+              <span className="text-purple-400 text-lg">✈️</span>
+              <span className="text-gray-300 text-sm">Deplasman</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="text-white font-bold text-base">{awayCount} / {awayTotal}</span>
+              <span className="px-2.5 py-1 bg-purple-600 text-white text-xs rounded-md font-medium">2.5 Alt</span>
+            </div>
+          </div>
+        )}
+
+        {/* Toplam */}
+        {h2hMatch && homeMatch && awayMatch && (
+          <div className="flex items-center justify-between py-2.5 px-3 bg-black/30 rounded-lg border border-purple-500/30">
+            <div className="flex items-center gap-3">
+              <span className="text-purple-400 text-lg">⚽</span>
+              <span className="text-gray-300 text-sm font-semibold">Toplam</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="text-white font-bold text-base">{totalCount} / {totalMatches}</span>
+              <span className="px-2.5 py-1 bg-purple-600 text-white text-xs rounded-md font-medium">2.5 Alt</span>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ALT BÖLÜM: Gol Analizi */}
       {(homeExpectedGoal !== undefined || awayExpectedGoal !== undefined || totalExpectedGoal !== undefined) && (
         <div className="space-y-3">
           {/* Başlık + Toplam */}
@@ -166,22 +231,6 @@ export default function StatsCard({
             {halfHomeAvg && halfAwayAvg && ' | '}
             {halfAwayAvg && ` Deplasman: ${halfAwayAvg}`}
           </span>
-        </div>
-      )}
-
-      {/* Eski Section: Aralarındaki Maçlar */}
-      {h2hMatch && (
-        <div className="pt-3 border-t border-gray-800/30">
-          <div className="flex items-center justify-between py-2.5 px-3 bg-black/30 rounded-lg">
-            <div className="flex items-center gap-3">
-              <span className="text-purple-400 text-lg">⚔️</span>
-              <span className="text-gray-300 text-sm">Aralarındaki Maçlar</span>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="text-white font-bold text-base">{h2hCount} / {h2hTotal}</span>
-              <span className="px-2.5 py-1 bg-purple-600 text-white text-xs rounded-md font-medium">2.5 Alt</span>
-            </div>
-          </div>
         </div>
       )}
     </div>

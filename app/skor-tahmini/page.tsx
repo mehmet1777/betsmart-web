@@ -483,39 +483,56 @@ export default function SkorTahmini() {
                         {/* Match Row */}
                         <div
                           onClick={() => toggleExpand(pred.match_uuid)}
-                          className="p-4 flex items-center gap-4 cursor-pointer"
+                          className="p-4 cursor-pointer"
                         >
-                          {/* Time */}
-                          <div className="flex flex-col items-center justify-center min-w-[52px] flex-shrink-0">
-                            <Clock className="w-3.5 h-3.5 text-[#8B5CF6] mb-0.5" strokeWidth={2} />
-                            <div className="text-white font-bold text-sm leading-none">{time}</div>
-                            <div className="text-gray-500 text-[9px] leading-tight mt-1">{date}</div>
-                          </div>
+                          {/* Time + Teams Header */}
+                          <div className="flex items-center justify-between mb-3">
+                            {/* Time */}
+                            <div className="flex flex-col items-center justify-center min-w-[52px]">
+                              <Clock className="w-3.5 h-3.5 text-[#8B5CF6] mb-0.5" strokeWidth={2} />
+                              <div className="text-white font-bold text-sm leading-none">{time}</div>
+                              <div className="text-gray-500 text-[9px] leading-tight mt-1">{date}</div>
+                            </div>
 
-                          {/* Teams - Centered */}
-                          <div className="flex-1 flex items-center justify-center gap-3 min-w-0">
-                            {/* Home Team */}
-                            <span className={`text-white ${getTeamNameSize(pred.home_team)} font-medium whitespace-nowrap truncate max-w-[40%] text-right`}>
-                              {pred.home_team}
-                            </span>
+                            {/* Team Logos + Names */}
+                            <div className="flex-1 flex items-center justify-center gap-4 mx-4">
+                              {/* Home Team */}
+                              <div className="flex flex-col items-center gap-2">
+                                <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center">
+                                  <span className="text-white text-xs font-bold">
+                                    {pred.home_team.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase()}
+                                  </span>
+                                </div>
+                                <span className="text-white text-xs font-semibold text-center max-w-[80px] truncate">
+                                  {pred.home_team}
+                                </span>
+                              </div>
 
-                            {/* VS */}
-                            <span className="text-gray-600 text-xs font-medium flex-shrink-0">-</span>
+                              {/* VS */}
+                              <span className="text-gray-500 text-sm font-medium">-</span>
 
-                            {/* Away Team */}
-                            <span className={`text-white ${getTeamNameSize(pred.away_team)} font-medium whitespace-nowrap truncate max-w-[40%] text-left`}>
-                              {pred.away_team}
-                            </span>
-                          </div>
+                              {/* Away Team */}
+                              <div className="flex flex-col items-center gap-2">
+                                <div className="w-12 h-12 bg-purple-600 rounded-xl flex items-center justify-center">
+                                  <span className="text-white text-xs font-bold">
+                                    {pred.away_team.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase()}
+                                  </span>
+                                </div>
+                                <span className="text-white text-xs font-semibold text-center max-w-[80px] truncate">
+                                  {pred.away_team}
+                                </span>
+                              </div>
+                            </div>
 
-                          {/* Arrow */}
-                          <div className="w-7 h-7 bg-[#8B5CF6]/10 rounded-full flex items-center justify-center flex-shrink-0">
-                            <ChevronRight
-                              className={`w-3.5 h-3.5 text-[#8B5CF6] transition-transform duration-200 ${
-                                isExpanded ? 'rotate-90' : ''
-                              }`}
-                              strokeWidth={2.5}
-                            />
+                            {/* Arrow */}
+                            <div className="w-7 h-7 bg-[#8B5CF6]/10 rounded-full flex items-center justify-center flex-shrink-0">
+                              <ChevronRight
+                                className={`w-3.5 h-3.5 text-[#8B5CF6] transition-transform duration-200 ${
+                                  isExpanded ? 'rotate-90' : ''
+                                }`}
+                                strokeWidth={2.5}
+                              />
+                            </div>
                           </div>
                         </div>
 
@@ -573,39 +590,56 @@ export default function SkorTahmini() {
                         {/* Match Row */}
                         <div
                           onClick={() => toggleExpand(pred.match_uuid)}
-                          className="p-4 flex items-center gap-4 cursor-pointer"
+                          className="p-4 cursor-pointer"
                         >
-                          {/* Time */}
-                          <div className="flex flex-col items-center justify-center min-w-[52px] flex-shrink-0">
-                            <Clock className="w-3.5 h-3.5 text-[#8B5CF6] mb-0.5" strokeWidth={2} />
-                            <div className="text-white font-bold text-sm leading-none">{time}</div>
-                            <div className="text-gray-500 text-[9px] leading-tight mt-1">{date}</div>
-                          </div>
+                          {/* Time + Teams Header */}
+                          <div className="flex items-center justify-between mb-3">
+                            {/* Time */}
+                            <div className="flex flex-col items-center justify-center min-w-[52px]">
+                              <Clock className="w-3.5 h-3.5 text-[#8B5CF6] mb-0.5" strokeWidth={2} />
+                              <div className="text-white font-bold text-sm leading-none">{time}</div>
+                              <div className="text-gray-500 text-[9px] leading-tight mt-1">{date}</div>
+                            </div>
 
-                          {/* Teams - Centered */}
-                          <div className="flex-1 flex items-center justify-center gap-3 min-w-0">
-                            {/* Home Team */}
-                            <span className={`text-white ${getTeamNameSize(pred.home_team)} font-medium whitespace-nowrap truncate max-w-[40%] text-right`}>
-                              {pred.home_team}
-                            </span>
+                            {/* Team Logos + Names */}
+                            <div className="flex-1 flex items-center justify-center gap-4 mx-4">
+                              {/* Home Team */}
+                              <div className="flex flex-col items-center gap-2">
+                                <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center">
+                                  <span className="text-white text-xs font-bold">
+                                    {pred.home_team.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase()}
+                                  </span>
+                                </div>
+                                <span className="text-white text-xs font-semibold text-center max-w-[80px] truncate">
+                                  {pred.home_team}
+                                </span>
+                              </div>
 
-                            {/* VS */}
-                            <span className="text-gray-600 text-xs font-medium flex-shrink-0">-</span>
+                              {/* VS */}
+                              <span className="text-gray-500 text-sm font-medium">-</span>
 
-                            {/* Away Team */}
-                            <span className={`text-white ${getTeamNameSize(pred.away_team)} font-medium whitespace-nowrap truncate max-w-[40%] text-left`}>
-                              {pred.away_team}
-                            </span>
-                          </div>
+                              {/* Away Team */}
+                              <div className="flex flex-col items-center gap-2">
+                                <div className="w-12 h-12 bg-purple-600 rounded-xl flex items-center justify-center">
+                                  <span className="text-white text-xs font-bold">
+                                    {pred.away_team.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase()}
+                                  </span>
+                                </div>
+                                <span className="text-white text-xs font-semibold text-center max-w-[80px] truncate">
+                                  {pred.away_team}
+                                </span>
+                              </div>
+                            </div>
 
-                          {/* Arrow */}
-                          <div className="w-7 h-7 bg-[#8B5CF6]/10 rounded-full flex items-center justify-center flex-shrink-0">
-                            <ChevronRight
-                              className={`w-3.5 h-3.5 text-[#8B5CF6] transition-transform duration-200 ${
-                                isExpanded ? 'rotate-90' : ''
-                              }`}
-                              strokeWidth={2.5}
-                            />
+                            {/* Arrow */}
+                            <div className="w-7 h-7 bg-[#8B5CF6]/10 rounded-full flex items-center justify-center flex-shrink-0">
+                              <ChevronRight
+                                className={`w-3.5 h-3.5 text-[#8B5CF6] transition-transform duration-200 ${
+                                  isExpanded ? 'rotate-90' : ''
+                                }`}
+                                strokeWidth={2.5}
+                              />
+                            </div>
                           </div>
                         </div>
 
