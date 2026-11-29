@@ -486,7 +486,7 @@ export default function SkorTahmini() {
                           className="p-3 cursor-pointer"
                         >
                           {/* Time + Teams Header */}
-                          <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center justify-between">
                             {/* Time */}
                             <div className="flex flex-col items-center justify-center min-w-[48px]">
                               <Clock className="w-3 h-3 text-[#8B5CF6] mb-0.5" strokeWidth={2} />
@@ -494,34 +494,20 @@ export default function SkorTahmini() {
                               <div className="text-gray-500 text-[8px] leading-tight mt-0.5">{date}</div>
                             </div>
 
-                            {/* Team Logos + Names */}
-                            <div className="flex-1 flex items-center justify-center gap-3 mx-3">
+                            {/* Team Names Only */}
+                            <div className="flex-1 flex items-center justify-center gap-3 mx-3 min-w-0">
                               {/* Home Team */}
-                              <div className="flex flex-col items-center gap-1.5">
-                                <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
-                                  <span className="text-white text-[10px] font-bold">
-                                    {pred.home_team.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase()}
-                                  </span>
-                                </div>
-                                <span className="text-white text-[10px] font-semibold text-center max-w-[70px] truncate">
-                                  {pred.home_team}
-                                </span>
-                              </div>
+                              <span className="text-white text-sm font-semibold text-right truncate max-w-[40%]">
+                                {pred.home_team}
+                              </span>
 
                               {/* VS */}
-                              <span className="text-gray-500 text-xs font-medium">-</span>
+                              <span className="text-gray-500 text-xs font-medium flex-shrink-0">-</span>
 
                               {/* Away Team */}
-                              <div className="flex flex-col items-center gap-1.5">
-                                <div className="w-10 h-10 bg-purple-600 rounded-lg flex items-center justify-center">
-                                  <span className="text-white text-[10px] font-bold">
-                                    {pred.away_team.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase()}
-                                  </span>
-                                </div>
-                                <span className="text-white text-[10px] font-semibold text-center max-w-[70px] truncate">
-                                  {pred.away_team}
-                                </span>
-                              </div>
+                              <span className="text-white text-sm font-semibold text-left truncate max-w-[40%]">
+                                {pred.away_team}
+                              </span>
                             </div>
 
                             {/* Arrow */}
@@ -593,7 +579,7 @@ export default function SkorTahmini() {
                           className="p-3 cursor-pointer"
                         >
                           {/* Time + Teams Header */}
-                          <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center justify-between">
                             {/* Time */}
                             <div className="flex flex-col items-center justify-center min-w-[48px]">
                               <Clock className="w-3 h-3 text-[#8B5CF6] mb-0.5" strokeWidth={2} />
@@ -601,34 +587,20 @@ export default function SkorTahmini() {
                               <div className="text-gray-500 text-[8px] leading-tight mt-0.5">{date}</div>
                             </div>
 
-                            {/* Team Logos + Names */}
-                            <div className="flex-1 flex items-center justify-center gap-3 mx-3">
+                            {/* Team Names Only */}
+                            <div className="flex-1 flex items-center justify-center gap-3 mx-3 min-w-0">
                               {/* Home Team */}
-                              <div className="flex flex-col items-center gap-1.5">
-                                <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
-                                  <span className="text-white text-[10px] font-bold">
-                                    {pred.home_team.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase()}
-                                  </span>
-                                </div>
-                                <span className="text-white text-[10px] font-semibold text-center max-w-[70px] truncate">
-                                  {pred.home_team}
-                                </span>
-                              </div>
+                              <span className="text-white text-sm font-semibold text-right truncate max-w-[40%]">
+                                {pred.home_team}
+                              </span>
 
                               {/* VS */}
-                              <span className="text-gray-500 text-xs font-medium">-</span>
+                              <span className="text-gray-500 text-xs font-medium flex-shrink-0">-</span>
 
                               {/* Away Team */}
-                              <div className="flex flex-col items-center gap-1.5">
-                                <div className="w-10 h-10 bg-purple-600 rounded-lg flex items-center justify-center">
-                                  <span className="text-white text-[10px] font-bold">
-                                    {pred.away_team.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase()}
-                                  </span>
-                                </div>
-                                <span className="text-white text-[10px] font-semibold text-center max-w-[70px] truncate">
-                                  {pred.away_team}
-                                </span>
-                              </div>
+                              <span className="text-white text-sm font-semibold text-left truncate max-w-[40%]">
+                                {pred.away_team}
+                              </span>
                             </div>
 
                             {/* Arrow */}
