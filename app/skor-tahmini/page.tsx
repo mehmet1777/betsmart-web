@@ -16,6 +16,7 @@ interface Prediction {
   confidence: 'high' | 'medium' | 'low';
   reasons: string[];
   predicted_scores: string[];
+  ai_commentary?: string;
   home_attack?: number;
   home_defense?: number;
   away_attack?: number;
@@ -212,22 +213,28 @@ export default function SkorTahmini() {
   };
 
   const handleAIAnalysis = (pred: Prediction) => {
-    const commentary = generateAICommentary({
-      homeTeam: pred.home_team,
-      awayTeam: pred.away_team,
-      homeAttack: pred.home_attack || 0,
-      homeDefense: pred.home_defense || 0,
-      awayAttack: pred.away_attack || 0,
-      awayDefense: pred.away_defense || 0,
-      homeExpected: pred.home_expected_goal || 0,
-      awayExpected: pred.away_expected_goal || 0,
-      totalExpected: pred.total_expected_goal || 0,
-      firstHalfHomeAttack: pred.first_half_home_attack,
-      firstHalfHomeDefense: pred.first_half_home_defense,
-      firstHalfAwayAttack: pred.first_half_away_attack,
-      firstHalfAwayDefense: pred.first_half_away_defense,
-      firstHalfTotalExpected: pred.first_half_total_expected
-    });
+    // Önce DB'den gelen yorumu kullan, yoksa dinamik üret
+    let commentary = pred.ai_commentary || '';
+    
+    if (!commentary) {
+      // Fallback: Frontend'de dinamik üret (eski maçlar için)
+      commentary = generateAICommentary({
+        homeTeam: pred.home_team,
+        awayTeam: pred.away_team,
+        homeAttack: pred.home_attack || 0,
+        homeDefense: pred.home_defense || 0,
+        awayAttack: pred.away_attack || 0,
+        awayDefense: pred.away_defense || 0,
+        homeExpected: pred.home_expected_goal || 0,
+        awayExpected: pred.away_expected_goal || 0,
+        totalExpected: pred.total_expected_goal || 0,
+        firstHalfHomeAttack: pred.first_half_home_attack,
+        firstHalfHomeDefense: pred.first_half_home_defense,
+        firstHalfAwayAttack: pred.first_half_away_attack,
+        firstHalfAwayDefense: pred.first_half_away_defense,
+        firstHalfTotalExpected: pred.first_half_total_expected
+      });
+    }
     
     setCurrentCommentary(commentary);
     setCurrentMatchTeams({ home: pred.home_team, away: pred.away_team });
