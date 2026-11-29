@@ -14,6 +14,13 @@ interface Prediction {
   confidence: 'high' | 'medium' | 'low';
   reasons: string[];
   predicted_scores: string[];
+  home_attack?: number;
+  home_defense?: number;
+  away_attack?: number;
+  away_defense?: number;
+  home_expected_goal?: number;
+  away_expected_goal?: number;
+  total_expected_goal?: number;
 }
 
 interface PredictionsResponse {
@@ -524,7 +531,16 @@ export default function SkorTahmini() {
                             </div>
 
                             {/* Stats Display */}
-                            <StatsCard reasons={pred.reasons} />
+                            <StatsCard 
+                              reasons={pred.reasons}
+                              homeAttack={pred.home_attack || 0}
+                              homeDefense={pred.home_defense || 0}
+                              awayAttack={pred.away_attack || 0}
+                              awayDefense={pred.away_defense || 0}
+                              homeExpectedGoal={pred.home_expected_goal || 0}
+                              awayExpectedGoal={pred.away_expected_goal || 0}
+                              totalExpectedGoal={pred.total_expected_goal || 0}
+                            />
                           </div>
                         )}
                       </div>
@@ -603,7 +619,16 @@ export default function SkorTahmini() {
                             </div>
 
                             {/* Stats Display */}
-                            <StatsCard reasons={pred.reasons} />
+                            <StatsCard 
+                              reasons={pred.reasons}
+                              homeAttack={pred.home_attack || 0}
+                              homeDefense={pred.home_defense || 0}
+                              awayAttack={pred.away_attack || 0}
+                              awayDefense={pred.away_defense || 0}
+                              homeExpectedGoal={pred.home_expected_goal || 0}
+                              awayExpectedGoal={pred.away_expected_goal || 0}
+                              totalExpectedGoal={pred.total_expected_goal || 0}
+                            />
                           </div>
                         )}
                       </div>

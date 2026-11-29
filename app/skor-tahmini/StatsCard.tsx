@@ -1,16 +1,30 @@
 interface StatsCardProps {
   reasons: string[];
+  homeAttack?: number;
+  homeDefense?: number;
+  awayAttack?: number;
+  awayDefense?: number;
+  homeExpectedGoal?: number;
+  awayExpectedGoal?: number;
+  totalExpectedGoal?: number;
 }
 
-export default function StatsCard({ reasons }: StatsCardProps) {
+export default function StatsCard({ 
+  reasons, 
+  homeAttack,
+  homeDefense,
+  awayAttack,
+  awayDefense,
+  homeExpectedGoal,
+  awayExpectedGoal,
+  totalExpectedGoal
+}: StatsCardProps) {
   // Parse istatistikleri
   const h2hMatch = reasons.find(r => r.includes('H2H: Son'))?.match(/Son (\d+) macin (\d+) tanesi/);
   const homeMatch = reasons.find(r => r.includes('Ev sahibi: Son'))?.match(/Son (\d+) macin (\d+) tanesi/);
   const awayMatch = reasons.find(r => r.includes('Deplasman: Son'))?.match(/Son (\d+) macin (\d+) tanesi/);
-  const homeAvg = reasons.find(r => r.includes('Ev sahibi') && r.includes('Ort'))?.match(/Ort ([\d.]+) gol/)?.[1];
-  const awayAvg = reasons.find(r => r.includes('Deplasman') && r.includes('Ort'))?.match(/Ort ([\d.]+) gol/)?.[1];
   
-  // İlk yarı - yeni format: "Ilk yari: Ev X | Deplasman Y gol/mac"
+  // İlk yarı
   const halfReason = reasons.find(r => r.includes('Ilk yari'));
   const halfHomeAvg = halfReason?.match(/Ev ([\d.]+)/)?.[1];
   const halfAwayAvg = halfReason?.match(/Deplasman ([\d.]+)/)?.[1];
@@ -83,21 +97,59 @@ export default function StatsCard({ reasons }: StatsCardProps) {
         </div>
       )}
 
-      {/* Gol Ortalamaları Alt Bilgi */}
-      {(homeAvg || awayAvg) && (
-        <div className="flex items-center justify-center gap-1.5 text-[11px] text-gray-400 font-semibold mt-3 pt-3 border-t border-gray-800/50">
-          <span className="text-blue-400 text-xs">ℹ️</span>
-          <span className="whitespace-nowrap overflow-hidden text-ellipsis">
-            {homeAvg && `Ev Sahibi: ${homeAvg}`}
-            {homeAvg && awayAvg && ' | '}
-            {awayAvg && `Deplasman: ${awayAvg}`}
-          </span>
+      {/* YENİ: Hücum/Savunma Karşılaştırması (Mackolik tarzı) */}
+      {(homeAttack || homeDefense || awayAttack || awayDefense) && (
+        <div className="mt-4 pt-4 border-t border-gray-800/50">
+          <div className="text-center text-xs text-gray-400 font-semibold mb-3">
+            Hücum / Savunma Karşılaştırması
+          </div>
+          
+          <div className="space-y-2">
+            {/* Attığı gol */}
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-gray-400 w-24">Attığı gol</span>
+              <div className="flex items-center gap-4 flex-1 justify-end">
+                <span className="text-white font-semibold w-12 text-right">{homeAttack?.toFixed(1) || '0.0'}</span>
+                <span className="text-white font-semibold w-12 text-right">{awayAttack?.toFixed(1) || '0.0'}</span>
+              </div>
+            </div>
+
+            {/* Yediği gol */}
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-gray-400 w-24">Yediği gol</span>
+              <div className="flex items-center gap-4 flex-1 justify-end">
+                <span className="text-white font-semibold w-12 text-right">{homeDefense?.toFixed(1) || '0.0'}</span>
+                <span className="text-white font-semibold w-12 text-right">{awayDefense?.toFixed(1) || '0.0'}</span>
+              </div>
+            </div>
+
+            {/* Beklenen gol */}
+            {(homeExpectedGoal || awayExpectedGoal) && (
+              <div className="flex items-center justify-between text-xs pt-1 border-t border-gray-800/30">
+                <span className="text-purple-400 w-24 font-semibold">Beklenen gol</span>
+                <div className="flex items-center gap-4 flex-1 justify-end">
+                  <span className="text-purple-300 font-bold w-12 text-right">{homeExpectedGoal?.toFixed(1) || '0.0'}</span>
+                  <span className="text-purple-300 font-bold w-12 text-right">{awayExpectedGoal?.toFixed(1) || '0.0'}</span>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
-      {/* İlk Yarı Ortalamaları - İkinci Satır */}
+      {/* Beklenen Toplam Gol */}
+      {totalExpectedGoal && (
+        <div className="mt-3 pt-3 border-t border-purple-500/20">
+          <div className="flex items-center justify-between py-2 px-3 bg-gradient-to-r from-purple-600/10 to-purple-500/10 rounded-lg border border-purple-500/20">
+            <span className="text-purple-300 text-sm font-semibold">Beklenen toplam gol</span>
+            <span className="text-purple-100 text-lg font-bold">{totalExpectedGoal.toFixed(1)}</span>
+          </div>
+        </div>
+      )}
+
+      {/* İlk Yarı Ortalamaları */}
       {(halfHomeAvg || halfAwayAvg) && (
-        <div className="flex items-center justify-center gap-1.5 text-[11px] text-gray-400 font-semibold pt-2">
+        <div className="flex items-center justify-center gap-1.5 text-[11px] text-gray-400 font-semibold pt-3 mt-3 border-t border-gray-800/30">
           <span className="text-purple-400 text-xs">ℹ️</span>
           <span className="whitespace-nowrap overflow-hidden text-ellipsis">
             İlk Yarı → 

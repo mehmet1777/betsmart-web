@@ -185,6 +185,10 @@ def calculate_score_probability(match_data):
         
         
         # 4. BEKLENEN GOL HESABI (Hucum vs Savunma Dengesi)
+        home_expected_goal = 0
+        away_expected_goal = 0
+        total_expected_goal = 0
+        
         if home_gf and home_ga and away_gf and away_ga:
             # Ortalama gol istatistikleri
             home_avg_scored = home_gf / 5
@@ -193,31 +197,31 @@ def calculate_score_probability(match_data):
             away_avg_conceded = away_ga / 5
             
             # Ev sahibi bu maçta kaç gol atacak? (hücumu vs rakip savunması)
-            home_expected = (home_avg_scored + away_avg_conceded) / 2
+            home_expected_goal = (home_avg_scored + away_avg_conceded) / 2
             
             # Deplasman bu maçta kaç gol atacak? (hücumu vs rakip savunması)
-            away_expected = (away_avg_scored + home_avg_conceded) / 2
+            away_expected_goal = (away_avg_scored + home_avg_conceded) / 2
             
             # Toplam beklenen gol
-            total_expected = home_expected + away_expected
+            total_expected_goal = home_expected_goal + away_expected_goal
             
             # YENİ: Daha sıkı eşik - >3.0 gol bile ceza
-            if total_expected > 3.5:
+            if total_expected_goal > 3.5:
                 probability -= 30
-                reasons.append(f"Beklenen toplam: {total_expected:.1f} gol - BUYUK CEZA (cok yuksek) -30p")
-            elif total_expected > 3.0:
+                reasons.append(f"Beklenen toplam: {total_expected_goal:.1f} gol - BUYUK CEZA (cok yuksek) -30p")
+            elif total_expected_goal > 3.0:
                 probability -= 15
-                reasons.append(f"Beklenen toplam: {total_expected:.1f} gol - CEZA (yuksek) -15p")
-            elif total_expected <= 2.5:
+                reasons.append(f"Beklenen toplam: {total_expected_goal:.1f} gol - CEZA (yuksek) -15p")
+            elif total_expected_goal <= 2.5:
                 # Çok düşük - büyük bonus
-                bonus = int((2.5 - total_expected) * 15)
+                bonus = int((2.5 - total_expected_goal) * 15)
                 probability += bonus
-                reasons.append(f"Beklenen toplam: {total_expected:.1f} gol (Ev:{home_expected:.1f} + Depl:{away_expected:.1f}) +{bonus}p")
-            elif total_expected <= 3.0:
+                reasons.append(f"Beklenen toplam: {total_expected_goal:.1f} gol (Ev:{home_expected_goal:.1f} + Depl:{away_expected_goal:.1f}) +{bonus}p")
+            elif total_expected_goal <= 3.0:
                 # Orta - küçük bonus
-                bonus = int((3.0 - total_expected) * 10)
+                bonus = int((3.0 - total_expected_goal) * 10)
                 probability += bonus
-                reasons.append(f"Beklenen toplam: {total_expected:.1f} gol (sinirda) +{bonus}p")
+                reasons.append(f"Beklenen toplam: {total_expected_goal:.1f} gol (sinirda) +{bonus}p")
         
         
         # 5. İLK YARI ANALİZİ (Bonus bilgi - kartlarda gösterilecek)
@@ -282,7 +286,14 @@ def calculate_score_probability(match_data):
         return {
             'probability': round(probability, 1),
             'confidence': confidence,
-            'reasons': reasons
+            'reasons': reasons,
+            'home_attack': round(home_gf / 5, 1) if home_gf else 0,
+            'home_defense': round(home_ga / 5, 1) if home_ga else 0,
+            'away_attack': round(away_gf / 5, 1) if away_gf else 0,
+            'away_defense': round(away_ga / 5, 1) if away_ga else 0,
+            'home_expected_goal': round(home_expected_goal, 1),
+            'away_expected_goal': round(away_expected_goal, 1),
+            'total_expected_goal': round(total_expected_goal, 1)
         }
         
     except Exception as e:
@@ -408,7 +419,14 @@ def analyze_all_matches():
                     'probability': analysis['probability'],
                     'confidence': analysis['confidence'],
                     'reasons': analysis['reasons'],
-                    'predicted_scores': ['2-1', '1-2', '1-0', '0-1', '2-0', '0-2', '1-1']
+                    'predicted_scores': ['2-1', '1-2', '1-0', '0-1', '2-0', '0-2', '1-1'],
+                    'home_attack': analysis.get('home_attack', 0),
+                    'home_defense': analysis.get('home_defense', 0),
+                    'away_attack': analysis.get('away_attack', 0),
+                    'away_defense': analysis.get('away_defense', 0),
+                    'home_expected_goal': analysis.get('home_expected_goal', 0),
+                    'away_expected_goal': analysis.get('away_expected_goal', 0),
+                    'total_expected_goal': analysis.get('total_expected_goal', 0)
                 }
                 predictions.append(prediction)
         
@@ -443,7 +461,14 @@ def analyze_all_matches():
                         'probability': pred['probability'],
                         'confidence': pred['confidence'],
                         'reasons': pred['reasons'],  # JSONB
-                        'predicted_scores': pred['predicted_scores']  # JSONB
+                        'predicted_scores': pred['predicted_scores'],  # JSONB
+                        'home_attack': pred.get('home_attack', 0),
+                        'home_defense': pred.get('home_defense', 0),
+                        'away_attack': pred.get('away_attack', 0),
+                        'away_defense': pred.get('away_defense', 0),
+                        'home_expected_goal': pred.get('home_expected_goal', 0),
+                        'away_expected_goal': pred.get('away_expected_goal', 0),
+                        'total_expected_goal': pred.get('total_expected_goal', 0)
                     })
                 
                 # Batch insert (Supabase 1000 limit)
