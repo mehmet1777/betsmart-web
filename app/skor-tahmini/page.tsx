@@ -533,6 +533,8 @@ export default function SkorTahmini() {
                             {/* Stats Display */}
                             <StatsCard 
                               reasons={pred.reasons}
+                              homeTeam={pred.home_team}
+                              awayTeam={pred.away_team}
                               homeAttack={pred.home_attack || 0}
                               homeDefense={pred.home_defense || 0}
                               awayAttack={pred.away_attack || 0}
@@ -621,6 +623,8 @@ export default function SkorTahmini() {
                             {/* Stats Display */}
                             <StatsCard 
                               reasons={pred.reasons}
+                              homeTeam={pred.home_team}
+                              awayTeam={pred.away_team}
                               homeAttack={pred.home_attack || 0}
                               homeDefense={pred.home_defense || 0}
                               awayAttack={pred.away_attack || 0}
