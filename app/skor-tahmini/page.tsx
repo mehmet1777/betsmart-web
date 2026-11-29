@@ -65,7 +65,7 @@ export default function SkorTahmini() {
     
     try {
       const response = await fetch('/api/score-predictions', {
-        next: { revalidate: 3600 } // 60 dakika cache (Vercel limit koruması)
+        cache: 'no-store' // Her zaman fresh data çek
       });
       
       if (!response.ok) {
