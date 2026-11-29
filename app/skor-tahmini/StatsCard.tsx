@@ -1,3 +1,5 @@
+import React from 'react';
+
 interface StatsCardProps {
   reasons: string[];
   homeTeam: string;
@@ -23,6 +25,9 @@ export default function StatsCard({
   awayExpectedGoal,
   totalExpectedGoal
 }: StatsCardProps) {
+  // State for first half accordion
+  const [isFirstHalfOpen, setIsFirstHalfOpen] = React.useState(false);
+
   // Parse istatistikleri
   const h2hMatch = reasons.find(r => r.includes('H2H: Son'))?.match(/Son (\d+) macin (\d+) tanesi/);
   const homeMatch = reasons.find(r => r.includes('Ev sahibi: Son'))?.match(/Son (\d+) macin (\d+) tanesi/);
@@ -32,6 +37,13 @@ export default function StatsCard({
   const halfReason = reasons.find(r => r.includes('Ilk yari'));
   const halfHomeAvg = halfReason?.match(/Ev ([\d.]+)/)?.[1];
   const halfAwayAvg = halfReason?.match(/Deplasman ([\d.]+)/)?.[1];
+
+  // İlk yarı için basitleştirilmiş hesaplama
+  // Backend'den gelen değerler zaten toplam (attığı + yediği)
+  // Biz sadece gösteriyoruz, yeni hesaplama yapmıyoruz
+  const halfHomeValue = halfHomeAvg ? parseFloat(halfHomeAvg) : 0;
+  const halfAwayValue = halfAwayAvg ? parseFloat(halfAwayAvg) : 0;
+  const halfTotalExpected = halfHomeValue + halfAwayValue;
 
   // H2H sayıları
   const h2hCount = h2hMatch ? parseInt(h2hMatch[2]) : 0;
@@ -162,16 +174,62 @@ export default function StatsCard({
         </div>
       )}
 
-      {/* İlk Yarı Ortalamaları */}
+      {/* İlk Yarı Accordion */}
       {(halfHomeAvg || halfAwayAvg) && (
-        <div className="flex items-center justify-center gap-1 text-[10px] text-gray-400 font-semibold pt-1.5">
-          <span className="text-blue-400 text-xs">ℹ️</span>
-          <span className="whitespace-nowrap overflow-hidden text-ellipsis">
-            İlk Yarı → 
-            {halfHomeAvg && ` Ev: ${halfHomeAvg}`}
-            {halfHomeAvg && halfAwayAvg && ' | '}
-            {halfAwayAvg && ` Depl: ${halfAwayAvg}`}
-          </span>
+        <div className="space-y-2">
+          {/* Accordion Header */}
+          <div 
+            onClick={() => setIsFirstHalfOpen(!isFirstHalfOpen)}
+            className="flex items-center justify-between py-2 px-3 bg-black/30 rounded-lg cursor-pointer hover:bg-black/40 transition-colors"
+          >
+            <div className="flex items-center gap-2">
+              <span className="text-blue-400 text-xs">ℹ️</span>
+              <span className="text-gray-300 text-xs font-semibold">
+                İlk Yarı Toplam: {halfTotalExpected.toFixed(2)} gol
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-gray-400 text-[10px]">Detaylar</span>
+              <svg 
+                className={`w-3 h-3 text-gray-400 transition-transform duration-200 ${isFirstHalfOpen ? 'rotate-180' : ''}`}
+                fill="none" 
+                stroke="currentColor" 
+                viewBox="0 0 24 24"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+              </svg>
+            </div>
+          </div>
+
+          {/* Accordion Content */}
+          {isFirstHalfOpen && (
+            <div className="space-y-2 animate-in slide-in-from-top-2 duration-200">
+              <div className="flex items-center gap-1.5">
+                <span className="text-blue-400 text-base">🎯</span>
+                <span className="text-white text-xs font-semibold">İlk Yarı Karşılaştırması</span>
+              </div>
+
+              {/* Tablo */}
+              <div className="bg-black/30 rounded-xl overflow-hidden border border-gray-800/50">
+                {/* Header */}
+                <div className="grid grid-cols-[1.2fr,1fr,1fr] gap-2 px-3 py-2 bg-gray-900/50 border-b border-gray-800/50">
+                  <div className="text-gray-400 text-[10px] font-semibold">Gösterge</div>
+                  <div className="text-blue-300 text-[10px] font-semibold text-center">{homeTeam}</div>
+                  <div className="text-purple-300 text-[10px] font-semibold text-center">{awayTeam}</div>
+                </div>
+
+                {/* Toplam İlk Yarı Gol */}
+                <div className="grid grid-cols-[1.2fr,1fr,1fr] gap-2 px-3 py-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-blue-400 text-xs">⚽</span>
+                    <span className="text-blue-300 text-[10px] font-semibold">Toplam Gol</span>
+                  </div>
+                  <div className="text-blue-300 text-xs font-bold text-center">{halfHomeValue.toFixed(2)}</div>
+                  <div className="text-purple-300 text-xs font-bold text-center">{halfAwayValue.toFixed(2)}</div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>
