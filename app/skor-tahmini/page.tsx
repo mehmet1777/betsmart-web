@@ -483,51 +483,51 @@ export default function SkorTahmini() {
                         {/* Match Row */}
                         <div
                           onClick={() => toggleExpand(pred.match_uuid)}
-                          className="p-4 cursor-pointer"
+                          className="p-3 cursor-pointer"
                         >
                           {/* Time + Teams Header */}
-                          <div className="flex items-center justify-between mb-3">
+                          <div className="flex items-center justify-between mb-2">
                             {/* Time */}
-                            <div className="flex flex-col items-center justify-center min-w-[52px]">
-                              <Clock className="w-3.5 h-3.5 text-[#8B5CF6] mb-0.5" strokeWidth={2} />
-                              <div className="text-white font-bold text-sm leading-none">{time}</div>
-                              <div className="text-gray-500 text-[9px] leading-tight mt-1">{date}</div>
+                            <div className="flex flex-col items-center justify-center min-w-[48px]">
+                              <Clock className="w-3 h-3 text-[#8B5CF6] mb-0.5" strokeWidth={2} />
+                              <div className="text-white font-bold text-xs leading-none">{time}</div>
+                              <div className="text-gray-500 text-[8px] leading-tight mt-0.5">{date}</div>
                             </div>
 
                             {/* Team Logos + Names */}
-                            <div className="flex-1 flex items-center justify-center gap-4 mx-4">
+                            <div className="flex-1 flex items-center justify-center gap-3 mx-3">
                               {/* Home Team */}
-                              <div className="flex flex-col items-center gap-2">
-                                <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center">
-                                  <span className="text-white text-xs font-bold">
+                              <div className="flex flex-col items-center gap-1.5">
+                                <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
+                                  <span className="text-white text-[10px] font-bold">
                                     {pred.home_team.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase()}
                                   </span>
                                 </div>
-                                <span className="text-white text-xs font-semibold text-center max-w-[80px] truncate">
+                                <span className="text-white text-[10px] font-semibold text-center max-w-[70px] truncate">
                                   {pred.home_team}
                                 </span>
                               </div>
 
                               {/* VS */}
-                              <span className="text-gray-500 text-sm font-medium">-</span>
+                              <span className="text-gray-500 text-xs font-medium">-</span>
 
                               {/* Away Team */}
-                              <div className="flex flex-col items-center gap-2">
-                                <div className="w-12 h-12 bg-purple-600 rounded-xl flex items-center justify-center">
-                                  <span className="text-white text-xs font-bold">
+                              <div className="flex flex-col items-center gap-1.5">
+                                <div className="w-10 h-10 bg-purple-600 rounded-lg flex items-center justify-center">
+                                  <span className="text-white text-[10px] font-bold">
                                     {pred.away_team.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase()}
                                   </span>
                                 </div>
-                                <span className="text-white text-xs font-semibold text-center max-w-[80px] truncate">
+                                <span className="text-white text-[10px] font-semibold text-center max-w-[70px] truncate">
                                   {pred.away_team}
                                 </span>
                               </div>
                             </div>
 
                             {/* Arrow */}
-                            <div className="w-7 h-7 bg-[#8B5CF6]/10 rounded-full flex items-center justify-center flex-shrink-0">
+                            <div className="w-6 h-6 bg-[#8B5CF6]/10 rounded-full flex items-center justify-center flex-shrink-0">
                               <ChevronRight
-                                className={`w-3.5 h-3.5 text-[#8B5CF6] transition-transform duration-200 ${
+                                className={`w-3 h-3 text-[#8B5CF6] transition-transform duration-200 ${
                                   isExpanded ? 'rotate-90' : ''
                                 }`}
                                 strokeWidth={2.5}
@@ -538,12 +538,12 @@ export default function SkorTahmini() {
 
                         {/* Expanded Details */}
                         {isExpanded && (
-                          <div className="border-t border-[#8B5CF6]/10 bg-black/20 px-4 py-4 space-y-4">
+                          <div className="border-t border-[#8B5CF6]/10 bg-black/20 px-3 py-3 space-y-2.5">
                             {/* League & Probability */}
-                            <div className="flex items-center justify-between gap-3 mb-1">
-                              <span className="text-purple-300 text-sm font-bold">{pred.league}</span>
-                              <div className="px-3 py-1.5 bg-gradient-to-r from-green-500/20 to-emerald-500/20 border border-green-500/40 rounded-lg flex-shrink-0">
-                                <span className="text-green-400 text-sm font-bold">%{pred.probability}</span>
+                            <div className="flex items-center justify-between gap-2 mb-0.5">
+                              <span className="text-purple-300 text-xs font-bold">{pred.league}</span>
+                              <div className="px-2.5 py-1 bg-gradient-to-r from-green-500/20 to-emerald-500/20 border border-green-500/40 rounded-lg flex-shrink-0">
+                                <span className="text-green-400 text-xs font-bold">%{pred.probability}</span>
                               </div>
                             </div>
 
@@ -590,51 +590,51 @@ export default function SkorTahmini() {
                         {/* Match Row */}
                         <div
                           onClick={() => toggleExpand(pred.match_uuid)}
-                          className="p-4 cursor-pointer"
+                          className="p-3 cursor-pointer"
                         >
                           {/* Time + Teams Header */}
-                          <div className="flex items-center justify-between mb-3">
+                          <div className="flex items-center justify-between mb-2">
                             {/* Time */}
-                            <div className="flex flex-col items-center justify-center min-w-[52px]">
-                              <Clock className="w-3.5 h-3.5 text-[#8B5CF6] mb-0.5" strokeWidth={2} />
-                              <div className="text-white font-bold text-sm leading-none">{time}</div>
-                              <div className="text-gray-500 text-[9px] leading-tight mt-1">{date}</div>
+                            <div className="flex flex-col items-center justify-center min-w-[48px]">
+                              <Clock className="w-3 h-3 text-[#8B5CF6] mb-0.5" strokeWidth={2} />
+                              <div className="text-white font-bold text-xs leading-none">{time}</div>
+                              <div className="text-gray-500 text-[8px] leading-tight mt-0.5">{date}</div>
                             </div>
 
                             {/* Team Logos + Names */}
-                            <div className="flex-1 flex items-center justify-center gap-4 mx-4">
+                            <div className="flex-1 flex items-center justify-center gap-3 mx-3">
                               {/* Home Team */}
-                              <div className="flex flex-col items-center gap-2">
-                                <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center">
-                                  <span className="text-white text-xs font-bold">
+                              <div className="flex flex-col items-center gap-1.5">
+                                <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
+                                  <span className="text-white text-[10px] font-bold">
                                     {pred.home_team.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase()}
                                   </span>
                                 </div>
-                                <span className="text-white text-xs font-semibold text-center max-w-[80px] truncate">
+                                <span className="text-white text-[10px] font-semibold text-center max-w-[70px] truncate">
                                   {pred.home_team}
                                 </span>
                               </div>
 
                               {/* VS */}
-                              <span className="text-gray-500 text-sm font-medium">-</span>
+                              <span className="text-gray-500 text-xs font-medium">-</span>
 
                               {/* Away Team */}
-                              <div className="flex flex-col items-center gap-2">
-                                <div className="w-12 h-12 bg-purple-600 rounded-xl flex items-center justify-center">
-                                  <span className="text-white text-xs font-bold">
+                              <div className="flex flex-col items-center gap-1.5">
+                                <div className="w-10 h-10 bg-purple-600 rounded-lg flex items-center justify-center">
+                                  <span className="text-white text-[10px] font-bold">
                                     {pred.away_team.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase()}
                                   </span>
                                 </div>
-                                <span className="text-white text-xs font-semibold text-center max-w-[80px] truncate">
+                                <span className="text-white text-[10px] font-semibold text-center max-w-[70px] truncate">
                                   {pred.away_team}
                                 </span>
                               </div>
                             </div>
 
                             {/* Arrow */}
-                            <div className="w-7 h-7 bg-[#8B5CF6]/10 rounded-full flex items-center justify-center flex-shrink-0">
+                            <div className="w-6 h-6 bg-[#8B5CF6]/10 rounded-full flex items-center justify-center flex-shrink-0">
                               <ChevronRight
-                                className={`w-3.5 h-3.5 text-[#8B5CF6] transition-transform duration-200 ${
+                                className={`w-3 h-3 text-[#8B5CF6] transition-transform duration-200 ${
                                   isExpanded ? 'rotate-90' : ''
                                 }`}
                                 strokeWidth={2.5}
@@ -645,12 +645,12 @@ export default function SkorTahmini() {
 
                         {/* Expanded Details */}
                         {isExpanded && (
-                          <div className="border-t border-[#8B5CF6]/10 bg-black/20 px-4 py-4 space-y-4">
+                          <div className="border-t border-[#8B5CF6]/10 bg-black/20 px-3 py-3 space-y-2.5">
                             {/* League & Probability */}
-                            <div className="flex items-center justify-between gap-3 mb-1">
-                              <span className="text-purple-300 text-sm font-bold">{pred.league}</span>
-                              <div className="px-3 py-1.5 bg-gradient-to-r from-green-500/20 to-emerald-500/20 border border-green-500/40 rounded-lg flex-shrink-0">
-                                <span className="text-green-400 text-sm font-bold">%{pred.probability}</span>
+                            <div className="flex items-center justify-between gap-2 mb-0.5">
+                              <span className="text-purple-300 text-xs font-bold">{pred.league}</span>
+                              <div className="px-2.5 py-1 bg-gradient-to-r from-green-500/20 to-emerald-500/20 border border-green-500/40 rounded-lg flex-shrink-0">
+                                <span className="text-green-400 text-xs font-bold">%{pred.probability}</span>
                               </div>
                             </div>
 

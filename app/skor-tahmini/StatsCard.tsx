@@ -56,61 +56,61 @@ export default function StatsCard({
   const awayInitials = getInitials(awayTeam);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       {/* ÜST BÖLÜM: Klasik İstatistikler */}
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         {/* H2H - Aralarındaki Maçlar */}
         {h2hMatch && (
-          <div className="flex items-center justify-between py-2.5 px-3 bg-black/30 rounded-lg">
-            <div className="flex items-center gap-3">
-              <span className="text-purple-400 text-lg">⚔️</span>
-              <span className="text-gray-300 text-sm">Aralarındaki Maçlar (İlk)</span>
+          <div className="flex items-center justify-between py-2 px-2.5 bg-black/30 rounded-lg">
+            <div className="flex items-center gap-2">
+              <span className="text-purple-400 text-base">⚔️</span>
+              <span className="text-gray-300 text-xs">Aralarındaki Maçlar</span>
             </div>
-            <div className="flex items-center gap-3">
-              <span className="text-white font-bold text-base">{h2hCount} / {h2hTotal}</span>
-              <span className="px-2.5 py-1 bg-purple-600 text-white text-xs rounded-md font-medium">2.5 Alt</span>
+            <div className="flex items-center gap-2">
+              <span className="text-white font-bold text-sm">{h2hCount}/{h2hTotal}</span>
+              <span className="px-2 py-0.5 bg-purple-600 text-white text-[10px] rounded font-medium">2.5 Alt</span>
             </div>
           </div>
         )}
 
         {/* Ev Sahibi */}
         {homeMatch && (
-          <div className="flex items-center justify-between py-2.5 px-3 bg-black/30 rounded-lg">
-            <div className="flex items-center gap-3">
-              <span className="text-purple-400 text-lg">🏠</span>
-              <span className="text-gray-300 text-sm">Ev Sahibi</span>
+          <div className="flex items-center justify-between py-2 px-2.5 bg-black/30 rounded-lg">
+            <div className="flex items-center gap-2">
+              <span className="text-purple-400 text-base">🏠</span>
+              <span className="text-gray-300 text-xs">Ev Sahibi</span>
             </div>
-            <div className="flex items-center gap-3">
-              <span className="text-white font-bold text-base">{homeCount} / {homeTotal}</span>
-              <span className="px-2.5 py-1 bg-purple-600 text-white text-xs rounded-md font-medium">2.5 Alt</span>
+            <div className="flex items-center gap-2">
+              <span className="text-white font-bold text-sm">{homeCount}/{homeTotal}</span>
+              <span className="px-2 py-0.5 bg-purple-600 text-white text-[10px] rounded font-medium">2.5 Alt</span>
             </div>
           </div>
         )}
 
         {/* Deplasman */}
         {awayMatch && (
-          <div className="flex items-center justify-between py-2.5 px-3 bg-black/30 rounded-lg">
-            <div className="flex items-center gap-3">
-              <span className="text-purple-400 text-lg">✈️</span>
-              <span className="text-gray-300 text-sm">Deplasman</span>
+          <div className="flex items-center justify-between py-2 px-2.5 bg-black/30 rounded-lg">
+            <div className="flex items-center gap-2">
+              <span className="text-purple-400 text-base">✈️</span>
+              <span className="text-gray-300 text-xs">Deplasman</span>
             </div>
-            <div className="flex items-center gap-3">
-              <span className="text-white font-bold text-base">{awayCount} / {awayTotal}</span>
-              <span className="px-2.5 py-1 bg-purple-600 text-white text-xs rounded-md font-medium">2.5 Alt</span>
+            <div className="flex items-center gap-2">
+              <span className="text-white font-bold text-sm">{awayCount}/{awayTotal}</span>
+              <span className="px-2 py-0.5 bg-purple-600 text-white text-[10px] rounded font-medium">2.5 Alt</span>
             </div>
           </div>
         )}
 
         {/* Toplam */}
         {h2hMatch && homeMatch && awayMatch && (
-          <div className="flex items-center justify-between py-2.5 px-3 bg-black/30 rounded-lg border border-purple-500/30">
-            <div className="flex items-center gap-3">
-              <span className="text-purple-400 text-lg">⚽</span>
-              <span className="text-gray-300 text-sm font-semibold">Toplam</span>
+          <div className="flex items-center justify-between py-2 px-2.5 bg-black/30 rounded-lg border border-purple-500/30">
+            <div className="flex items-center gap-2">
+              <span className="text-purple-400 text-base">⚽</span>
+              <span className="text-gray-300 text-xs font-semibold">Toplam</span>
             </div>
-            <div className="flex items-center gap-3">
-              <span className="text-white font-bold text-base">{totalCount} / {totalMatches}</span>
-              <span className="px-2.5 py-1 bg-purple-600 text-white text-xs rounded-md font-medium">2.5 Alt</span>
+            <div className="flex items-center gap-2">
+              <span className="text-white font-bold text-sm">{totalCount}/{totalMatches}</span>
+              <span className="px-2 py-0.5 bg-purple-600 text-white text-[10px] rounded font-medium">2.5 Alt</span>
             </div>
           </div>
         )}
@@ -118,51 +118,51 @@ export default function StatsCard({
 
       {/* ALT BÖLÜM: Gol Analizi */}
       {(homeExpectedGoal !== undefined || awayExpectedGoal !== undefined || totalExpectedGoal !== undefined) && (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {/* Başlık + Toplam */}
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="text-purple-400 text-lg">📊</span>
-              <span className="text-white text-sm font-semibold">Gol Analizi</span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-purple-400 text-base">📊</span>
+              <span className="text-white text-xs font-semibold">Gol Analizi</span>
             </div>
             {totalExpectedGoal !== undefined && totalExpectedGoal > 0 && (
-              <div className="px-3 py-1.5 bg-purple-600/20 border border-purple-500/40 rounded-lg">
-                <span className="text-purple-300 text-xs font-semibold">Beklenen Toplam: {totalExpectedGoal.toFixed(2)}</span>
+              <div className="px-2 py-1 bg-purple-600/20 border border-purple-500/40 rounded-lg">
+                <span className="text-purple-300 text-[10px] font-semibold">Toplam: {totalExpectedGoal.toFixed(2)}</span>
               </div>
             )}
           </div>
 
           {/* Takım Kartları */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2">
             {/* Ev Sahibi */}
-            <div className="bg-gradient-to-br from-blue-600/10 to-blue-500/5 border border-blue-500/30 rounded-2xl p-4">
-              <div className="flex items-center gap-2 mb-3">
-                <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center">
-                  <span className="text-white text-sm font-bold">{homeInitials}</span>
+            <div className="bg-gradient-to-br from-blue-600/10 to-blue-500/5 border border-blue-500/30 rounded-xl p-2.5">
+              <div className="flex items-center gap-1.5 mb-2">
+                <div className="w-7 h-7 bg-blue-600 rounded-lg flex items-center justify-center">
+                  <span className="text-white text-[10px] font-bold">{homeInitials}</span>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-white text-xs font-semibold truncate">{homeTeam}</div>
+                  <div className="text-white text-[10px] font-semibold truncate">{homeTeam}</div>
                 </div>
               </div>
               <div className="text-center">
-                <div className="text-green-400 text-3xl font-bold">{homeExpectedGoal?.toFixed(2) || '0.00'}</div>
-                <div className="text-gray-400 text-[10px] mt-1">Beklenen Gol</div>
+                <div className="text-green-400 text-2xl font-bold">{homeExpectedGoal?.toFixed(2) || '0.00'}</div>
+                <div className="text-gray-400 text-[9px] mt-0.5">Beklenen Gol</div>
               </div>
             </div>
 
             {/* Deplasman */}
-            <div className="bg-gradient-to-br from-purple-600/10 to-purple-500/5 border border-purple-500/30 rounded-2xl p-4">
-              <div className="flex items-center gap-2 mb-3">
-                <div className="w-10 h-10 bg-purple-600 rounded-xl flex items-center justify-center">
-                  <span className="text-white text-sm font-bold">{awayInitials}</span>
+            <div className="bg-gradient-to-br from-purple-600/10 to-purple-500/5 border border-purple-500/30 rounded-xl p-2.5">
+              <div className="flex items-center gap-1.5 mb-2">
+                <div className="w-7 h-7 bg-purple-600 rounded-lg flex items-center justify-center">
+                  <span className="text-white text-[10px] font-bold">{awayInitials}</span>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-white text-xs font-semibold truncate">{awayTeam}</div>
+                  <div className="text-white text-[10px] font-semibold truncate">{awayTeam}</div>
                 </div>
               </div>
               <div className="text-center">
-                <div className="text-red-400 text-3xl font-bold">{awayExpectedGoal?.toFixed(2) || '0.00'}</div>
-                <div className="text-gray-400 text-[10px] mt-1">Beklenen Gol</div>
+                <div className="text-red-400 text-2xl font-bold">{awayExpectedGoal?.toFixed(2) || '0.00'}</div>
+                <div className="text-gray-400 text-[9px] mt-0.5">Beklenen Gol</div>
               </div>
             </div>
           </div>
@@ -171,50 +171,50 @@ export default function StatsCard({
 
       {/* Hücum/Savunma Karşılaştırması Tablosu */}
       {(homeAttack !== undefined || homeDefense !== undefined || awayAttack !== undefined || awayDefense !== undefined) && (
-        <div className="space-y-3">
-          <div className="flex items-center gap-2">
-            <span className="text-purple-400 text-lg">🎯</span>
-            <span className="text-white text-sm font-semibold">Hücum / Savunma Karşılaştırması</span>
+        <div className="space-y-2">
+          <div className="flex items-center gap-1.5">
+            <span className="text-purple-400 text-base">🎯</span>
+            <span className="text-white text-xs font-semibold">Hücum / Savunma Karşılaştırması</span>
           </div>
 
           {/* Tablo */}
-          <div className="bg-black/30 rounded-2xl overflow-hidden border border-gray-800/50">
+          <div className="bg-black/30 rounded-xl overflow-hidden border border-gray-800/50">
             {/* Header */}
-            <div className="grid grid-cols-[1.2fr,1fr,1fr] gap-2 px-4 py-3 bg-gray-900/50 border-b border-gray-800/50">
-              <div className="text-gray-400 text-xs font-semibold">Gösterge</div>
-              <div className="text-blue-300 text-xs font-semibold text-center">{homeTeam}</div>
-              <div className="text-purple-300 text-xs font-semibold text-center">{awayTeam}</div>
+            <div className="grid grid-cols-[1.2fr,1fr,1fr] gap-2 px-3 py-2 bg-gray-900/50 border-b border-gray-800/50">
+              <div className="text-gray-400 text-[10px] font-semibold">Gösterge</div>
+              <div className="text-blue-300 text-[10px] font-semibold text-center">{homeTeam}</div>
+              <div className="text-purple-300 text-[10px] font-semibold text-center">{awayTeam}</div>
             </div>
 
             {/* Attığı Gol */}
-            <div className="grid grid-cols-[1.2fr,1fr,1fr] gap-2 px-4 py-3 border-b border-gray-800/30">
-              <div className="flex items-center gap-2">
-                <span className="text-green-500 text-sm">⚽</span>
-                <span className="text-gray-300 text-xs">Attığı Gol (Ort.)</span>
+            <div className="grid grid-cols-[1.2fr,1fr,1fr] gap-2 px-3 py-2 border-b border-gray-800/30">
+              <div className="flex items-center gap-1.5">
+                <span className="text-green-500 text-xs">⚽</span>
+                <span className="text-gray-300 text-[10px]">Attığı Gol</span>
               </div>
-              <div className="text-white text-sm font-bold text-center">{homeAttack?.toFixed(2) || '0.00'}</div>
-              <div className="text-white text-sm font-bold text-center">{awayAttack?.toFixed(2) || '0.00'}</div>
+              <div className="text-white text-xs font-bold text-center">{homeAttack?.toFixed(2) || '0.00'}</div>
+              <div className="text-white text-xs font-bold text-center">{awayAttack?.toFixed(2) || '0.00'}</div>
             </div>
 
             {/* Yediği Gol */}
-            <div className="grid grid-cols-[1.2fr,1fr,1fr] gap-2 px-4 py-3 border-b border-gray-800/30">
-              <div className="flex items-center gap-2">
-                <span className="text-red-500 text-sm">🛡️</span>
-                <span className="text-gray-300 text-xs">Yediği Gol (Ort.)</span>
+            <div className="grid grid-cols-[1.2fr,1fr,1fr] gap-2 px-3 py-2 border-b border-gray-800/30">
+              <div className="flex items-center gap-1.5">
+                <span className="text-red-500 text-xs">🛡️</span>
+                <span className="text-gray-300 text-[10px]">Yediği Gol</span>
               </div>
-              <div className="text-white text-sm font-bold text-center">{homeDefense?.toFixed(2) || '0.00'}</div>
-              <div className="text-white text-sm font-bold text-center">{awayDefense?.toFixed(2) || '0.00'}</div>
+              <div className="text-white text-xs font-bold text-center">{homeDefense?.toFixed(2) || '0.00'}</div>
+              <div className="text-white text-xs font-bold text-center">{awayDefense?.toFixed(2) || '0.00'}</div>
             </div>
 
             {/* Beklenen Gol */}
             {(homeExpectedGoal !== undefined || awayExpectedGoal !== undefined) && (
-              <div className="grid grid-cols-[1.2fr,1fr,1fr] gap-2 px-4 py-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-purple-400 text-sm">📊</span>
-                  <span className="text-purple-300 text-xs font-semibold">Beklenen Gol</span>
+              <div className="grid grid-cols-[1.2fr,1fr,1fr] gap-2 px-3 py-2">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-purple-400 text-xs">📊</span>
+                  <span className="text-purple-300 text-[10px] font-semibold">Beklenen Gol</span>
                 </div>
-                <div className="text-green-400 text-sm font-bold text-center">{homeExpectedGoal?.toFixed(2) || '0.00'}</div>
-                <div className="text-red-400 text-sm font-bold text-center">{awayExpectedGoal?.toFixed(2) || '0.00'}</div>
+                <div className="text-green-400 text-xs font-bold text-center">{homeExpectedGoal?.toFixed(2) || '0.00'}</div>
+                <div className="text-red-400 text-xs font-bold text-center">{awayExpectedGoal?.toFixed(2) || '0.00'}</div>
               </div>
             )}
           </div>
@@ -223,13 +223,13 @@ export default function StatsCard({
 
       {/* İlk Yarı Ortalamaları */}
       {(halfHomeAvg || halfAwayAvg) && (
-        <div className="flex items-center justify-center gap-1.5 text-[11px] text-gray-400 font-semibold pt-2">
+        <div className="flex items-center justify-center gap-1 text-[10px] text-gray-400 font-semibold pt-1.5">
           <span className="text-blue-400 text-xs">ℹ️</span>
           <span className="whitespace-nowrap overflow-hidden text-ellipsis">
             İlk Yarı → 
             {halfHomeAvg && ` Ev: ${halfHomeAvg}`}
             {halfHomeAvg && halfAwayAvg && ' | '}
-            {halfAwayAvg && ` Deplasman: ${halfAwayAvg}`}
+            {halfAwayAvg && ` Depl: ${halfAwayAvg}`}
           </span>
         </div>
       )}
