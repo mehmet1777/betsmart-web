@@ -21,6 +21,13 @@ interface Prediction {
   home_expected_goal?: number;
   away_expected_goal?: number;
   total_expected_goal?: number;
+  first_half_home_attack?: number;
+  first_half_home_defense?: number;
+  first_half_away_attack?: number;
+  first_half_away_defense?: number;
+  first_half_home_expected?: number;
+  first_half_away_expected?: number;
+  first_half_total_expected?: number;
 }
 
 interface PredictionsResponse {
@@ -548,6 +555,13 @@ export default function SkorTahmini() {
                               homeExpectedGoal={pred.home_expected_goal || 0}
                               awayExpectedGoal={pred.away_expected_goal || 0}
                               totalExpectedGoal={pred.total_expected_goal || 0}
+                              firstHalfHomeAttack={pred.first_half_home_attack || 0}
+                              firstHalfHomeDefense={pred.first_half_home_defense || 0}
+                              firstHalfAwayAttack={pred.first_half_away_attack || 0}
+                              firstHalfAwayDefense={pred.first_half_away_defense || 0}
+                              firstHalfHomeExpected={pred.first_half_home_expected || 0}
+                              firstHalfAwayExpected={pred.first_half_away_expected || 0}
+                              firstHalfTotalExpected={pred.first_half_total_expected || 0}
                             />
                           </div>
                         )}
@@ -644,6 +658,13 @@ export default function SkorTahmini() {
                               homeExpectedGoal={pred.home_expected_goal || 0}
                               awayExpectedGoal={pred.away_expected_goal || 0}
                               totalExpectedGoal={pred.total_expected_goal || 0}
+                              firstHalfHomeAttack={pred.first_half_home_attack || 0}
+                              firstHalfHomeDefense={pred.first_half_home_defense || 0}
+                              firstHalfAwayAttack={pred.first_half_away_attack || 0}
+                              firstHalfAwayDefense={pred.first_half_away_defense || 0}
+                              firstHalfHomeExpected={pred.first_half_home_expected || 0}
+                              firstHalfAwayExpected={pred.first_half_away_expected || 0}
+                              firstHalfTotalExpected={pred.first_half_total_expected || 0}
                             />
                           </div>
                         )}

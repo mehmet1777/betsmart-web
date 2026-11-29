@@ -11,6 +11,13 @@ interface StatsCardProps {
   homeExpectedGoal?: number;
   awayExpectedGoal?: number;
   totalExpectedGoal?: number;
+  firstHalfHomeAttack?: number;
+  firstHalfHomeDefense?: number;
+  firstHalfAwayAttack?: number;
+  firstHalfAwayDefense?: number;
+  firstHalfHomeExpected?: number;
+  firstHalfAwayExpected?: number;
+  firstHalfTotalExpected?: number;
 }
 
 export default function StatsCard({ 
@@ -23,7 +30,14 @@ export default function StatsCard({
   awayDefense,
   homeExpectedGoal,
   awayExpectedGoal,
-  totalExpectedGoal
+  totalExpectedGoal,
+  firstHalfHomeAttack,
+  firstHalfHomeDefense,
+  firstHalfAwayAttack,
+  firstHalfAwayDefense,
+  firstHalfHomeExpected,
+  firstHalfAwayExpected,
+  firstHalfTotalExpected
 }: StatsCardProps) {
   // State for first half accordion
   const [isFirstHalfOpen, setIsFirstHalfOpen] = React.useState(false);
@@ -175,7 +189,7 @@ export default function StatsCard({
       )}
 
       {/* İlk Yarı Accordion */}
-      {(halfHomeAvg || halfAwayAvg) && (
+      {(firstHalfTotalExpected !== undefined && firstHalfTotalExpected > 0) && (
         <div className="space-y-2">
           {/* Accordion Header */}
           <div 
@@ -185,7 +199,7 @@ export default function StatsCard({
             <div className="flex items-center gap-2">
               <span className="text-blue-400 text-xs">ℹ️</span>
               <span className="text-gray-300 text-xs font-semibold">
-                İlk Yarı Toplam: {halfTotalExpected.toFixed(2)} gol
+                İlk Yarı Toplam: {firstHalfTotalExpected.toFixed(2)} gol
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -218,14 +232,34 @@ export default function StatsCard({
                   <div className="text-purple-300 text-[10px] font-semibold text-center">{awayTeam}</div>
                 </div>
 
-                {/* Toplam İlk Yarı Gol */}
+                {/* Attığı Gol */}
+                <div className="grid grid-cols-[1.2fr,1fr,1fr] gap-2 px-3 py-2 border-b border-gray-800/30">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-green-500 text-xs">⚽</span>
+                    <span className="text-gray-300 text-[10px]">Attığı Gol</span>
+                  </div>
+                  <div className="text-white text-xs font-bold text-center">{firstHalfHomeAttack?.toFixed(2) || '0.00'}</div>
+                  <div className="text-white text-xs font-bold text-center">{firstHalfAwayAttack?.toFixed(2) || '0.00'}</div>
+                </div>
+
+                {/* Yediği Gol */}
+                <div className="grid grid-cols-[1.2fr,1fr,1fr] gap-2 px-3 py-2 border-b border-gray-800/30">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-red-500 text-xs">🛡️</span>
+                    <span className="text-gray-300 text-[10px]">Yediği Gol</span>
+                  </div>
+                  <div className="text-white text-xs font-bold text-center">{firstHalfHomeDefense?.toFixed(2) || '0.00'}</div>
+                  <div className="text-white text-xs font-bold text-center">{firstHalfAwayDefense?.toFixed(2) || '0.00'}</div>
+                </div>
+
+                {/* Beklenen Gol */}
                 <div className="grid grid-cols-[1.2fr,1fr,1fr] gap-2 px-3 py-2">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-blue-400 text-xs">⚽</span>
-                    <span className="text-blue-300 text-[10px] font-semibold">Toplam Gol</span>
+                    <span className="text-purple-400 text-xs">📊</span>
+                    <span className="text-purple-300 text-[10px] font-semibold">Beklenen Gol</span>
                   </div>
-                  <div className="text-blue-300 text-xs font-bold text-center">{halfHomeValue.toFixed(2)}</div>
-                  <div className="text-purple-300 text-xs font-bold text-center">{halfAwayValue.toFixed(2)}</div>
+                  <div className="text-green-400 text-xs font-bold text-center">{firstHalfHomeExpected?.toFixed(2) || '0.00'}</div>
+                  <div className="text-red-400 text-xs font-bold text-center">{firstHalfAwayExpected?.toFixed(2) || '0.00'}</div>
                 </div>
               </div>
             </div>

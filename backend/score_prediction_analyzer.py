@@ -224,13 +224,14 @@ def calculate_score_probability(match_data):
                 reasons.append(f"Beklenen toplam: {total_expected_goal:.1f} gol (sinirda) +{bonus}p")
         
         
-        # 5. İLK YARI ANALİZİ (Bonus bilgi - kartlarda gösterilecek)
+        # 5. İLK YARI ANALİZİ - Detaylı (Attığı, Yediği, Beklenen)
         h2h_data = match_data.get('h2h_data', {})
         home_form = match_data.get('form_home', {})
         away_form = match_data.get('form_away', {})
         
-        # Ev sahibi ilk yarı
-        home_half_goals = 0
+        # Ev sahibi ilk yarı - Attığı ve Yediği ayrı
+        first_half_home_attack = 0  # İlk yarı attığı
+        first_half_home_defense = 0  # İlk yarı yediği
         home_half_matches = 0
         
         if home_form and isinstance(home_form, dict):
@@ -238,14 +239,16 @@ def calculate_score_probability(match_data):
             if home_matches and isinstance(home_matches, list):
                 for match in home_matches[:5]:
                     if isinstance(match, dict):
-                        half_home = match.get('half_score_home')
-                        half_away = match.get('half_score_away')
+                        half_home = match.get('half_score_home')  # Ev sahibi attığı
+                        half_away = match.get('half_score_away')  # Ev sahibi yediği
                         if half_home is not None and half_away is not None:
-                            home_half_goals += (half_home + half_away)
+                            first_half_home_attack += half_home
+                            first_half_home_defense += half_away
                             home_half_matches += 1
         
-        # Deplasman ilk yarı
-        away_half_goals = 0
+        # Deplasman ilk yarı - Attığı ve Yediği ayrı
+        first_half_away_attack = 0  # İlk yarı attığı
+        first_half_away_defense = 0  # İlk yarı yediği
         away_half_matches = 0
         
         if away_form and isinstance(away_form, dict):
@@ -253,23 +256,40 @@ def calculate_score_probability(match_data):
             if away_matches and isinstance(away_matches, list):
                 for match in away_matches[:5]:
                     if isinstance(match, dict):
-                        half_home = match.get('half_score_home')
-                        half_away = match.get('half_score_away')
+                        half_home = match.get('half_score_home')  # Deplasman yediği
+                        half_away = match.get('half_score_away')  # Deplasman attığı
                         if half_home is not None and half_away is not None:
-                            away_half_goals += (half_home + half_away)
+                            first_half_away_attack += half_away
+                            first_half_away_defense += half_home
                             away_half_matches += 1
         
-        # İlk yarı ortalamalarını ekle
+        # Ortalamaları hesapla
+        first_half_home_attack_avg = first_half_home_attack / home_half_matches if home_half_matches > 0 else 0
+        first_half_home_defense_avg = first_half_home_defense / home_half_matches if home_half_matches > 0 else 0
+        first_half_away_attack_avg = first_half_away_attack / away_half_matches if away_half_matches > 0 else 0
+        first_half_away_defense_avg = first_half_away_defense / away_half_matches if away_half_matches > 0 else 0
+        
+        # İlk yarı beklenen gol (aynı mantık: hücum + rakip savunması / 2)
+        first_half_home_expected = 0
+        first_half_away_expected = 0
+        first_half_total_expected = 0
+        
         if home_half_matches > 0 and away_half_matches > 0:
-            home_half_avg = home_half_goals / home_half_matches
-            away_half_avg = away_half_goals / away_half_matches
-            reasons.append(f"Ilk yari: Ev {home_half_avg:.1f} | Deplasman {away_half_avg:.1f} gol/mac")
+            first_half_home_expected = (first_half_home_attack_avg + first_half_away_defense_avg) / 2
+            first_half_away_expected = (first_half_away_attack_avg + first_half_home_defense_avg) / 2
+            first_half_total_expected = first_half_home_expected + first_half_away_expected
+        
+        # İlk yarı ortalamaları reasons'a ekle (eski format için)
+        if home_half_matches > 0 and away_half_matches > 0:
+            home_half_total = first_half_home_attack_avg + first_half_home_defense_avg
+            away_half_total = first_half_away_attack_avg + first_half_away_defense_avg
+            reasons.append(f"Ilk yari: Ev {home_half_total:.1f} | Deplasman {away_half_total:.1f} gol/mac")
         elif home_half_matches > 0:
-            home_half_avg = home_half_goals / home_half_matches
-            reasons.append(f"Ilk yari: Ev {home_half_avg:.1f} gol/mac")
+            home_half_total = first_half_home_attack_avg + first_half_home_defense_avg
+            reasons.append(f"Ilk yari: Ev {home_half_total:.1f} gol/mac")
         elif away_half_matches > 0:
-            away_half_avg = away_half_goals / away_half_matches
-            reasons.append(f"Ilk yari: Deplasman {away_half_avg:.1f} gol/mac")
+            away_half_total = first_half_away_attack_avg + first_half_away_defense_avg
+            reasons.append(f"Ilk yari: Deplasman {away_half_total:.1f} gol/mac")
         
         
         # Güven seviyesi
@@ -293,7 +313,14 @@ def calculate_score_probability(match_data):
             'away_defense': round(away_ga / 5, 1) if away_ga else 0,
             'home_expected_goal': round(home_expected_goal, 1),
             'away_expected_goal': round(away_expected_goal, 1),
-            'total_expected_goal': round(total_expected_goal, 1)
+            'total_expected_goal': round(total_expected_goal, 1),
+            'first_half_home_attack': round(first_half_home_attack_avg, 2),
+            'first_half_home_defense': round(first_half_home_defense_avg, 2),
+            'first_half_away_attack': round(first_half_away_attack_avg, 2),
+            'first_half_away_defense': round(first_half_away_defense_avg, 2),
+            'first_half_home_expected': round(first_half_home_expected, 2),
+            'first_half_away_expected': round(first_half_away_expected, 2),
+            'first_half_total_expected': round(first_half_total_expected, 2)
         }
         
     except Exception as e:
@@ -439,7 +466,14 @@ def analyze_all_matches():
                     'away_defense': analysis.get('away_defense', 0),
                     'home_expected_goal': analysis.get('home_expected_goal', 0),
                     'away_expected_goal': analysis.get('away_expected_goal', 0),
-                    'total_expected_goal': analysis.get('total_expected_goal', 0)
+                    'total_expected_goal': analysis.get('total_expected_goal', 0),
+                    'first_half_home_attack': analysis.get('first_half_home_attack', 0),
+                    'first_half_home_defense': analysis.get('first_half_home_defense', 0),
+                    'first_half_away_attack': analysis.get('first_half_away_attack', 0),
+                    'first_half_away_defense': analysis.get('first_half_away_defense', 0),
+                    'first_half_home_expected': analysis.get('first_half_home_expected', 0),
+                    'first_half_away_expected': analysis.get('first_half_away_expected', 0),
+                    'first_half_total_expected': analysis.get('first_half_total_expected', 0)
                 }
                 predictions.append(prediction)
         
@@ -481,7 +515,14 @@ def analyze_all_matches():
                         'away_defense': pred.get('away_defense', 0),
                         'home_expected_goal': pred.get('home_expected_goal', 0),
                         'away_expected_goal': pred.get('away_expected_goal', 0),
-                        'total_expected_goal': pred.get('total_expected_goal', 0)
+                        'total_expected_goal': pred.get('total_expected_goal', 0),
+                        'first_half_home_attack': pred.get('first_half_home_attack', 0),
+                        'first_half_home_defense': pred.get('first_half_home_defense', 0),
+                        'first_half_away_attack': pred.get('first_half_away_attack', 0),
+                        'first_half_away_defense': pred.get('first_half_away_defense', 0),
+                        'first_half_home_expected': pred.get('first_half_home_expected', 0),
+                        'first_half_away_expected': pred.get('first_half_away_expected', 0),
+                        'first_half_total_expected': pred.get('first_half_total_expected', 0)
                     })
                 
                 # Batch insert (Supabase 1000 limit)
