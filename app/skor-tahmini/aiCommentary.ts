@@ -28,6 +28,62 @@ function probabilityOf4PlusGoals(lambda: number): number {
   return 1 - probabilityOf0to3Goals(lambda);
 }
 
+/**
+ * Generate score predictions based on expected goals
+ */
+function generateScorePredictions(homeExpected: number, awayExpected: number): string {
+  // Round to nearest realistic score
+  const homeRounded = Math.round(homeExpected);
+  const awayRounded = Math.round(awayExpected);
+  
+  const scores: string[] = [];
+  
+  // Main prediction
+  scores.push(`${homeRounded}-${awayRounded}`);
+  
+  // Add variations based on expected values
+  if (homeExpected >= 1.3 && awayExpected < 0.7) {
+    // Home strong, away weak - add clean sheet variation
+    if (homeRounded === 1) scores.push('2-0');
+    else if (homeRounded >= 2) scores.push(`${homeRounded + 1}-0`);
+  } else if (awayExpected >= 1.3 && homeExpected < 0.7) {
+    // Away strong, home weak
+    if (awayRounded === 1) scores.push('0-2');
+    else if (awayRounded >= 2) scores.push(`0-${awayRounded + 1}`);
+  } else if (homeExpected >= 1.0 && awayExpected >= 1.0) {
+    // Both can score - add alternative
+    if (homeExpected > awayExpected) {
+      scores.push(`${homeRounded + 1}-${awayRounded}`);
+    } else {
+      scores.push(`${homeRounded}-${awayRounded + 1}`);
+    }
+  } else if (homeExpected < 1.0 && awayExpected < 1.0) {
+    // Low scoring - add 0-0 or 1-0 alternatives
+    if (homeExpected > awayExpected) {
+      scores.push('1-0');
+    } else {
+      scores.push('0-1');
+    }
+  }
+  
+  // Add one more alternative if match is close
+  const diff = Math.abs(homeExpected - awayExpected);
+  if (diff < 0.5 && scores.length < 3) {
+    if (homeExpected >= 0.8 && awayExpected >= 0.8) {
+      scores.push(`${homeRounded}-${awayRounded === 0 ? 1 : awayRounded - 1}`);
+    }
+  }
+  
+  // Format output
+  if (scores.length === 1) {
+    return scores[0];
+  } else if (scores.length === 2) {
+    return `${scores[0]} veya ${scores[1]}`;
+  } else {
+    return `${scores[0]} veya ${scores[1]}. Alternatif: ${scores[2]}`;
+  }
+}
+
 interface MatchStats {
   homeTeam: string;
   awayTeam: string;
@@ -65,117 +121,169 @@ export function generateAICommentary(stats: MatchStats): string {
 
   const parts: string[] = [];
 
-  // PARAGRAPH 1: Home expected goal + supporting data
+  // STORY PART 1: Home team's goal-scoring potential
   if (homeExpected > 0 && homeAttack > 0 && awayDefense > 0) {
-    // Start with expected goal value (PRIMARY)
-    let expectedDesc = '';
-    if (homeExpected >= 1.5) {
-      expectedDesc = 'yüksek gol beklentisi';
-    } else if (homeExpected >= 1.0) {
-      expectedDesc = 'orta seviyede gol beklentisi';
-    } else {
-      expectedDesc = 'düşük gol beklentisi';
-    }
-    
-    // Compare attack vs defense (SUPPORTING)
     const diff = homeAttack - awayDefense;
-    let supportingExplanation = '';
     
-    if (diff >= 0.6) {
-      // Strong advantage
-      supportingExplanation = `${homeTeam} maç başına ${homeAttack.toFixed(1)} gol üretirken, ${awayTeam} deplasmanda ${awayDefense.toFixed(1)} gol yiyor. ` +
-        `Ev sahibinin hücum hattı rakip savunmaya karşı net avantajlı.`;
-    } else if (diff >= 0.3) {
-      // Slight advantage
-      supportingExplanation = `${homeTeam}'in hücum üretimi (${homeAttack.toFixed(1)} gol/maç) ${awayTeam}'nin savunmasına (${awayDefense.toFixed(1)} gol/maç) karşı hafif üstün.`;
-    } else if (diff <= -0.3) {
-      // Defense stronger
-      const defenseQuality = awayDefense <= 1.0 ? 'az gol yiyor' : awayDefense <= 1.3 ? 'dengeli savunuyor' : 'gol yiyen bir savunması var';
-      supportingExplanation = `${awayTeam} deplasmanda ${defenseQuality} (${awayDefense.toFixed(1)} gol/maç), ${homeTeam}'in hücum üretimi ise sınırlı (${homeAttack.toFixed(1)} gol/maç).`;
+    if (homeExpected >= 1.3) {
+      // High home expected - explain WHY they will score
+      if (diff >= 0.5) {
+        parts.push(
+          `**${homeTeam}'un gol bulması oldukça olası görünüyor.** ` +
+          `Ev sahibi maç başına ${homeAttack.toFixed(1)} gol üretirken, ${awayTeam} deplasmanda ${awayDefense.toFixed(1)} gol yiyor. ` +
+          `${awayTeam}'nin savunma yapısı, ${homeTeam}'un hücum gücüne karşı yeterli direnci gösteremeyebilir.`
+        );
+      } else {
+        parts.push(
+          `**${homeTeam}'un gol bulma ihtimali yüksek.** ` +
+          `${homeAttack.toFixed(1)} gol ortalamasıyla ev avantajını kullanabilir. ` +
+          `${awayTeam} deplasmanda ${awayDefense.toFixed(1)} gol yese de ${homeTeam}'un hücum hattı baskı kurabilir.`
+        );
+      }
+    } else if (homeExpected >= 0.8) {
+      // Medium home expected
+      if (diff >= 0.3) {
+        parts.push(
+          `**${homeTeam} gol arayışında olacak.** ` +
+          `Maç başına ${homeAttack.toFixed(1)} gol üreten ev sahibi, ${awayDefense.toFixed(1)} gol yiyen ${awayTeam} savunmasına karşı pozisyonlar yakalayabilir.`
+        );
+      } else if (diff <= -0.3) {
+        parts.push(
+          `**${homeTeam}'un gol bulması kolay olmayabilir.** ` +
+          `${awayTeam} deplasmanda sadece ${awayDefense.toFixed(1)} gol yiyor. ` +
+          `${homeTeam}'in ${homeAttack.toFixed(1)} gol ortalaması bu savunmayı zorlamak için yeterli mi soru işareti.`
+        );
+      } else {
+        parts.push(
+          `**${homeTeam}'un gol bulup bulamayacağı kritik.** ` +
+          `${homeAttack.toFixed(1)} gol ortalamasıyla orta düzeyde hücum gücüne sahip. ` +
+          `${awayTeam}'nin ${awayDefense.toFixed(1)} gol yeme ortalaması da dengeli bir savunma yapısı gösteriyor.`
+        );
+      }
     } else {
-      // Balanced
-      supportingExplanation = `${homeTeam}'in hücum gücü (${homeAttack.toFixed(1)} gol/maç) ile ${awayTeam}'nin savunması (${awayDefense.toFixed(1)} gol/maç) birbirine yakın.`;
+      // Low home expected
+      parts.push(
+        `**${homeTeam}'un gol üretmekte zorlanması beklenebilir.** ` +
+        `Maç başına sadece ${homeAttack.toFixed(1)} gol atan ev sahibi, hücumda çok etkili değil. ` +
+        (awayDefense <= 1.0 
+          ? `${awayTeam}'nin ${awayDefense.toFixed(1)} gol yeme ortalamasıyla sağlam savunması da bunu zorlaştırıyor.`
+          : `${awayTeam} ${awayDefense.toFixed(1)} gol yese de ${homeTeam}'un hücum zayıflığı gol bulmayı zorlaştırabilir.`)
+      );
     }
-    
-    parts.push(`${homeTeam} ${homeExpected.toFixed(1)} gol beklentisiyle ${expectedDesc} taşıyor. ${supportingExplanation}`);
   }
 
-  // PARAGRAPH 2: Away expected goal + supporting data
+  // STORY PART 2: Away team's goal-scoring potential
   if (awayExpected > 0 && awayAttack > 0 && homeDefense > 0) {
-    // Start with expected goal value (PRIMARY)
-    let expectedDesc = '';
-    if (awayExpected >= 1.5) {
-      expectedDesc = 'yüksek gol beklentisi';
-    } else if (awayExpected >= 1.0) {
-      expectedDesc = 'orta seviyede gol beklentisi';
-    } else {
-      expectedDesc = 'düşük gol beklentisi';
-    }
-    
-    // Compare attack vs defense (SUPPORTING)
     const diff = awayAttack - homeDefense;
-    let supportingExplanation = '';
     
-    if (diff >= 0.6) {
-      // Strong advantage
-      supportingExplanation = `${awayTeam} deplasmanda ${awayAttack.toFixed(1)} gol ortalamasıyla etkili, ${homeTeam} ise evinde ${homeDefense.toFixed(1)} gol yiyor. ` +
-        `Deplasman takımı gol bulma konusunda net avantajlı.`;
-    } else if (diff >= 0.3) {
-      // Slight advantage
-      supportingExplanation = `${awayTeam}'nın hücum gücü (${awayAttack.toFixed(1)} gol/maç) ${homeTeam}'ün savunma yapısına (${homeDefense.toFixed(1)} gol/maç) karşı hafif üstün.`;
-    } else if (diff <= -0.3) {
-      // Defense stronger
-      supportingExplanation = `${homeTeam} evinde az gol yiyor (${homeDefense.toFixed(1)} gol/maç), ${awayTeam}'nın hücum üretimi ise sınırlı (${awayAttack.toFixed(1)} gol/maç).`;
+    if (awayExpected >= 1.3) {
+      // High away expected
+      if (diff >= 0.5) {
+        parts.push(
+          `**Diğer tarafta ${awayTeam}'nın gol bulma şansı yüksek.** ` +
+          `Deplasmanda ${awayAttack.toFixed(1)} gol ortalamasıyla etkili bir hücum gücüne sahipler. ` +
+          `${homeTeam} evinde ${homeDefense.toFixed(1)} gol yediğine göre ${awayTeam} için gol fırsatları doğabilir.`
+        );
+      } else {
+        parts.push(
+          `**${awayTeam} deplasmanda gol arayacak.** ` +
+          `${awayAttack.toFixed(1)} gol ortalamasıyla dışarıda da üretken. ` +
+          `${homeTeam}'ün ${homeDefense.toFixed(1)} gol yeme ortalaması karşısında pozisyon bulabilirler.`
+        );
+      }
+    } else if (awayExpected >= 0.8) {
+      // Medium away expected
+      if (diff >= 0.3) {
+        parts.push(
+          `**${awayTeam}'nın karşılık bulma ihtimali var.** ` +
+          `${awayAttack.toFixed(1)} gol ortalamasıyla deplasmanda gol üretebiliyor. ` +
+          `${homeTeam}'ün ${homeDefense.toFixed(1)} gol yeme ortalaması onlara fırsat verebilir.`
+        );
+      } else if (diff <= -0.3) {
+        parts.push(
+          `**${awayTeam}'nın gol bulması zor görünüyor.** ` +
+          `Deplasmanda ${awayAttack.toFixed(1)} gol ortalamasıyla hücum gücü sınırlı. ` +
+          (homeDefense <= 1.0
+            ? `${homeTeam}'ün ${homeDefense.toFixed(1)} gol yeme ortalamasıyla sağlam savunması da bunu zorlaştırıyor.`
+            : `${homeTeam} ${homeDefense.toFixed(1)} gol yese de ${awayTeam}'ın hücum zayıflığı gol bulmayı engelleyebilir.`)
+        );
+      } else {
+        parts.push(
+          `**${awayTeam} için gol bulmak kolay olmayabilir.** ` +
+          `${awayAttack.toFixed(1)} gol ortalamasıyla orta düzeyde hücum. ` +
+          `${homeTeam}'ün ${homeDefense.toFixed(1)} gol yeme ortalaması dengeli bir savunma gösteriyor.`
+        );
+      }
     } else {
-      // Balanced
-      supportingExplanation = `${awayTeam}'nın hücum gücü (${awayAttack.toFixed(1)} gol/maç) ile ${homeTeam}'ün savunması (${homeDefense.toFixed(1)} gol/maç) birbirine yakın.`;
+      // Low away expected
+      parts.push(
+        `**${awayTeam}'nın gol bulması oldukça zor.** ` +
+        `Deplasmanda maç başına sadece ${awayAttack.toFixed(1)} gol üreten takım hücumda etkisiz. ` +
+        (homeDefense <= 1.2
+          ? `${homeTeam}'ün ${homeDefense.toFixed(1)} gol yeme ortalamasıyla sağlam savunması karşısında gol yolları dar.`
+          : `${homeTeam} ${homeDefense.toFixed(1)} gol yese de ${awayTeam}'ın hücum performansı çok düşük.`)
+      );
     }
-    
-    parts.push(`${awayTeam} ${awayExpected.toFixed(1)} gol beklentisiyle ${expectedDesc} taşıyor. ${supportingExplanation}`);
   }
 
-  // PARAGRAPH 3: Overall match assessment + goal risk
-  const overallParts: string[] = [];
+  // STORY PART 3: Match narrative and score expectation
+  const storyParts: string[] = [];
 
-  // Expected goals comparison
-  if (homeExpected > 0 || awayExpected > 0) {
-    const diff = Math.abs(homeExpected - awayExpected);
+  if (homeExpected > 0 && awayExpected > 0) {
+    const diff = homeExpected - awayExpected;
     
-    if (diff >= 0.5) {
-      const leader = homeExpected > awayExpected ? homeTeam : awayTeam;
-      const leaderExpected = Math.max(homeExpected, awayExpected);
-      const otherExpected = Math.min(homeExpected, awayExpected);
-      overallParts.push(
-        `Genel değerlendirmede ${leader} hücumda öne çıkıyor (${leaderExpected.toFixed(1)} - ${otherExpected.toFixed(1)} beklenen gol).`
+    // Determine match narrative based on expected goals
+    if (diff >= 0.7) {
+      // Clear home advantage
+      storyParts.push(
+        `**Maçın muhtemel akışı:** ${homeTeam}'un golü bulduğu, ${awayTeam}'nin ` +
+        `beraberlik için zorlandığı ve karşılaşmanın ev sahibi üstünlüğüyle tamamlanabileceği bir senaryo öne çıkıyor.`
       );
     } else if (diff >= 0.3) {
-      const leader = homeExpected > awayExpected ? homeTeam : awayTeam;
-      overallParts.push(
-        `İki takım da gol bulabilir ancak ${leader} hafif öne çıkıyor (${homeExpected.toFixed(1)} - ${awayExpected.toFixed(1)}).`
+      // Slight home advantage
+      storyParts.push(
+        `**Maçın muhtemel akışı:** ${homeTeam} ev avantajını kullanarak öne geçebilir. ` +
+        `${awayTeam}'nın karşılık verme ihtimali olsa da ev sahibinin kontrolünde bir maç beklenebilir.`
+      );
+    } else if (diff >= -0.3) {
+      // Balanced match
+      storyParts.push(
+        `**Maçın muhtemel akışı:** İki takım da gol bulma ihtimaline sahip dengeli bir maç öngörülüyor. ` +
+        `Ev avantajı ${homeTeam}'a hafif üstünlük verebilir ancak ${awayTeam} de puan alabilir.`
+      );
+    } else if (diff >= -0.7) {
+      // Slight away advantage
+      storyParts.push(
+        `**Maçın muhtemel akışı:** ${awayTeam} deplasmanda etkili olabilir. ` +
+        `${homeTeam}'un ev sahasında direnci olsa da deplasman ekibinin golüne daha sık tanık olabiliriz.`
+      );
+    } else {
+      // Clear away advantage
+      storyParts.push(
+        `**Maçın muhtemel akışı:** ${awayTeam}'nın deplasmanda baskın bir performans gösterebileceği, ` +
+        `${homeTeam}'un ise gol bulmakta zorlanabileceği bir maç senaryosu öne çıkıyor.`
       );
     }
   }
 
-  // Total expected + 0-3 goal criteria + 4+ goal risk (with Poisson probabilities)
+  // Add Poisson probabilities
   if (totalExpected > 0) {
     const prob0to3 = probabilityOf0to3Goals(totalExpected);
     const prob4plus = probabilityOf4PlusGoals(totalExpected);
     
-    overallParts.push(
-      `Toplam ${totalExpected.toFixed(1)} gol bekleniyor. ` +
-      `0-3 gol olasılığı %${(prob0to3 * 100).toFixed(0)}, 4+ gol riski %${(prob4plus * 100).toFixed(0)}.`
+    storyParts.push(
+      `Toplam ${totalExpected.toFixed(1)} gol bekleniyor (0-3 gol olasılığı %${(prob0to3 * 100).toFixed(0)}, 4+ gol riski %${(prob4plus * 100).toFixed(0)}).`
     );
-    
-    // Additional context if both defenses are weak
-    if (totalExpected > 3.3 && homeDefense >= 1.3 && awayDefense >= 1.3) {
-      overallParts.push(
-        `Her iki takım da savunmada sorunlu (${homeTeam} ${homeDefense.toFixed(1)}, ${awayTeam} ${awayDefense.toFixed(1)} gol/maç yiyor).`
-      );
-    }
   }
 
-  if (overallParts.length > 0) {
-    parts.push(overallParts.join(' '));
+  // Score prediction based on expected goals
+  if (homeExpected > 0 && awayExpected > 0) {
+    const scores = generateScorePredictions(homeExpected, awayExpected);
+    storyParts.push(`**Skor beklentisi:** ${scores}`);
+  }
+
+  if (storyParts.length > 0) {
+    parts.push(storyParts.join(' '));
   }
 
   // PARAGRAPH 4 (Optional): First half analysis
