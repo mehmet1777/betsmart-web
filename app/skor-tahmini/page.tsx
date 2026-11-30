@@ -52,7 +52,14 @@ export default function SkorTahmini() {
   // AI Modal state
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [currentCommentary, setCurrentCommentary] = useState('');
-  const [currentMatchTeams, setCurrentMatchTeams] = useState({ home: '', away: '' });
+  const [currentMatchTeams, setCurrentMatchTeams] = useState({ 
+    home: '', 
+    away: '',
+    homeExpected: 0,
+    awayExpected: 0,
+    firstHalfHomeExpected: 0,
+    firstHalfAwayExpected: 0
+  });
   
   // Şifre koruması
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -239,7 +246,14 @@ export default function SkorTahmini() {
     }
     
     setCurrentCommentary(commentary);
-    setCurrentMatchTeams({ home: pred.home_team, away: pred.away_team });
+    setCurrentMatchTeams({ 
+      home: pred.home_team, 
+      away: pred.away_team,
+      homeExpected: pred.home_expected_goal || 0,
+      awayExpected: pred.away_expected_goal || 0,
+      firstHalfHomeExpected: pred.first_half_home_expected || 0,
+      firstHalfAwayExpected: pred.first_half_away_expected || 0
+    });
     setAiModalOpen(true);
   };
 
@@ -739,6 +753,10 @@ export default function SkorTahmini() {
         awayTeam={currentMatchTeams.away}
         homeColor="#2563EB"
         awayColor="#9333EA"
+        homeExpected={currentMatchTeams.homeExpected}
+        awayExpected={currentMatchTeams.awayExpected}
+        firstHalfHomeExpected={currentMatchTeams.firstHalfHomeExpected}
+        firstHalfAwayExpected={currentMatchTeams.firstHalfAwayExpected}
       />
     </div>
   );
