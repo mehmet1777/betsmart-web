@@ -243,7 +243,11 @@ export function calculateHTFTScenarios(
       // Koşullu olasılık: İkinci yarıda bu kadar gol atma olasılığı
       const conditionalProb = shScore.probability;
 
-      // Birleşik olasılık: P(HT ∩ FT) = P(HT) × P(SH)
+      // Birleşik olasılık: P(HT ∩ FT) = P(HT) × P(SH | HT)
+      // Bu matematiksel olarak doğrudur çünkü:
+      // 1. İkinci yarı gol beklentisi = FT beklentisi - HT beklentisi (koşullu)
+      // 2. P(SH) zaten bu koşullu beklentiye göre hesaplanmış Poisson dağılımı
+      // 3. Dolayısıyla P(SH) = P(SH | HT) ve P(HT ∩ FT) = P(HT) × P(SH | HT)
       const combinedProb = htScore.probability * shScore.probability;
 
       scenarios.push({

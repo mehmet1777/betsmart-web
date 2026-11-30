@@ -83,7 +83,6 @@ export default function AIModal({
   };
 
   // Skor tahminlerini hesapla
-  const [showAllScores, setShowAllScores] = useState(false);
   const [showAllScenarios, setShowAllScenarios] = useState(false);
   const [scorePredictions, setScorePredictions] = useState<ScorePredictionResult | null>(null);
   const [htftScenarios, setHtftScenarios] = useState<{
@@ -198,8 +197,8 @@ export default function AIModal({
               })}
             </div>
 
-            {/* Score Predictions Section */}
-            {scorePredictions && (
+            {/* HT/FT Scenarios (Combined Section - Only This) */}
+            {htftScenarios && htftScenarios.scenarios.length > 0 && (
               <div className="mt-5 space-y-3">
                 {/* Divider */}
                 <div className="w-full h-px bg-gradient-to-r from-transparent via-purple-500/40 to-transparent"></div>
@@ -207,97 +206,8 @@ export default function AIModal({
                 {/* Title */}
                 <div className="flex items-center gap-2">
                   <span className="text-lg">🎯</span>
-                  <h4 className="text-white font-bold text-sm">Maç Sonu Skor Tahminleri</h4>
+                  <h4 className="text-white font-bold text-sm">İY / MS Skor Tahminleri</h4>
                   <span className="text-gray-500 text-[10px]">(Poisson modeli)</span>
-                </div>
-
-                {/* Top 3 Scores */}
-                <div className="space-y-2">
-                  {scorePredictions.topScores.map((score, idx) => (
-                    <div
-                      key={idx}
-                      className={`flex items-center justify-between p-2.5 rounded-lg border transition-all ${
-                        idx === 0
-                          ? 'bg-purple-600/20 border-purple-500/50'
-                          : 'bg-white/5 border-white/10'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        {idx === 0 && <span className="text-yellow-400 text-xs">⭐</span>}
-                        <span className="text-white font-bold text-sm">
-                          {formatScore(score)}
-                        </span>
-                      </div>
-                      <span className={`text-xs font-semibold ${
-                        idx === 0 ? 'text-purple-300' : 'text-gray-400'
-                      }`}>
-                        %{formatProbability(score.probability)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Show All Scores Toggle */}
-                {scorePredictions.allUnder35Scores.length > 3 && (
-                  <button
-                    onClick={() => setShowAllScores(!showAllScores)}
-                    className="w-full py-2 text-purple-400 text-xs font-semibold hover:text-purple-300 transition-colors"
-                  >
-                    {showAllScores ? '▲ Daha Az Göster' : '▼ Tüm Skorları Göster'}
-                  </button>
-                )}
-
-                {/* All Scores (Collapsible) */}
-                {showAllScores && (
-                  <div className="space-y-1.5 max-h-48 overflow-y-auto">
-                    {scorePredictions.allUnder35Scores.slice(3).map((score, idx) => (
-                      <div
-                        key={idx}
-                        className="flex items-center justify-between p-2 rounded-lg bg-white/5 border border-white/10"
-                      >
-                        <span className="text-gray-300 text-xs">
-                          {formatScore(score)}
-                        </span>
-                        <span className="text-gray-500 text-xs">
-                          %{formatProbability(score.probability)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* 4+ Goal Risk */}
-                {scorePredictions.over35Risk > 0.05 && (
-                  <div className="p-2.5 bg-orange-500/10 border border-orange-500/30 rounded-lg">
-                    <div className="flex items-start gap-2">
-                      <span className="text-orange-400 text-xs mt-0.5">⚠️</span>
-                      <div className="flex-1">
-                        <p className="text-orange-300 text-[10px] font-semibold">
-                          4+ Gol Riski: %{formatProbability(scorePredictions.over35Risk)}
-                        </p>
-                        <p className="text-orange-400/70 text-[9px] mt-0.5">
-                          Maç 3.5 üst bitebilir
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* HT/FT Scenarios */}
-            {htftScenarios && htftScenarios.scenarios.length > 0 && (
-              <div className="mt-5 space-y-3">
-                {/* Divider */}
-                <div className="w-full h-px bg-gradient-to-r from-transparent via-blue-500/40 to-transparent"></div>
-                
-                {/* Title */}
-                <div className="flex items-center gap-2">
-                  <span className="text-lg">⏱️</span>
-                  <h4 className="text-white font-bold text-sm">İY / MS Skor Senaryoları</h4>
-                  {htftScenarios.dataQuality === 'estimated' && (
-                    <span className="text-yellow-500 text-[9px]">⚠️ Tahmin</span>
-                  )}
                 </div>
 
                 {/* Data Quality Warning */}
@@ -310,38 +220,27 @@ export default function AIModal({
                 )}
 
                 {/* Top 5 Scenarios */}
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   {htftScenarios.scenarios.slice(0, 5).map((scenario, idx) => (
                     <div
                       key={idx}
-                      className={`p-2.5 rounded-lg border transition-all ${
+                      className={`flex items-center justify-between p-2.5 rounded-lg border transition-all ${
                         idx === 0
-                          ? 'bg-blue-600/20 border-blue-500/50'
+                          ? 'bg-purple-600/20 border-purple-500/50'
                           : 'bg-white/5 border-white/10'
                       }`}
                     >
-                      <div className="flex items-center justify-between mb-1">
-                        <div className="flex items-center gap-2">
-                          {idx === 0 && <span className="text-yellow-400 text-xs">⭐</span>}
-                          <span className="text-white font-bold text-xs">
-                            {scenario.htHome}-{scenario.htAway}
-                          </span>
-                          <span className="text-gray-500 text-xs">→</span>
-                          <span className="text-blue-200 font-bold text-xs">
-                            {scenario.ftHome}-{scenario.ftAway}
-                          </span>
-                        </div>
-                        <span className={`text-xs font-semibold ${
-                          idx === 0 ? 'text-blue-300' : 'text-gray-400'
-                        }`}>
-                          %{formatProbability(scenario.combinedProbability)}
+                      <div className="flex items-center gap-2">
+                        {idx === 0 && <span className="text-yellow-400 text-xs">⭐</span>}
+                        <span className="text-white font-bold text-sm">
+                          {scenario.htHome}-{scenario.htAway} → {scenario.ftHome}-{scenario.ftAway}
                         </span>
                       </div>
-                      <div className="flex items-center gap-3 text-[9px] text-gray-500">
-                        <span>İY: %{formatProbability(scenario.htProbability)}</span>
-                        <span>•</span>
-                        <span>2.Yarı: {scenario.secondHalfHomeGoals}-{scenario.secondHalfAwayGoals}</span>
-                      </div>
+                      <span className={`text-xs font-semibold ${
+                        idx === 0 ? 'text-purple-300' : 'text-gray-400'
+                      }`}>
+                        %{formatProbability(scenario.combinedProbability)}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -350,7 +249,7 @@ export default function AIModal({
                 {htftScenarios.scenarios.length > 5 && (
                   <button
                     onClick={() => setShowAllScenarios(!showAllScenarios)}
-                    className="w-full py-2 text-blue-400 text-xs font-semibold hover:text-blue-300 transition-colors"
+                    className="w-full py-2 text-purple-400 text-xs font-semibold hover:text-purple-300 transition-colors"
                   >
                     {showAllScenarios ? '▲ Daha Az Göster' : '▼ Tüm Senaryoları Göster'}
                   </button>
@@ -362,18 +261,33 @@ export default function AIModal({
                     {htftScenarios.scenarios.slice(5).map((scenario, idx) => (
                       <div
                         key={idx}
-                        className="p-2 rounded-lg bg-white/5 border border-white/10"
+                        className="flex items-center justify-between p-2 rounded-lg bg-white/5 border border-white/10"
                       >
-                        <div className="flex items-center justify-between">
-                          <span className="text-gray-300 text-xs">
-                            {scenario.htHome}-{scenario.htAway} → {scenario.ftHome}-{scenario.ftAway}
-                          </span>
-                          <span className="text-gray-500 text-xs">
-                            %{formatProbability(scenario.combinedProbability)}
-                          </span>
-                        </div>
+                        <span className="text-gray-300 text-xs">
+                          {scenario.htHome}-{scenario.htAway} → {scenario.ftHome}-{scenario.ftAway}
+                        </span>
+                        <span className="text-gray-500 text-xs">
+                          %{formatProbability(scenario.combinedProbability)}
+                        </span>
                       </div>
                     ))}
+                  </div>
+                )}
+
+                {/* 4+ Goal Risk Warning */}
+                {scorePredictions && scorePredictions.over35Risk > 0.05 && (
+                  <div className="p-2.5 bg-orange-500/10 border border-orange-500/30 rounded-lg">
+                    <div className="flex items-start gap-2">
+                      <span className="text-orange-400 text-xs mt-0.5">⚠️</span>
+                      <div className="flex-1">
+                        <p className="text-orange-300 text-[10px] font-semibold">
+                          4+ Gol Riski: %{formatProbability(scorePredictions.over35Risk)}
+                        </p>
+                        <p className="text-orange-400/70 text-[9px] mt-0.5">
+                          Maç 3.5 üst bitebilir
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
