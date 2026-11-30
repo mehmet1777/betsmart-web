@@ -27,6 +27,13 @@ export async function POST(request: NextRequest) {
       coupons
     } = body;
 
+    console.log('Attempting to save combination:', {
+      shareCode,
+      match1_uuid,
+      match2_uuid,
+      couponsCount: coupons?.length
+    });
+
     // Veritabanına kaydet
     const { data, error } = await supabase
       .from('combination_shares')
@@ -43,12 +50,23 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (error) {
-      console.error('Database error:', error);
+      console.error('Database insert error:', {
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+        code: error.code
+      });
       return NextResponse.json(
-        { success: false, error: 'Failed to save combination' },
+        { 
+          success: false, 
+          error: 'Failed to save combination',
+          details: error.message 
+        },
         { status: 500 }
       );
     }
+
+    console.log('Combination saved successfully:', data.id);
 
     return NextResponse.json({
       success: true,
@@ -69,7 +87,11 @@ export async function POST(request: NextRequest) {
     }
     
     return NextResponse.json(
-      { success: false, error: error.message || 'Internal server error' },
+      { 
+        success: false, 
+        error: error.message || 'Internal server error',
+        stack: process.env.NODE_ENV === 'development' ? error.stack : undefined
+      },
       { status: 500 }
     );
   }

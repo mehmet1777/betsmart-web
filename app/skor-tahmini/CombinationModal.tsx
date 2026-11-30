@@ -136,7 +136,8 @@ export default function CombinationModal({ isOpen, onClose, matches, onCombinati
       const saveResult = await response.json();
 
       if (!saveResult.success) {
-        console.error('Save failed:', saveResult.error);
+        console.error('Save failed:', saveResult);
+        alert(`Kaydetme hatası: ${saveResult.details || saveResult.error}`);
         // Yine de sonucu göster ama paylaşım olmayacak
         onCombinationCreated(result, '');
       } else {
