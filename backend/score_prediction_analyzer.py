@@ -11,18 +11,7 @@ from supabase_sync import get_supabase_client
 
 def generate_ai_commentary(stats):
     """
-    AI Commentary Generator - Natural football analyst style
-    Analyzes how team stats interact, no raw stat repetition
-    
-    Args:
-        stats: dict with keys:
-            - home_team, away_team
-            - home_attack, home_defense, away_attack, away_defense
-            - home_expected_goal, away_expected_goal, total_expected_goal
-            - first_half_home_attack, first_half_home_defense, etc. (optional)
-    
-    Returns:
-        str: Natural commentary text
+    AI Commentary Generator - Structured football analysis
     """
     home_team = stats.get('home_team', 'Ev sahibi')
     away_team = stats.get('away_team', 'Deplasman')
@@ -34,149 +23,171 @@ def generate_ai_commentary(stats):
     away_expected = stats.get('away_expected_goal', 0)
     total_expected = stats.get('total_expected_goal', 0)
     
-    # Optional first half data
-    first_half_home_attack = stats.get('first_half_home_attack', 0)
-    first_half_home_defense = stats.get('first_half_home_defense', 0)
-    first_half_away_attack = stats.get('first_half_away_attack', 0)
-    first_half_away_defense = stats.get('first_half_away_defense', 0)
+    first_half_home_expected = stats.get('first_half_home_expected', 0)
+    first_half_away_expected = stats.get('first_half_away_expected', 0)
     first_half_total_expected = stats.get('first_half_total_expected', 0)
     
     commentary_parts = []
     
-    # 1. Home attack vs away defense
-    home_score_potential = home_attack / away_defense if away_defense > 0 else 0
-    
-    if home_score_potential > 2.0:
-        commentary_parts.append(
-            f"{home_team} hücumda oldukça etkili, özellikle {away_team}'nin savunma zaafları "
-            f"göz önüne alındığında ev sahibinin gol bulma potansiyeli çok yüksek."
-        )
-    elif home_score_potential > 1.5:
-        commentary_parts.append(
-            f"{home_team} hücumda avantajlı görünüyor. {away_team}'nin savunması "
-            f"bu hücum gücüne karşı zorluk çekebilir."
-        )
-    elif home_score_potential > 1.2:
-        commentary_parts.append(
-            f"{home_team} hücumda vasat bir performans sergiliyor ancak {away_team}'nin "
-            f"savunma yapısı gol fırsatlarına kapı açabilir."
-        )
-    elif home_score_potential < 0.8:
-        commentary_parts.append(
-            f"{home_team} hücumda çok üretken görünmüyor. {away_team}'nin güçlü savunması "
-            f"da ev sahibinin gol bulmasını daha da zorlaştırıyor."
-        )
-    else:
-        commentary_parts.append(
-            f"{home_team}'in hücum gücü ile {away_team}'nin savunma yapısı dengeli görünüyor."
-        )
-    
-    # 2. Away attack vs home defense
-    away_score_potential = away_attack / home_defense if home_defense > 0 else 0
-    
-    if away_score_potential > 2.0:
-        commentary_parts.append(
-            f"{away_team} ise hücumda çok daha etkili. {home_team}'ün savunma problemleri "
-            f"deplasman takımına önemli fırsatlar sunabilir."
-        )
-    elif away_score_potential > 1.5:
-        commentary_parts.append(
-            f"{away_team} hücumda etkili ve {home_team}'ün savunma zaafları "
-            f"deplasman gollerine kapı açabilir."
-        )
-    elif away_score_potential > 1.2:
-        commentary_parts.append(
-            f"{away_team} orta seviyede bir hücum gücüne sahip ve {home_team}'ün "
-            f"savunmasından yararlanabilir."
-        )
-    elif away_score_potential < 0.8:
-        commentary_parts.append(
-            f"{away_team} hücumda zayıf kalıyor ve {home_team}'ün savunması "
-            f"da bu durumu zorlaştırıyor."
-        )
-    else:
-        commentary_parts.append(
-            f"{away_team}'nın hücum yapısı ile {home_team}'ün savunması dengede."
-        )
-    
-    # 3. Key observation - balance between teams
-    potential_diff = abs(home_score_potential - away_score_potential)
-    
-    if potential_diff < 0.3:
-        commentary_parts.append(
-            "İki takım da birbirlerine karşı benzer gol bulma potansiyeline sahip."
-        )
-    elif home_score_potential > away_score_potential * 1.3:
-        commentary_parts.append(
-            f"Benim dikkatimi çeken nokta ev sahibinin gol bulma potansiyelinin "
-            f"deplasmana göre belirgin şekilde daha yüksek olması."
-        )
-    elif away_score_potential > home_score_potential * 1.3:
-        commentary_parts.append(
-            f"Dikkat çekici nokta {away_team}'nin gol bulma ihtimalinin "
-            f"ev sahibinden daha yüksek olması."
-        )
-    
-    # 4. High score / 4+ goal risk
-    if total_expected > 3.5:
-        if home_defense > 1.5 and away_defense > 1.5:
-            commentary_parts.append(
-                "Her iki takımın da savunma sorunları var, bu da yüksek skorlu bir "
-                "maç beklentisini güçlendiriyor."
+    # PARAGRAPH 1: Home expected goal + supporting data
+    if home_expected > 0 and home_attack > 0 and away_defense > 0:
+        # Start with expected goal value (PRIMARY)
+        if home_expected >= 1.5:
+            expected_desc = 'yüksek gol beklentisi'
+        elif home_expected >= 1.0:
+            expected_desc = 'orta seviyede gol beklentisi'
+        else:
+            expected_desc = 'düşük gol beklentisi'
+        
+        # Compare attack vs defense (SUPPORTING)
+        diff = home_attack - away_defense
+        
+        if diff >= 0.6:
+            # Strong advantage
+            supporting = (
+                f"{home_team} maç başına {home_attack:.1f} gol üretirken, {away_team} deplasmanda {away_defense:.1f} gol yiyor. "
+                f"Ev sahibinin hücum hattı rakip savunmaya karşı net avantajlı."
+            )
+        elif diff >= 0.3:
+            # Slight advantage
+            supporting = (
+                f"{home_team}'in hücum üretimi ({home_attack:.1f} gol/maç) {away_team}'nin savunmasına ({away_defense:.1f} gol/maç) karşı hafif üstün."
+            )
+        elif diff <= -0.3:
+            # Defense stronger
+            defense_quality = 'az gol yiyor' if away_defense <= 1.0 else 'dengeli savunuyor' if away_defense <= 1.3 else 'gol yiyen bir savunması var'
+            supporting = (
+                f"{away_team} deplasmanda {defense_quality} ({away_defense:.1f} gol/maç), {home_team}'in hücum üretimi ise sınırlı ({home_attack:.1f} gol/maç)."
             )
         else:
-            commentary_parts.append(
-                "Mevcut veriler yüksek skorlu bir karşılaşma olasılığını destekliyor."
+            # Balanced
+            supporting = (
+                f"{home_team}'in hücum gücü ({home_attack:.1f} gol/maç) ile {away_team}'nin savunması ({away_defense:.1f} gol/maç) birbirine yakın."
             )
-    elif total_expected > 3.0:
+        
         commentary_parts.append(
-            "4+ gol riski göz ardı edilmemeli, özellikle maçın açılması durumunda."
-        )
-    elif total_expected < 2.0:
-        commentary_parts.append(
-            "Mevcut veriler düşük skorlu bir maç beklentisini işaret ediyor."
-        )
-    elif total_expected < 2.5:
-        commentary_parts.append(
-            "Genel olarak yüksek skorlu bir maç beklentisi veriler tarafından "
-            "güçlü şekilde desteklenmiyor."
+            f"{home_team} {home_expected:.1f} gol beklentisiyle {expected_desc} taşıyor. {supporting}"
         )
     
-    # 5. First half analysis (if data available)
-    if first_half_total_expected > 0:
+    # PARAGRAPH 2: Away expected goal + supporting data
+    if away_expected > 0 and away_attack > 0 and home_defense > 0:
+        # Start with expected goal value (PRIMARY)
+        if away_expected >= 1.5:
+            expected_desc = 'yüksek gol beklentisi'
+        elif away_expected >= 1.0:
+            expected_desc = 'orta seviyede gol beklentisi'
+        else:
+            expected_desc = 'düşük gol beklentisi'
+        
+        # Compare attack vs defense (SUPPORTING)
+        diff = away_attack - home_defense
+        
+        if diff >= 0.6:
+            # Strong advantage
+            supporting = (
+                f"{away_team} deplasmanda {away_attack:.1f} gol ortalamasıyla etkili, {home_team} ise evinde {home_defense:.1f} gol yiyor. "
+                f"Deplasman takımı gol bulma konusunda net avantajlı."
+            )
+        elif diff >= 0.3:
+            # Slight advantage
+            supporting = (
+                f"{away_team}'nın hücum gücü ({away_attack:.1f} gol/maç) {home_team}'ün savunma yapısına ({home_defense:.1f} gol/maç) karşı hafif üstün."
+            )
+        elif diff <= -0.3:
+            # Defense stronger
+            defense_quality = 'az gol yiyor' if home_defense <= 1.0 else 'dengeli savunuyor' if home_defense <= 1.3 else 'gol yiyen bir savunması var'
+            supporting = (
+                f"{home_team} evinde {defense_quality} ({home_defense:.1f} gol/maç), {away_team}'nın hücum üretimi ise sınırlı ({away_attack:.1f} gol/maç)."
+            )
+        else:
+            # Balanced
+            supporting = (
+                f"{away_team}'nın hücum gücü ({away_attack:.1f} gol/maç) ile {home_team}'ün savunması ({home_defense:.1f} gol/maç) birbirine yakın."
+            )
+        
+        commentary_parts.append(
+            f"{away_team} {away_expected:.1f} gol beklentisiyle {expected_desc} taşıyor. {supporting}"
+        )
+    
+    # PARAGRAPH 3: Overall match assessment + goal risk
+    overall_parts = []
+    
+    if home_expected > 0 or away_expected > 0:
+        diff = abs(home_expected - away_expected)
+        
+        if diff >= 0.5:
+            leader = home_team if home_expected > away_expected else away_team
+            leader_expected = max(home_expected, away_expected)
+            other_expected = min(home_expected, away_expected)
+            overall_parts.append(
+                f"Genel değerlendirmede {leader} hücumda öne çıkıyor ({leader_expected:.1f} - {other_expected:.1f} beklenen gol)."
+            )
+        elif diff >= 0.3:
+            leader = home_team if home_expected > away_expected else away_team
+            overall_parts.append(
+                f"İki takım da gol bulabilir ancak {leader} hafif öne çıkıyor ({home_expected:.1f} - {away_expected:.1f})."
+            )
+    
+    if total_expected > 0:
+        if total_expected <= 2.3:
+            overall_parts.append(
+                f"Toplam {total_expected:.1f} gol beklentisi düşük skorlu bir maça işaret ediyor. "
+                f"0-3 gol aralığında kalma olasılığı yüksek."
+            )
+        elif total_expected <= 2.8:
+            overall_parts.append(
+                f"Toplam {total_expected:.1f} gol bekleniyor. "
+                f"3 golün altında kalma ihtimali var ancak maç açılırsa 4+ gol de mümkün."
+            )
+        elif total_expected <= 3.3:
+            overall_parts.append(
+                f"Toplam {total_expected:.1f} gol beklentisi var. "
+                f"3 golün üzerine çıkma riski mevcut."
+            )
+        else:
+            if home_defense >= 1.3 and away_defense >= 1.3:
+                overall_parts.append(
+                    f"Her iki takım da savunmada sorunlu ({home_team} {home_defense:.1f}, {away_team} {away_defense:.1f} gol/maç yiyor). "
+                    f"Karşılıklı gol ve yüksek skor (4+ gol) ihtimali var. Toplam {total_expected:.1f} gol bekleniyor."
+                )
+            else:
+                overall_parts.append(
+                    f"Toplam {total_expected:.1f} gol tahminiyle yüksek skorlu bir maç olabilir. 4+ gol riski yüksek."
+                )
+    
+    if overall_parts:
+        commentary_parts.append(' '.join(overall_parts))
+    
+    # PARAGRAPH 4: First half analysis
+    if first_half_total_expected > 0 and total_expected > 0:
+        second_half = total_expected - first_half_total_expected
+        
         if first_half_total_expected < 1.0:
             commentary_parts.append(
-                "İlk yarıda çok az gol bekleniyor. Maç muhtemelen ikinci yarıda açılacak."
+                f"İlk yarı yavaş geçmeli ({first_half_total_expected:.1f} gol). "
+                f"Asıl hareketlilik ikinci yarıda bekleniyor ({second_half:.1f} gol)."
             )
-        elif first_half_total_expected < 1.5:
-            commentary_parts.append(
-                "İlk yarı düşük tempolu geçebilir. İkinci yarıda daha fazla gol beklentisi var."
-            )
-        elif first_half_total_expected > 2.0:
-            commentary_parts.append(
-                "İlk yarıdan itibaren tempolu bir maç bekleniyor."
-            )
-        else:
-            commentary_parts.append(
-                "İlk yarı dengeli bir görüntü çizebilir."
-            )
-        
-        # First half attack-defense balance
-        if first_half_home_attack > 0 and first_half_away_defense > 0:
-            first_half_home_p = first_half_home_attack / first_half_away_defense
-            if first_half_home_p > 1.5:
+        elif first_half_total_expected >= 1.5:
+            if second_half < first_half_total_expected:
                 commentary_parts.append(
-                    f"{home_team}'in ilk yarıda erken gol arama ihtimali yüksek."
+                    f"İlk yarı hareketli başlayabilir ({first_half_total_expected:.1f} gol), "
+                    f"ikinci yarıda tempo düşebilir ({second_half:.1f} gol)."
+                )
+            else:
+                commentary_parts.append(
+                    f"Maç baştan itibaren tempolu olabilir. İlk yarı {first_half_total_expected:.1f}, "
+                    f"ikinci yarı {second_half:.1f} gol bekleniyor."
                 )
         
-        if first_half_away_attack > 0 and first_half_home_defense > 0:
-            first_half_away_p = first_half_away_attack / first_half_home_defense
-            if first_half_away_p > 1.5:
-                commentary_parts.append(
-                    f"{away_team} ilk yarıda etkili olabilir."
-                )
+        if first_half_home_expected > 0 and first_half_away_expected > 0:
+            diff = abs(first_half_home_expected - first_half_away_expected)
+            
+            if diff >= 0.3:
+                leader = home_team if first_half_home_expected > first_half_away_expected else away_team
+                commentary_parts.append(f"İlk yarıda {leader} daha etkili olabilir.")
     
     return '\n\n'.join(commentary_parts)
+
 
 
 def parse_match_datetime(datetime_str):
@@ -635,6 +646,8 @@ def analyze_all_matches():
                     'first_half_home_defense': analysis.get('first_half_home_defense', 0),
                     'first_half_away_attack': analysis.get('first_half_away_attack', 0),
                     'first_half_away_defense': analysis.get('first_half_away_defense', 0),
+                    'first_half_home_expected': analysis.get('first_half_home_expected', 0),
+                    'first_half_away_expected': analysis.get('first_half_away_expected', 0),
                     'first_half_total_expected': analysis.get('first_half_total_expected', 0)
                 })
                 

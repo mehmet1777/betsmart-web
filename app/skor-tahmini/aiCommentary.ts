@@ -39,62 +39,73 @@ export function generateAICommentary(stats: MatchStats): string {
 
   const parts: string[] = [];
 
-  // PARAGRAPH 1: Home attack vs Away defense
-  if (homeAttack > 0 && awayDefense > 0) {
-    const ratio = homeAttack / awayDefense;
-    
-    if (ratio >= 1.5) {
-      // Ev sahibi net avantajlı
-      parts.push(
-        `${homeTeam} maç başına ${homeAttack.toFixed(1)} gol üretirken, ${awayTeam} deplasmanda ${awayDefense.toFixed(1)} gol yiyor. ` +
-        `Ev sahibinin hücum hattı rakip savunmaya karşı açık avantajlı görünüyor.`
-      );
-    } else if (ratio >= 1.2) {
-      // Ev sahibi hafif avantajlı
-      parts.push(
-        `${homeTeam}'in hücum üretimi (${homeAttack.toFixed(1)} gol/maç) ${awayTeam}'nin savunmasına (${awayDefense.toFixed(1)} gol/maç) karşı dengeyi lehine çevirebilir.`
-      );
-    } else if (ratio <= 0.7) {
-      // Deplasman savunması üstün
-      parts.push(
-        `${awayTeam} deplasmanda az gol yiyor (${awayDefense.toFixed(1)} gol/maç), ${homeTeam}'in hücum üretimi ise sınırlı (${homeAttack.toFixed(1)} gol/maç). ` +
-        `Ev sahibi gol bulmakta zorlanabilir.`
-      );
+  // PARAGRAPH 1: Home expected goal + supporting data
+  if (homeExpected > 0 && homeAttack > 0 && awayDefense > 0) {
+    // Start with expected goal value (PRIMARY)
+    let expectedDesc = '';
+    if (homeExpected >= 1.5) {
+      expectedDesc = 'yüksek gol beklentisi';
+    } else if (homeExpected >= 1.0) {
+      expectedDesc = 'orta seviyede gol beklentisi';
     } else {
-      // Denge durumu
-      parts.push(
-        `${homeTeam}'in hücum gücü (${homeAttack.toFixed(1)} gol/maç) ile ${awayTeam}'nin savunması (${awayDefense.toFixed(1)} gol/maç) dengeli görünüyor.`
-      );
+      expectedDesc = 'düşük gol beklentisi';
     }
+    
+    // Compare attack vs defense (SUPPORTING)
+    const diff = homeAttack - awayDefense;
+    let supportingExplanation = '';
+    
+    if (diff >= 0.6) {
+      // Strong advantage
+      supportingExplanation = `${homeTeam} maç başına ${homeAttack.toFixed(1)} gol üretirken, ${awayTeam} deplasmanda ${awayDefense.toFixed(1)} gol yiyor. ` +
+        `Ev sahibinin hücum hattı rakip savunmaya karşı net avantajlı.`;
+    } else if (diff >= 0.3) {
+      // Slight advantage
+      supportingExplanation = `${homeTeam}'in hücum üretimi (${homeAttack.toFixed(1)} gol/maç) ${awayTeam}'nin savunmasına (${awayDefense.toFixed(1)} gol/maç) karşı hafif üstün.`;
+    } else if (diff <= -0.3) {
+      // Defense stronger
+      const defenseQuality = awayDefense <= 1.0 ? 'az gol yiyor' : awayDefense <= 1.3 ? 'dengeli savunuyor' : 'gol yiyen bir savunması var';
+      supportingExplanation = `${awayTeam} deplasmanda ${defenseQuality} (${awayDefense.toFixed(1)} gol/maç), ${homeTeam}'in hücum üretimi ise sınırlı (${homeAttack.toFixed(1)} gol/maç).`;
+    } else {
+      // Balanced
+      supportingExplanation = `${homeTeam}'in hücum gücü (${homeAttack.toFixed(1)} gol/maç) ile ${awayTeam}'nin savunması (${awayDefense.toFixed(1)} gol/maç) birbirine yakın.`;
+    }
+    
+    parts.push(`${homeTeam} ${homeExpected.toFixed(1)} gol beklentisiyle ${expectedDesc} taşıyor. ${supportingExplanation}`);
   }
 
-  // PARAGRAPH 2: Away attack vs Home defense
-  if (awayAttack > 0 && homeDefense > 0) {
-    const ratio = awayAttack / homeDefense;
-    
-    if (ratio >= 1.5) {
-      // Deplasman net avantajlı
-      parts.push(
-        `${awayTeam} deplasmanda ${awayAttack.toFixed(1)} gol ortalamasıyla etkili, ${homeTeam} ise evinde ${homeDefense.toFixed(1)} gol yiyor. ` +
-        `Deplasman takımı gol bulma konusunda ciddi tehdit oluşturabilir.`
-      );
-    } else if (ratio >= 1.2) {
-      // Deplasman hafif avantajlı
-      parts.push(
-        `${awayTeam}'nın hücum gücü (${awayAttack.toFixed(1)} gol/maç) ${homeTeam}'ün savunma yapısına (${homeDefense.toFixed(1)} gol/maç) karşı fırsat yaratabilir.`
-      );
-    } else if (ratio <= 0.7) {
-      // Ev sahibi savunması üstün
-      parts.push(
-        `${homeTeam} evinde az gol yiyor (${homeDefense.toFixed(1)} gol/maç), ${awayTeam}'nın hücum üretimi de zayıf (${awayAttack.toFixed(1)} gol/maç). ` +
-        `Deplasman gol atmakta zorlanabilir.`
-      );
+  // PARAGRAPH 2: Away expected goal + supporting data
+  if (awayExpected > 0 && awayAttack > 0 && homeDefense > 0) {
+    // Start with expected goal value (PRIMARY)
+    let expectedDesc = '';
+    if (awayExpected >= 1.5) {
+      expectedDesc = 'yüksek gol beklentisi';
+    } else if (awayExpected >= 1.0) {
+      expectedDesc = 'orta seviyede gol beklentisi';
     } else {
-      // Denge durumu
-      parts.push(
-        `${awayTeam}'nın hücum gücü (${awayAttack.toFixed(1)} gol/maç) ile ${homeTeam}'ün savunması (${homeDefense.toFixed(1)} gol/maç) birbirine yakın.`
-      );
+      expectedDesc = 'düşük gol beklentisi';
     }
+    
+    // Compare attack vs defense (SUPPORTING)
+    const diff = awayAttack - homeDefense;
+    let supportingExplanation = '';
+    
+    if (diff >= 0.6) {
+      // Strong advantage
+      supportingExplanation = `${awayTeam} deplasmanda ${awayAttack.toFixed(1)} gol ortalamasıyla etkili, ${homeTeam} ise evinde ${homeDefense.toFixed(1)} gol yiyor. ` +
+        `Deplasman takımı gol bulma konusunda net avantajlı.`;
+    } else if (diff >= 0.3) {
+      // Slight advantage
+      supportingExplanation = `${awayTeam}'nın hücum gücü (${awayAttack.toFixed(1)} gol/maç) ${homeTeam}'ün savunma yapısına (${homeDefense.toFixed(1)} gol/maç) karşı hafif üstün.`;
+    } else if (diff <= -0.3) {
+      // Defense stronger
+      supportingExplanation = `${homeTeam} evinde az gol yiyor (${homeDefense.toFixed(1)} gol/maç), ${awayTeam}'nın hücum üretimi ise sınırlı (${awayAttack.toFixed(1)} gol/maç).`;
+    } else {
+      // Balanced
+      supportingExplanation = `${awayTeam}'nın hücum gücü (${awayAttack.toFixed(1)} gol/maç) ile ${homeTeam}'ün savunması (${homeDefense.toFixed(1)} gol/maç) birbirine yakın.`;
+    }
+    
+    parts.push(`${awayTeam} ${awayExpected.toFixed(1)} gol beklentisiyle ${expectedDesc} taşıyor. ${supportingExplanation}`);
   }
 
   // PARAGRAPH 3: Overall match assessment + goal risk
