@@ -166,6 +166,11 @@ export function predictFirstHalfScores(
 
 /**
  * İkinci yarı beklenen gollerini hesapla
+ * 
+ * NOT: Bu değer doğrudan gözlemden değil, model varsayımından elde edilir.
+ * Hesaplama: İkinci Yarı Beklenen = Maç Sonu Beklenen - İlk Yarı Beklenen
+ * 
+ * Bu yaklaşım, maç sonu beklentisinin iki yarıya bağımsız dağıldığını varsayar.
  */
 export function calculateSecondHalfExpected(
   fullTimeExpected: number,

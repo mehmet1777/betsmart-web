@@ -214,7 +214,7 @@ export default function AIModal({
                 {htftScenarios.dataQuality !== 'full' && (
                   <div className="p-2 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
                     <p className="text-yellow-300 text-[9px] leading-relaxed">
-                      İkinci yarı verisi sınırlı. Olasılıklar tam maç beklentisinden türetilmiştir.
+                      İkinci yarı beklentisi, maç sonu beklentisinden ilk yarı çıkarılarak model varsayımıyla hesaplanmıştır.
                     </p>
                   </div>
                 )}
