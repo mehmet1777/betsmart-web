@@ -681,6 +681,11 @@ def analyze_all_matches():
                 'first_half_total_expected': analysis.get('first_half_total_expected', 0)
             })
             
+            # Debug: Show first sentence of commentary for first 3 matches
+            if len(predictions) < 3:
+                first_sentence = ai_commentary.split('\n')[0]
+                print(f"   AI Yorum: {first_sentence[:80]}...")
+            
             # Minimum %85 güven eşiği (yüksek kalite)
             if analysis['probability'] >= 85:
                 
