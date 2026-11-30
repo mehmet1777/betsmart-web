@@ -1,6 +1,5 @@
 /**
- * AI Commentary Generator - Concrete data-driven analysis
- * Compares actual numbers and provides specific insights
+ * AI Commentary Generator - Natural football analyst style
  */
 
 interface MatchStats {
@@ -17,8 +16,8 @@ interface MatchStats {
   firstHalfHomeDefense?: number;
   firstHalfAwayAttack?: number;
   firstHalfAwayDefense?: number;
-  firstHalfHomeExpected?: number;  // NEW - for accurate comparison
-  firstHalfAwayExpected?: number;  // NEW - for accurate comparison
+  firstHalfHomeExpected?: number;
+  firstHalfAwayExpected?: number;
   firstHalfTotalExpected?: number;
 }
 
@@ -33,10 +32,6 @@ export function generateAICommentary(stats: MatchStats): string {
     homeExpected,
     awayExpected,
     totalExpected,
-    firstHalfHomeAttack,
-    firstHalfHomeDefense,
-    firstHalfAwayAttack,
-    firstHalfAwayDefense,
     firstHalfHomeExpected,
     firstHalfAwayExpected,
     firstHalfTotalExpected
@@ -44,135 +39,127 @@ export function generateAICommentary(stats: MatchStats): string {
 
   const parts: string[] = [];
 
-  // 1. HOME ATTACK vs AWAY DEFENSE - Concrete comparison
-  if (homeAttack > 0 && awayDefense > 0) {
-    if (homeAttack > awayDefense) {
-      const diff = homeAttack - awayDefense;
+  // 1. HOME vs AWAY comparison - Natural football language
+  if (homeAttack > 0 && awayDefense > 0 && awayAttack > 0 && homeDefense > 0) {
+    // Home attack potential vs away defense
+    if (homeAttack > awayDefense * 1.3) {
       parts.push(
-        `${homeTeam} maç başına ${homeAttack.toFixed(1)} gol atarken, ${awayTeam} ` +
-        `${awayDefense.toFixed(1)} gol yiyor. Ev sahibinin ${diff.toFixed(1)} gollük hücum üstünlüğü var.`
+        `${homeTeam}'in hücum gücü (${homeAttack.toFixed(1)} gol/maç) ${awayTeam}'nin ` +
+        `savunmasından (${awayDefense.toFixed(1)} gol/maç) belirgin şekilde üstün. ` +
+        `Ev sahibi gol bulmakta zorlanmayabilir.`
       );
-    } else if (homeAttack < awayDefense) {
-      const diff = awayDefense - homeAttack;
+    } else if (awayDefense > homeAttack * 1.3) {
       parts.push(
-        `${awayTeam} maç başına ${awayDefense.toFixed(1)} gol yiyor, ${homeTeam} ise ` +
-        `sadece ${homeAttack.toFixed(1)} gol üretiyor. Deplasman savunması zayıf olsa da ` +
-        `ev sahibinin hücumu ${diff.toFixed(1)} gol daha yetersiz.`
+        `${awayTeam} savunmada sağlam (${awayDefense.toFixed(1)} gol/maç), ` +
+        `${homeTeam}'in hücum üretimi ise sınırlı (${homeAttack.toFixed(1)} gol/maç). ` +
+        `Ev sahibinin gol atması kolay olmayacak.`
       );
-    } else {
+    }
+    
+    // Away attack potential vs home defense
+    if (awayAttack > homeDefense * 1.3) {
       parts.push(
-        `${homeTeam}'in hücumu (${homeAttack.toFixed(1)} gol) ile ${awayTeam}'nin yediği gol ` +
-        `(${awayDefense.toFixed(1)}) eşit.`
+        `${awayTeam}'nın deplasmandaki gol üretimi (${awayAttack.toFixed(1)} gol/maç) ` +
+        `${homeTeam}'ün savunmasına (${homeDefense.toFixed(1)} gol/maç) göre tehlikeli. ` +
+        `Deplasman golü ihtimali yüksek.`
+      );
+    } else if (homeDefense > awayAttack * 1.3) {
+      parts.push(
+        `${homeTeam} evinde az gol yiyor (${homeDefense.toFixed(1)} gol/maç), ` +
+        `${awayTeam}'nın hücumu da zayıf (${awayAttack.toFixed(1)} gol/maç). ` +
+        `Deplasman gol bulmakta zorlanabilir.`
       );
     }
   }
 
-  // 2. AWAY ATTACK vs HOME DEFENSE - Concrete comparison
-  if (awayAttack > 0 && homeDefense > 0) {
-    if (awayAttack > homeDefense) {
-      const diff = awayAttack - homeDefense;
-      parts.push(
-        `${awayTeam} deplasmanda maç başına ${awayAttack.toFixed(1)} gol atıyor, ` +
-        `${homeTeam} ise ${homeDefense.toFixed(1)} gol yiyor. Deplasman takımının ` +
-        `${diff.toFixed(1)} gollük hücum avantajı kritik.`
-      );
-    } else if (awayAttack < homeDefense) {
-      const diff = homeDefense - awayAttack;
-      parts.push(
-        `${homeTeam} maç başına ${homeDefense.toFixed(1)} gol yiyor, ${awayTeam} ise ` +
-        `sadece ${awayAttack.toFixed(1)} gol atıyor. Ev sahibinin savunması zayıf olsa da ` +
-        `deplasman hücumu ${diff.toFixed(1)} gol daha yetersiz.`
-      );
-    } else {
-      parts.push(
-        `${awayTeam}'nın hücumu (${awayAttack.toFixed(1)} gol) ile ${homeTeam}'ün yediği gol ` +
-        `(${homeDefense.toFixed(1)}) eşit.`
-      );
-    }
-  }
-
-  // 3. EXPECTED GOALS - Clear expectation
+  // 2. EXPECTED GOALS - Clear and natural
   if (homeExpected > 0 || awayExpected > 0) {
     const goalDiff = Math.abs(homeExpected - awayExpected);
     
-    // Anlamlı fark: >=0.3 gol
-    if (goalDiff >= 0.3) {
+    if (goalDiff >= 0.4) {
       if (homeExpected > awayExpected) {
         parts.push(
-          `Beklenen gol: ${homeTeam} ${homeExpected.toFixed(1)}, ${awayTeam} ${awayExpected.toFixed(1)}. ` +
-          `Ev sahibi ${goalDiff.toFixed(1)} gol daha fazla bulması bekleniyor.`
+          `Veriler ${homeTeam}'i öne çıkarıyor: ${homeExpected.toFixed(1)} - ${awayExpected.toFixed(1)} ` +
+          `beklenen gol oranıyla ev sahibi daha fazla şans yaratması bekleniyor.`
         );
       } else {
         parts.push(
-          `Beklenen gol: ${awayTeam} ${awayExpected.toFixed(1)}, ${homeTeam} ${homeExpected.toFixed(1)}. ` +
-          `Deplasman ${goalDiff.toFixed(1)} gol daha fazla üretmesi bekleniyor.`
+          `İstatistikler ${awayTeam} lehine: ${awayExpected.toFixed(1)} - ${homeExpected.toFixed(1)} ` +
+          `beklenen gol oranıyla deplasman daha etkili olabilir.`
         );
       }
-    } else {
-      // Gerçekten dengeli (fark <0.3)
+    } else if (goalDiff >= 0.2) {
+      // Hafif avantaj
+      const winner = homeExpected > awayExpected ? homeTeam : awayTeam;
       parts.push(
-        `Beklenen gol çok yakın: ${homeTeam} ${homeExpected.toFixed(1)}, ` +
-        `${awayTeam} ${awayExpected.toFixed(1)}. İki takım da benzer oranda gol bulabilir.`
+        `Beklenen gol dağılımında ${winner} hafif öne çıkıyor ` +
+        `(${homeExpected.toFixed(1)} - ${awayExpected.toFixed(1)}).`
       );
     }
   }
 
-  // 4. TOTAL EXPECTED - 0-3 goal success criteria
+  // 3. TOTAL EXPECTED - 0-3 goal criteria with natural language
   if (totalExpected > 0) {
-    if (totalExpected <= 2.5) {
+    if (totalExpected <= 2.3) {
       parts.push(
-        `Toplam beklenen gol ${totalExpected.toFixed(1)} - bu oran 0-3 gol kriterimize ` +
-        `güçlü şekilde uyuyor. Düşük skorlu maç olasılığı yüksek.`
+        `Maçtan toplam ${totalExpected.toFixed(1)} gol bekleniyor. ` +
+        `Düşük skorlu bir karşılaşma olasılığı yüksek, 0-3 gol aralığına uygun.`
       );
-    } else if (totalExpected <= 3.0) {
-      const risk = totalExpected - 2.5;
+    } else if (totalExpected <= 2.8) {
       parts.push(
-        `Toplam beklenen gol ${totalExpected.toFixed(1)} - 3 golün sınırında. ` +
-        `Kritik eşiğe ${risk.toFixed(1)} gol yakınız, maç kontrolden çıkarsa 4+ gol riski var.`
+        `Toplam beklenen gol ${totalExpected.toFixed(1)}. ` +
+        `3 golün altında kalma ihtimali var ancak sınırda, maç açılırsa 4+ gol de mümkün.`
       );
-    } else if (totalExpected <= 3.5) {
+    } else if (totalExpected <= 3.3) {
       parts.push(
-        `Toplam beklenen gol ${totalExpected.toFixed(1)} - bu oran 4+ gol riskini artırıyor. ` +
-        `Veriler düşük skor beklentimizi desteklemiyor.`
+        `Toplam ${totalExpected.toFixed(1)} gol beklentisi var. ` +
+        `3 golün üzerine çıkma riski mevcut, dikkatli yaklaşılmalı.`
       );
     } else {
       parts.push(
-        `Toplam beklenen gol ${totalExpected.toFixed(1)} - bu çok yüksek bir oran. ` +
-        `Her iki takım da gol atabilir, 0-3 gol kriterimiz için riskli bir karşılaşma.`
+        `Yüksek tempo bekleniyor: Toplam ${totalExpected.toFixed(1)} gol tahmini. ` +
+        `Her iki takım da gol atabilir, 4+ gol riski yüksek.`
       );
     }
   }
 
-  // 5. FIRST HALF - Only if data exists and meaningful
+  // 4. FIRST HALF vs SECOND HALF - Natural breakdown
   if (firstHalfTotalExpected && firstHalfTotalExpected > 0 && totalExpected > 0) {
-    const fullMatchSecondHalf = totalExpected - firstHalfTotalExpected;
+    const secondHalfExpected = totalExpected - firstHalfTotalExpected;
     
-    if (firstHalfTotalExpected >= 1.5) {
+    if (firstHalfTotalExpected < 1.0) {
       parts.push(
-        `İlk yarı verileri aktif bir başlangıç işaret ediyor: Beklenen ${firstHalfTotalExpected.toFixed(1)} gol. ` +
-        `İkinci yarıda ise ${fullMatchSecondHalf.toFixed(1)} gol daha bekleniyor.`
+        `İlk yarının yavaş geçmesi bekleniyor (tahmini ${firstHalfTotalExpected.toFixed(1)} gol). ` +
+        `Asıl hareketlilik ikinci yarıda olabilir (${secondHalfExpected.toFixed(1)} gol).`
       );
-    } else if (firstHalfTotalExpected < 1.0) {
-      parts.push(
-        `İlk yarı yavaş geçmeli: Sadece ${firstHalfTotalExpected.toFixed(1)} gol bekleniyor. ` +
-        `Asıl gol trafiği ikinci yarıda (${fullMatchSecondHalf.toFixed(1)} gol) gerçekleşebilir.`
-      );
+    } else if (firstHalfTotalExpected >= 1.5) {
+      if (secondHalfExpected < firstHalfTotalExpected) {
+        parts.push(
+          `İlk yarı hareketli başlayabilir (${firstHalfTotalExpected.toFixed(1)} gol beklentisi). ` +
+          `İkinci yarıda tempo düşebilir (${secondHalfExpected.toFixed(1)} gol).`
+        );
+      } else {
+        parts.push(
+          `Maç baştan itibaren tempolu gidebilir. ` +
+          `İlk yarı ${firstHalfTotalExpected.toFixed(1)}, ikinci yarı ${secondHalfExpected.toFixed(1)} gol beklentisi var.`
+        );
+      }
     }
     
-    // İlk yarıda hangi takım daha etkili - BEKLENEN GOL ile karşılaştır
+    // First half which team more effective - only if meaningful difference
     if (firstHalfHomeExpected && firstHalfAwayExpected && firstHalfHomeExpected > 0 && firstHalfAwayExpected > 0) {
       const goalDiff = Math.abs(firstHalfHomeExpected - firstHalfAwayExpected);
       
-      if (goalDiff >= 0.2) {  // Anlamlı fark
+      if (goalDiff >= 0.25) {
         if (firstHalfHomeExpected > firstHalfAwayExpected) {
           parts.push(
-            `İlk yarıda ${homeTeam} daha etkili: ${firstHalfHomeExpected.toFixed(2)} gol bekleniyor, ` +
-            `${awayTeam}'dan ${goalDiff.toFixed(2)} gol daha fazla.`
+            `İlk yarıda ${homeTeam} daha etkili olabilir ` +
+            `(${firstHalfHomeExpected.toFixed(1)} - ${firstHalfAwayExpected.toFixed(1)}).`
           );
         } else {
           parts.push(
-            `İlk yarıda ${awayTeam} daha tehlikeli: ${firstHalfAwayExpected.toFixed(2)} gol bekleniyor, ` +
-            `${homeTeam}'den ${goalDiff.toFixed(2)} gol daha fazla.`
+            `İlk yarıda ${awayTeam} öne geçme şansı daha yüksek ` +
+            `(${firstHalfAwayExpected.toFixed(1)} - ${firstHalfHomeExpected.toFixed(1)}).`
           );
         }
       }
