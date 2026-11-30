@@ -1,4 +1,5 @@
 import React from 'react';
+import Image from 'next/image';
 
 interface StatsCardProps {
   reasons: string[];
@@ -18,6 +19,7 @@ interface StatsCardProps {
   firstHalfHomeExpected?: number;
   firstHalfAwayExpected?: number;
   firstHalfTotalExpected?: number;
+  onAIClick?: () => void;
 }
 
 export default function StatsCard({ 
@@ -37,7 +39,8 @@ export default function StatsCard({
   firstHalfAwayDefense,
   firstHalfHomeExpected,
   firstHalfAwayExpected,
-  firstHalfTotalExpected
+  firstHalfTotalExpected,
+  onAIClick
 }: StatsCardProps) {
   // State for first half accordion
   const [isFirstHalfOpen, setIsFirstHalfOpen] = React.useState(false);
@@ -264,6 +267,31 @@ export default function StatsCard({
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* AI Analiz Button Image */}
+      {onAIClick && (
+        <div className="mt-3">
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onAIClick();
+            }}
+            className="w-full group relative overflow-hidden rounded-2xl transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] shadow-lg shadow-purple-900/30 hover:shadow-purple-900/50"
+          >
+            {/* Image */}
+            <Image 
+              src="/ai-button.png" 
+              alt="AI Maç Analizi" 
+              width={2170}
+              height={725}
+              className="w-full h-auto block"
+              priority={false}
+            />
+            {/* Hover overlay */}
+            <div className="absolute inset-0 bg-purple-500/0 group-hover:bg-purple-500/10 transition-colors duration-300"></div>
+          </button>
         </div>
       )}
     </div>
