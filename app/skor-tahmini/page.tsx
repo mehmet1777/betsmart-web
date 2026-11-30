@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { Zap, ChevronRight, Crown, Clock, Lock } from 'lucide-react';
 import StatsCard from './StatsCard';
 import AIModal from './AIModal';
+import CombinationModal from './CombinationModal';
 import { generateAICommentary } from './aiCommentary';
 
 interface Prediction {
@@ -60,6 +61,9 @@ export default function SkorTahmini() {
     firstHalfHomeExpected: 0,
     firstHalfAwayExpected: 0
   });
+  
+  // Combination Modal state
+  const [combinationModalOpen, setCombinationModalOpen] = useState(false);
   
   // Şifre koruması
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -502,6 +506,65 @@ export default function SkorTahmini() {
         </div>
       </div>
 
+      {/* İY / MS Kombinasyonları Module */}
+      {!loading && !error && predictions.length > 0 && (
+        <div className="px-5 pb-5">
+          <div className="relative bg-gradient-to-br from-[#1A0F2E] via-[#0F0A1E] to-[#0A0A14] rounded-[24px] p-5 border border-purple-500/30 overflow-hidden">
+            {/* Neon Glow Effects */}
+            <div className="absolute -left-16 -top-16 w-32 h-32 bg-purple-600/20 rounded-full blur-3xl"></div>
+            <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-purple-600/15 rounded-full blur-3xl"></div>
+            
+            {/* Animated Border Glow */}
+            <div className="absolute inset-0 rounded-[24px] bg-gradient-to-r from-purple-500/0 via-purple-500/20 to-purple-500/0 opacity-50 animate-pulse"></div>
+            
+            <div className="relative z-10">
+              {/* Header */}
+              <div className="flex items-start justify-between mb-3">
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-2xl">⚡</span>
+                    <h3 className="text-white font-bold text-lg">İY / MS Kombinasyonları</h3>
+                    {/* YENİ Badge */}
+                    <span className="px-2 py-0.5 bg-gradient-to-r from-green-500 to-emerald-500 text-white text-[9px] font-bold rounded-full">
+                      YENİ
+                    </span>
+                  </div>
+                  <p className="text-gray-400 text-xs">
+                    İki maç seç · Akıllı kuponlar oluştur
+                  </p>
+                </div>
+              </div>
+
+              {/* Divider */}
+              <div className="w-full h-px bg-gradient-to-r from-transparent via-purple-500/40 to-transparent my-4"></div>
+
+              {/* Info Cards */}
+              <div className="grid grid-cols-2 gap-2 mb-4">
+                <div className="bg-purple-500/10 rounded-xl p-2.5 border border-purple-500/20">
+                  <div className="text-purple-300 text-xs font-semibold mb-0.5">Matematiksel</div>
+                  <div className="text-gray-400 text-[10px]">Poisson modeli</div>
+                </div>
+                <div className="bg-purple-500/10 rounded-xl p-2.5 border border-purple-500/20">
+                  <div className="text-purple-300 text-xs font-semibold mb-0.5">İY + MS</div>
+                  <div className="text-gray-400 text-[10px]">Senaryo analizi</div>
+                </div>
+              </div>
+
+              {/* CTA Button */}
+              <button
+                onClick={() => setCombinationModalOpen(true)}
+                className="w-full h-12 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-500 hover:to-purple-600 text-white font-bold text-sm rounded-xl shadow-lg shadow-purple-900/50 transition-all flex items-center justify-center gap-2"
+              >
+                <span>Kombinasyon Oluştur</span>
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Loading */}
       {loading && (
         <div className="flex justify-center items-center py-20">
@@ -757,6 +820,13 @@ export default function SkorTahmini() {
         awayExpected={currentMatchTeams.awayExpected}
         firstHalfHomeExpected={currentMatchTeams.firstHalfHomeExpected}
         firstHalfAwayExpected={currentMatchTeams.firstHalfAwayExpected}
+      />
+
+      {/* Combination Modal */}
+      <CombinationModal
+        isOpen={combinationModalOpen}
+        onClose={() => setCombinationModalOpen(false)}
+        matches={predictions}
       />
     </div>
   );
