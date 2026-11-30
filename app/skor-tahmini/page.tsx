@@ -767,6 +767,8 @@ export default function SkorTahmini() {
         commentary={currentCommentary}
         homeTeam={currentMatchTeams.home}
         awayTeam={currentMatchTeams.away}
+        homeColor="#2563EB"
+        awayColor="#9333EA"
       />
     </div>
   );

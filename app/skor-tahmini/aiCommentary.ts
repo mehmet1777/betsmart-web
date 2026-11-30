@@ -22,24 +22,27 @@ interface MatchStats {
   firstHalfTotalExpected?: number;
 }
 
-function generateScorePredictions(homeExpected: number, awayExpected: number): string {
+function generateScorePredictions(homeExpected: number, awayExpected: number, awayTeam: string): string {
   const homeRounded = Math.round(homeExpected);
   const awayRounded = Math.round(awayExpected);
   
   const scores: string[] = [];
   scores.push(`${homeRounded}-${awayRounded}`);
   
+  // Deplasman takımı kazanıyor mu kontrol et
+  const isAwayWinning = awayExpected > homeExpected + 0.3;
+  
   if (homeExpected >= 1.3 && awayExpected < 0.7) {
     if (homeRounded === 1) scores.push('2-0');
     else if (homeRounded >= 2) scores.push(`${homeRounded + 1}-0`);
   } else if (awayExpected >= 1.3 && homeExpected < 0.7) {
-    if (awayRounded === 1) scores.push('0-2');
-    else if (awayRounded >= 2) scores.push(`0-${awayRounded + 1}`);
+    if (awayRounded === 1) scores.push(`0-2 ${awayTeam}`);
+    else if (awayRounded >= 2) scores.push(`0-${awayRounded + 1} ${awayTeam}`);
   } else if (homeExpected >= 1.0 && awayExpected >= 1.0) {
     if (homeExpected > awayExpected + 0.3) {
       scores.push(`${homeRounded + 1}-${awayRounded}`);
     } else if (awayExpected > homeExpected + 0.3) {
-      scores.push(`${homeRounded}-${awayRounded + 1}`);
+      scores.push(`${homeRounded}-${awayRounded + 1} ${awayTeam}`);
     } else {
       scores.push(`${homeRounded + 1}-${awayRounded}`);
       scores.push(`${homeRounded}-${awayRounded + 1}`);
@@ -49,7 +52,7 @@ function generateScorePredictions(homeExpected: number, awayExpected: number): s
       scores.push('1-0');
       if (homeRounded === 0 && awayRounded === 0) scores.push('0-0');
     } else {
-      scores.push('0-1');
+      scores.push(`0-1 ${awayTeam}`);
       if (homeRounded === 0 && awayRounded === 0) scores.push('0-0');
     }
   }
@@ -190,7 +193,7 @@ export function generateAICommentary(stats: MatchStats): string {
   parts.push(p3.join(' '));
 
   // Score prediction
-  const scores = generateScorePredictions(homeExpected, awayExpected);
+  const scores = generateScorePredictions(homeExpected, awayExpected, awayTeam);
   parts.push(`**Skor beklentisi:** ${scores}`);
 
   return parts.join('\n\n');

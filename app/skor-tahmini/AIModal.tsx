@@ -9,9 +9,53 @@ interface AIModalProps {
   commentary: string;
   homeTeam: string;
   awayTeam: string;
+  homeColor?: string;
+  awayColor?: string;
 }
 
-export default function AIModal({ isOpen, onClose, commentary, homeTeam, awayTeam }: AIModalProps) {
+export default function AIModal({ isOpen, onClose, commentary, homeTeam, awayTeam, homeColor = '#3B82F6', awayColor = '#A855F7' }: AIModalProps) {
+  // Takım isimlerini vurgulayan fonksiyon
+  const highlightTeamNames = (text: string) => {
+    // Önce takım isimlerini bul ve işaretle
+    let highlighted = text;
+    
+    // Regex ile takım isimlerini bul (kelime sınırlarıyla)
+    const homeRegex = new RegExp(`\\b${homeTeam}\\b`, 'g');
+    const awayRegex = new RegExp(`\\b${awayTeam}\\b`, 'g');
+    
+    // Önce unique marker'larla değiştir (充돌önlemek için)
+    highlighted = highlighted.replace(homeRegex, '__HOME_TEAM__');
+    highlighted = highlighted.replace(awayRegex, '__AWAY_TEAM__');
+    
+    // Şimdi JSX elementlerine dönüştür
+    const parts = highlighted.split(/(__HOME_TEAM__|__AWAY_TEAM__)/);
+    
+    return parts.map((part, index) => {
+      if (part === '__HOME_TEAM__') {
+        return (
+          <span
+            key={index}
+            style={{ color: homeColor }}
+            className="font-semibold"
+          >
+            {homeTeam}
+          </span>
+        );
+      } else if (part === '__AWAY_TEAM__') {
+        return (
+          <span
+            key={index}
+            style={{ color: awayColor }}
+            className="font-semibold"
+          >
+            {awayTeam}
+          </span>
+        );
+      }
+      return part;
+    });
+  };
+
   // ESC tuşu ile kapatma
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
@@ -77,11 +121,28 @@ export default function AIModal({ isOpen, onClose, commentary, homeTeam, awayTea
           <div className="flex-1 overflow-y-auto px-6 py-6">
             {/* Commentary Text */}
             <div className="space-y-4 text-gray-300 text-sm leading-relaxed">
-              {commentary.split('\n\n').map((paragraph, idx) => (
-                <p key={idx} className="text-justify">
-                  {paragraph}
-                </p>
-              ))}
+              {commentary.split('\n\n').map((paragraph, idx) => {
+                // **bold** markdown'ı işle
+                const parts = paragraph.split(/(\*\*.*?\*\*)/g);
+                
+                return (
+                  <p key={idx} className="text-justify">
+                    {parts.map((part, partIdx) => {
+                      if (part.startsWith('**') && part.endsWith('**')) {
+                        // Bold text - içindeki takım isimlerini de vurgula
+                        const boldText = part.slice(2, -2);
+                        return (
+                          <strong key={partIdx} className="font-bold text-white">
+                            {highlightTeamNames(boldText)}
+                          </strong>
+                        );
+                      }
+                      // Normal text - takım isimlerini vurgula
+                      return <span key={partIdx}>{highlightTeamNames(part)}</span>;
+                    })}
+                  </p>
+                );
+              })}
             </div>
 
             {/* Footer Note */}
