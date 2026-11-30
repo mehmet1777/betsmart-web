@@ -603,19 +603,57 @@ export default function SkorTahmini() {
                               firstHalfTotalExpected={pred.first_half_total_expected || 0}
                             />
 
-                            {/* AI Assistant Button - Floating Bottom Right */}
+                            {/* AI Assistant Button - Premium Style */}
                             <div className="relative pt-2">
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   handleAIAnalysis(pred);
                                 }}
-                                className="ml-auto flex items-center gap-2 px-3 py-2 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-500 hover:to-purple-600 rounded-xl shadow-lg shadow-purple-900/50 transition-all group"
+                                className="relative w-full bg-gradient-to-r from-purple-600 via-purple-500 to-purple-600 hover:from-purple-500 hover:via-purple-400 hover:to-purple-500 rounded-2xl p-[2px] transition-all group overflow-hidden"
                               >
-                                <span className="text-xs font-semibold text-white">AI Analiz</span>
-                                <svg className="w-4 h-4 text-yellow-300 group-hover:scale-110 transition-transform" fill="currentColor" viewBox="0 0 20 20">
-                                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                                </svg>
+                                {/* Glow effect */}
+                                <div className="absolute inset-0 bg-gradient-to-r from-purple-400/0 via-purple-300/30 to-purple-400/0 blur-xl opacity-50 group-hover:opacity-80 transition-opacity"></div>
+                                
+                                {/* Inner content */}
+                                <div className="relative bg-gradient-to-br from-[#1a0b2e] to-[#0f0820] rounded-2xl px-3 py-2.5 flex items-center justify-between">
+                                  {/* Left side - Icon + Title */}
+                                  <div className="flex items-center gap-2.5">
+                                    {/* AI Robot Icon */}
+                                    <div className="relative w-9 h-9 flex-shrink-0">
+                                      {/* Glow circle */}
+                                      <div className="absolute inset-0 bg-purple-500/40 rounded-full blur-md group-hover:blur-lg transition-all"></div>
+                                      {/* Icon container */}
+                                      <div className="relative w-9 h-9 bg-gradient-to-br from-purple-500 to-purple-700 rounded-full flex items-center justify-center">
+                                        {/* Simple AI robot face */}
+                                        <div className="relative">
+                                          {/* Eyes */}
+                                          <div className="flex gap-1.5 mb-0.5">
+                                            <div className="w-1.5 h-1.5 bg-cyan-300 rounded-full animate-pulse"></div>
+                                            <div className="w-1.5 h-1.5 bg-cyan-300 rounded-full animate-pulse" style={{animationDelay: '0.2s'}}></div>
+                                          </div>
+                                          {/* Antenna */}
+                                          <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-0.5 h-1.5 bg-purple-300"></div>
+                                          <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-1 h-1 bg-cyan-400 rounded-full"></div>
+                                        </div>
+                                      </div>
+                                    </div>
+                                    
+                                    {/* Text */}
+                                    <div className="flex flex-col items-start">
+                                      <span className="text-white font-bold text-sm">AI Maç Analizi</span>
+                                      <span className="text-purple-300 text-[9px] leading-tight">Performans • Skor Beklentisi</span>
+                                    </div>
+                                  </div>
+                                  
+                                  {/* Right side - CTA Button */}
+                                  <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-purple-600/30 hover:bg-purple-600/50 rounded-lg transition-colors border border-purple-400/30">
+                                    <span className="text-white text-[11px] font-semibold">Analiz Oluştur</span>
+                                    <svg className="w-3 h-3 text-white group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={3}>
+                                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                                    </svg>
+                                  </div>
+                                </div>
                               </button>
                             </div>
                           </div>
@@ -722,19 +760,57 @@ export default function SkorTahmini() {
                               firstHalfTotalExpected={pred.first_half_total_expected || 0}
                             />
 
-                            {/* AI Assistant Button - Floating Bottom Right */}
+                            {/* AI Assistant Button - Premium Style */}
                             <div className="relative pt-2">
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   handleAIAnalysis(pred);
                                 }}
-                                className="ml-auto flex items-center gap-2 px-3 py-2 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-500 hover:to-purple-600 rounded-xl shadow-lg shadow-purple-900/50 transition-all group"
+                                className="relative w-full bg-gradient-to-r from-purple-600 via-purple-500 to-purple-600 hover:from-purple-500 hover:via-purple-400 hover:to-purple-500 rounded-2xl p-[2px] transition-all group overflow-hidden"
                               >
-                                <span className="text-xs font-semibold text-white">AI Analiz</span>
-                                <svg className="w-4 h-4 text-yellow-300 group-hover:scale-110 transition-transform" fill="currentColor" viewBox="0 0 20 20">
-                                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                                </svg>
+                                {/* Glow effect */}
+                                <div className="absolute inset-0 bg-gradient-to-r from-purple-400/0 via-purple-300/30 to-purple-400/0 blur-xl opacity-50 group-hover:opacity-80 transition-opacity"></div>
+                                
+                                {/* Inner content */}
+                                <div className="relative bg-gradient-to-br from-[#1a0b2e] to-[#0f0820] rounded-2xl px-3 py-2.5 flex items-center justify-between">
+                                  {/* Left side - Icon + Title */}
+                                  <div className="flex items-center gap-2.5">
+                                    {/* AI Robot Icon */}
+                                    <div className="relative w-9 h-9 flex-shrink-0">
+                                      {/* Glow circle */}
+                                      <div className="absolute inset-0 bg-purple-500/40 rounded-full blur-md group-hover:blur-lg transition-all"></div>
+                                      {/* Icon container */}
+                                      <div className="relative w-9 h-9 bg-gradient-to-br from-purple-500 to-purple-700 rounded-full flex items-center justify-center">
+                                        {/* Simple AI robot face */}
+                                        <div className="relative">
+                                          {/* Eyes */}
+                                          <div className="flex gap-1.5 mb-0.5">
+                                            <div className="w-1.5 h-1.5 bg-cyan-300 rounded-full animate-pulse"></div>
+                                            <div className="w-1.5 h-1.5 bg-cyan-300 rounded-full animate-pulse" style={{animationDelay: '0.2s'}}></div>
+                                          </div>
+                                          {/* Antenna */}
+                                          <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-0.5 h-1.5 bg-purple-300"></div>
+                                          <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-1 h-1 bg-cyan-400 rounded-full"></div>
+                                        </div>
+                                      </div>
+                                    </div>
+                                    
+                                    {/* Text */}
+                                    <div className="flex flex-col items-start">
+                                      <span className="text-white font-bold text-sm">AI Maç Analizi</span>
+                                      <span className="text-purple-300 text-[9px] leading-tight">Performans • Skor Beklentisi</span>
+                                    </div>
+                                  </div>
+                                  
+                                  {/* Right side - CTA Button */}
+                                  <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-purple-600/30 hover:bg-purple-600/50 rounded-lg transition-colors border border-purple-400/30">
+                                    <span className="text-white text-[11px] font-semibold">Analiz Oluştur</span>
+                                    <svg className="w-3 h-3 text-white group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={3}>
+                                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                                    </svg>
+                                  </div>
+                                </div>
                               </button>
                             </div>
                           </div>
