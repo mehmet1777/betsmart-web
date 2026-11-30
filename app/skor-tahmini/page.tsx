@@ -232,6 +232,8 @@ export default function SkorTahmini() {
         firstHalfHomeDefense: pred.first_half_home_defense,
         firstHalfAwayAttack: pred.first_half_away_attack,
         firstHalfAwayDefense: pred.first_half_away_defense,
+        firstHalfHomeExpected: pred.first_half_home_expected,
+        firstHalfAwayExpected: pred.first_half_away_expected,
         firstHalfTotalExpected: pred.first_half_total_expected
       });
     }
