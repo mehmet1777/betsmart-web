@@ -1,13 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
-const supabase = createClient(
-  process.env.SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+// Supabase client oluştur (environment variables kontrolü ile)
+function getSupabaseClient() {
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY;
+
+  if (!supabaseUrl || !supabaseKey) {
+    throw new Error('Supabase credentials not configured');
+  }
+
+  return createClient(supabaseUrl, supabaseKey);
+}
 
 export async function POST(request: NextRequest) {
   try {
+    const supabase = getSupabaseClient();
+    
     const body = await request.json();
     const {
       shareCode,
@@ -47,7 +56,18 @@ export async function POST(request: NextRequest) {
       shareCode: data.share_code
     });
   } catch (error: any) {
-    console.error('API error:', error);
+    console.error('POST error:', error);
+    
+    if (error.message === 'Supabase credentials not configured') {
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: 'Database not configured. Please add environment variables.' 
+        },
+        { status: 503 }
+      );
+    }
+    
     return NextResponse.json(
       { success: false, error: error.message || 'Internal server error' },
       { status: 500 }
@@ -57,6 +77,8 @@ export async function POST(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   try {
+    const supabase = getSupabaseClient();
+    
     const { searchParams } = new URL(request.url);
     const shareCode = searchParams.get('code');
 
@@ -91,7 +113,18 @@ export async function GET(request: NextRequest) {
       }
     });
   } catch (error: any) {
-    console.error('API error:', error);
+    console.error('GET error:', error);
+    
+    if (error.message === 'Supabase credentials not configured') {
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: 'Database not configured. Please add environment variables.' 
+        },
+        { status: 503 }
+      );
+    }
+    
     return NextResponse.json(
       { success: false, error: error.message || 'Internal server error' },
       { status: 500 }
