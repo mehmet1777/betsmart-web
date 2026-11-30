@@ -92,13 +92,28 @@ def generate_ai_commentary(stats):
     
     commentary_parts = []
     
-    # OPENING: Who is stronger?
-    if home_expected > away_expected + 0.5:
+    # OPENING: Who is stronger? - İSTATİSTİKLERE GÖRE BELİRLE
+    attack_diff = home_attack - away_attack
+    defense_diff = abs(home_defense - away_defense)
+    
+    # Hücum karşılaştırması
+    if attack_diff >= 0.4:
+        # Ev sahibi hücumda açık ara önde
         commentary_parts.append(f"**{home_team} hücumda daha avantajlı bir görüntü çiziyor.**")
-    elif away_expected > home_expected + 0.5:
+    elif attack_diff <= -0.4:
+        # Deplasman hücumda açık ara önde
         commentary_parts.append(f"**{away_team} hücumda daha avantajlı bir görüntü çiziyor.**")
-    else:
+    elif abs(attack_diff) <= 0.2 and defense_diff <= 0.3:
+        # Gerçekten benzer (hem hücum hem savunma yakın)
         commentary_parts.append(f"**Her iki takım da hücumda benzer güç dengesi sergiliyor.**")
+    else:
+        # Orta düzey fark - beklenen gole göre karar ver
+        if home_expected > away_expected + 0.5:
+            commentary_parts.append(f"**{home_team} hücumda daha avantajlı bir görüntü çiziyor.**")
+        elif away_expected > home_expected + 0.5:
+            commentary_parts.append(f"**{away_team} hücumda daha avantajlı bir görüntü çiziyor.**")
+        else:
+            commentary_parts.append(f"**İki takım da dengeli bir karşılaşma için sahaya çıkacak.**")
     
     # PARAGRAPH 1: Home attack vs Away defense
     p1 = [f"{home_team} maç başına {home_attack:.2f} gol atıyor."]

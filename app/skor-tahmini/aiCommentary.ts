@@ -76,13 +76,29 @@ export function generateAICommentary(stats: MatchStats): string {
 
   const parts: string[] = [];
 
-  // OPENING: Who is stronger?
-  if (homeExpected > awayExpected + 0.5) {
+  // OPENING: Who is stronger? - İSTATİSTİKLERE GÖRE BELİRLE
+  const attackDiff = homeAttack - awayAttack;
+  const defenseDiff = Math.abs(homeDefense - awayDefense);
+  
+  // Hücum karşılaştırması
+  if (attackDiff >= 0.4) {
+    // Ev sahibi hücumda açık ara önde
     parts.push(`**${homeTeam} hücumda daha avantajlı bir görüntü çiziyor.**`);
-  } else if (awayExpected > homeExpected + 0.5) {
+  } else if (attackDiff <= -0.4) {
+    // Deplasman hücumda açık ara önde
     parts.push(`**${awayTeam} hücumda daha avantajlı bir görüntü çiziyor.**`);
-  } else {
+  } else if (Math.abs(attackDiff) <= 0.2 && defenseDiff <= 0.3) {
+    // Gerçekten benzer (hem hücum hem savunma yakın)
     parts.push(`**Her iki takım da hücumda benzer güç dengesi sergiliyor.**`);
+  } else {
+    // Orta düzey fark - beklenen gole göre karar ver
+    if (homeExpected > awayExpected + 0.5) {
+      parts.push(`**${homeTeam} hücumda daha avantajlı bir görüntü çiziyor.**`);
+    } else if (awayExpected > homeExpected + 0.5) {
+      parts.push(`**${awayTeam} hücumda daha avantajlı bir görüntü çiziyor.**`);
+    } else {
+      parts.push(`**İki takım da dengeli bir karşılaşma için sahaya çıkacak.**`);
+    }
   }
 
   // PARAGRAPH 1: Home attack vs Away defense
