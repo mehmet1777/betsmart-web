@@ -87,14 +87,14 @@ export function generateAICommentary(stats: MatchStats): string {
   } else if (attackDiff <= -0.4) {
     // Deplasman hücumda açık ara önde
     parts.push(`**${awayTeam} hücumda daha avantajlı bir görüntü çiziyor.**`);
-  } else if (Math.abs(attackDiff) <= 0.2 && defenseDiff <= 0.3) {
-    // Gerçekten benzer (hem hücum hem savunma yakın)
+  } else if (Math.abs(attackDiff) <= 0.15 && defenseDiff <= 0.3) {
+    // Gerçekten benzer (hem hücum hem savunma çok yakın)
     parts.push(`**Her iki takım da hücumda benzer güç dengesi sergiliyor.**`);
   } else {
     // Orta düzey fark - beklenen gole göre karar ver
-    if (homeExpected > awayExpected + 0.5) {
+    if (homeExpected > awayExpected + 0.3) {
       parts.push(`**${homeTeam} hücumda daha avantajlı bir görüntü çiziyor.**`);
-    } else if (awayExpected > homeExpected + 0.5) {
+    } else if (awayExpected > homeExpected + 0.3) {
       parts.push(`**${awayTeam} hücumda daha avantajlı bir görüntü çiziyor.**`);
     } else {
       parts.push(`**İki takım da dengeli bir karşılaşma için sahaya çıkacak.**`);

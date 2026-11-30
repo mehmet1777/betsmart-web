@@ -103,14 +103,14 @@ def generate_ai_commentary(stats):
     elif attack_diff <= -0.4:
         # Deplasman hücumda açık ara önde
         commentary_parts.append(f"**{away_team} hücumda daha avantajlı bir görüntü çiziyor.**")
-    elif abs(attack_diff) <= 0.2 and defense_diff <= 0.3:
-        # Gerçekten benzer (hem hücum hem savunma yakın)
+    elif abs(attack_diff) <= 0.15 and defense_diff <= 0.3:
+        # Gerçekten benzer (hem hücum hem savunma çok yakın)
         commentary_parts.append(f"**Her iki takım da hücumda benzer güç dengesi sergiliyor.**")
     else:
         # Orta düzey fark - beklenen gole göre karar ver
-        if home_expected > away_expected + 0.5:
+        if home_expected > away_expected + 0.3:
             commentary_parts.append(f"**{home_team} hücumda daha avantajlı bir görüntü çiziyor.**")
-        elif away_expected > home_expected + 0.5:
+        elif away_expected > home_expected + 0.3:
             commentary_parts.append(f"**{away_team} hücumda daha avantajlı bir görüntü çiziyor.**")
         else:
             commentary_parts.append(f"**İki takım da dengeli bir karşılaşma için sahaya çıkacak.**")
