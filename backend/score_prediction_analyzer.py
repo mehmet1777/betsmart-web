@@ -661,27 +661,28 @@ def analyze_all_matches():
                 print(f"   Olasilik: %{analysis['probability']:.1f}")
                 print(f"   Nedenler: {analysis['reasons']}")
             
+            # Generate AI commentary for ALL predictions (moved before threshold check)
+            ai_commentary = generate_ai_commentary({
+                'home_team': match.get('home_team', ''),
+                'away_team': match.get('away_team', ''),
+                'home_attack': analysis.get('home_attack', 0),
+                'home_defense': analysis.get('home_defense', 0),
+                'away_attack': analysis.get('away_attack', 0),
+                'away_defense': analysis.get('away_defense', 0),
+                'home_expected_goal': analysis.get('home_expected_goal', 0),
+                'away_expected_goal': analysis.get('away_expected_goal', 0),
+                'total_expected_goal': analysis.get('total_expected_goal', 0),
+                'first_half_home_attack': analysis.get('first_half_home_attack', 0),
+                'first_half_home_defense': analysis.get('first_half_home_defense', 0),
+                'first_half_away_attack': analysis.get('first_half_away_attack', 0),
+                'first_half_away_defense': analysis.get('first_half_away_defense', 0),
+                'first_half_home_expected': analysis.get('first_half_home_expected', 0),
+                'first_half_away_expected': analysis.get('first_half_away_expected', 0),
+                'first_half_total_expected': analysis.get('first_half_total_expected', 0)
+            })
+            
             # Minimum %85 güven eşiği (yüksek kalite)
             if analysis['probability'] >= 85:
-                # Generate AI commentary
-                ai_commentary = generate_ai_commentary({
-                    'home_team': match.get('home_team', ''),
-                    'away_team': match.get('away_team', ''),
-                    'home_attack': analysis.get('home_attack', 0),
-                    'home_defense': analysis.get('home_defense', 0),
-                    'away_attack': analysis.get('away_attack', 0),
-                    'away_defense': analysis.get('away_defense', 0),
-                    'home_expected_goal': analysis.get('home_expected_goal', 0),
-                    'away_expected_goal': analysis.get('away_expected_goal', 0),
-                    'total_expected_goal': analysis.get('total_expected_goal', 0),
-                    'first_half_home_attack': analysis.get('first_half_home_attack', 0),
-                    'first_half_home_defense': analysis.get('first_half_home_defense', 0),
-                    'first_half_away_attack': analysis.get('first_half_away_attack', 0),
-                    'first_half_away_defense': analysis.get('first_half_away_defense', 0),
-                    'first_half_home_expected': analysis.get('first_half_home_expected', 0),
-                    'first_half_away_expected': analysis.get('first_half_away_expected', 0),
-                    'first_half_total_expected': analysis.get('first_half_total_expected', 0)
-                })
                 
                 prediction = {
                     'match_uuid': match_uuid,
