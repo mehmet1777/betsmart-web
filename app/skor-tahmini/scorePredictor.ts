@@ -165,12 +165,126 @@ export function predictFirstHalfScores(
 }
 
 /**
+ * İkinci yarı beklenen gollerini hesapla
+ */
+export function calculateSecondHalfExpected(
+  fullTimeExpected: number,
+  firstHalfExpected: number
+): number {
+  const secondHalf = fullTimeExpected - firstHalfExpected;
+  // Negatif olamaz, minimum 0
+  return Math.max(0, secondHalf);
+}
+
+/**
+ * İY/MS Skor Senaryosu
+ */
+export interface HalfTimeFullTimeScenario {
+  htHome: number;           // İlk yarı ev sahibi
+  htAway: number;           // İlk yarı deplasman
+  ftHome: number;           // Maç sonu ev sahibi
+  ftAway: number;           // Maç sonu deplasman
+  htProbability: number;    // İlk yarı olasılığı
+  ftProbability: number;    // Maç sonu olasılığı
+  conditionalProbability: number; // Koşullu olasılık: P(FT | HT)
+  combinedProbability: number;    // Birleşik olasılık: P(HT ∩ FT)
+  secondHalfHomeGoals: number;    // İkinci yarı ev sahibi gol
+  secondHalfAwayGoals: number;    // İkinci yarı deplasman gol
+}
+
+/**
+ * İY/MS senaryolarını hesapla
+ */
+export function calculateHTFTScenarios(
+  homeExpectedFT: number,
+  awayExpectedFT: number,
+  homeExpectedHT?: number,
+  awayExpectedHT?: number
+): {
+  scenarios: HalfTimeFullTimeScenario[];
+  hasSecondHalfData: boolean;
+  dataQuality: 'full' | 'estimated' | 'insufficient';
+} {
+  // İlk yarı verileri yoksa
+  if (!homeExpectedHT || !awayExpectedHT) {
+    return {
+      scenarios: [],
+      hasSecondHalfData: false,
+      dataQuality: 'insufficient'
+    };
+  }
+
+  // İkinci yarı beklenen goller
+  const homeExpectedSH = calculateSecondHalfExpected(homeExpectedFT, homeExpectedHT);
+  const awayExpectedSH = calculateSecondHalfExpected(awayExpectedFT, awayExpectedHT);
+
+  // İlk yarı skorları
+  const htScores = calculateAllScoreProbabilities(homeExpectedHT, awayExpectedHT);
+  
+  // İkinci yarı skorları (sadece gol sayısı, kümülatif değil)
+  const shScores = calculateAllScoreProbabilities(homeExpectedSH, awayExpectedSH);
+
+  const scenarios: HalfTimeFullTimeScenario[] = [];
+
+  // Her ilk yarı skoru için
+  for (const htScore of htScores) {
+    // 3.5 altı filtresi (ilk yarı)
+    if (htScore.totalGoals > 3) continue;
+
+    // Her ikinci yarı gol kombinasyonu için
+    for (const shScore of shScores) {
+      // Maç sonu skoru
+      const ftHome = htScore.homeScore + shScore.homeScore;
+      const ftAway = htScore.awayScore + shScore.awayScore;
+
+      // 3.5 altı filtresi (maç sonu)
+      if (ftHome + ftAway > 3) continue;
+
+      // Koşullu olasılık: İkinci yarıda bu kadar gol atma olasılığı
+      const conditionalProb = shScore.probability;
+
+      // Birleşik olasılık: P(HT ∩ FT) = P(HT) × P(SH)
+      const combinedProb = htScore.probability * shScore.probability;
+
+      scenarios.push({
+        htHome: htScore.homeScore,
+        htAway: htScore.awayScore,
+        ftHome,
+        ftAway,
+        htProbability: htScore.probability,
+        ftProbability: combinedProb, // Bu aslında birleşik olasılık
+        conditionalProbability: conditionalProb,
+        combinedProbability: combinedProb,
+        secondHalfHomeGoals: shScore.homeScore,
+        secondHalfAwayGoals: shScore.awayScore
+      });
+    }
+  }
+
+  // Birleşik olasılığa göre sırala
+  scenarios.sort((a, b) => b.combinedProbability - a.combinedProbability);
+
+  return {
+    scenarios,
+    hasSecondHalfData: true,
+    dataQuality: (homeExpectedSH > 0.1 || awayExpectedSH > 0.1) ? 'full' : 'estimated'
+  };
+}
+
+/**
  * Skor formatla: "2-1" formatında string
  */
 export function formatScore(score: ScorePrediction): string {
   const home = score.homeScore >= 6 ? '6+' : score.homeScore.toString();
   const away = score.awayScore >= 6 ? '6+' : score.awayScore.toString();
   return `${home}-${away}`;
+}
+
+/**
+ * Senaryo skor formatla
+ */
+export function formatHTFTScenario(scenario: HalfTimeFullTimeScenario): string {
+  return `${scenario.htHome}-${scenario.htAway} → ${scenario.ftHome}-${scenario.ftAway}`;
 }
 
 /**

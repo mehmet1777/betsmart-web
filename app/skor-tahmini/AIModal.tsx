@@ -4,10 +4,12 @@ import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { 
   predictMatchScores, 
-  predictFirstHalfScores,
+  calculateHTFTScenarios,
   formatScore,
+  formatHTFTScenario,
   formatProbability,
-  type ScorePredictionResult 
+  type ScorePredictionResult,
+  type HalfTimeFullTimeScenario
 } from './scorePredictor';
 
 interface AIModalProps {
@@ -82,8 +84,13 @@ export default function AIModal({
 
   // Skor tahminlerini hesapla
   const [showAllScores, setShowAllScores] = useState(false);
+  const [showAllScenarios, setShowAllScenarios] = useState(false);
   const [scorePredictions, setScorePredictions] = useState<ScorePredictionResult | null>(null);
-  const [firstHalfPredictions, setFirstHalfPredictions] = useState<ScorePredictionResult | null>(null);
+  const [htftScenarios, setHtftScenarios] = useState<{
+    scenarios: HalfTimeFullTimeScenario[];
+    hasSecondHalfData: boolean;
+    dataQuality: 'full' | 'estimated' | 'insufficient';
+  } | null>(null);
 
   useEffect(() => {
     if (isOpen && homeExpected !== undefined && awayExpected !== undefined) {
@@ -91,9 +98,14 @@ export default function AIModal({
       const predictions = predictMatchScores(homeExpected, awayExpected);
       setScorePredictions(predictions);
       
-      // İlk yarı skor tahmini (opsiyonel)
-      const firstHalf = predictFirstHalfScores(firstHalfHomeExpected, firstHalfAwayExpected);
-      setFirstHalfPredictions(firstHalf);
+      // İY/MS Senaryoları
+      const scenarios = calculateHTFTScenarios(
+        homeExpected,
+        awayExpected,
+        firstHalfHomeExpected,
+        firstHalfAwayExpected
+      );
+      setHtftScenarios(scenarios);
     }
   }, [isOpen, homeExpected, awayExpected, firstHalfHomeExpected, firstHalfAwayExpected]);
 
@@ -195,7 +207,7 @@ export default function AIModal({
                 {/* Title */}
                 <div className="flex items-center gap-2">
                   <span className="text-lg">🎯</span>
-                  <h4 className="text-white font-bold text-sm">Skor Tahminleri</h4>
+                  <h4 className="text-white font-bold text-sm">Maç Sonu Skor Tahminleri</h4>
                   <span className="text-gray-500 text-[10px]">(Poisson modeli)</span>
                 </div>
 
@@ -273,29 +285,97 @@ export default function AIModal({
               </div>
             )}
 
-            {/* First Half Predictions (Optional) */}
-            {firstHalfPredictions && (
-              <div className="mt-4 space-y-2">
+            {/* HT/FT Scenarios */}
+            {htftScenarios && htftScenarios.scenarios.length > 0 && (
+              <div className="mt-5 space-y-3">
+                {/* Divider */}
+                <div className="w-full h-px bg-gradient-to-r from-transparent via-blue-500/40 to-transparent"></div>
+                
+                {/* Title */}
                 <div className="flex items-center gap-2">
-                  <span className="text-base">⏱️</span>
-                  <h4 className="text-white font-bold text-xs">İlk Yarı Tahminleri</h4>
+                  <span className="text-lg">⏱️</span>
+                  <h4 className="text-white font-bold text-sm">İY / MS Skor Senaryoları</h4>
+                  {htftScenarios.dataQuality === 'estimated' && (
+                    <span className="text-yellow-500 text-[9px]">⚠️ Tahmin</span>
+                  )}
                 </div>
 
+                {/* Data Quality Warning */}
+                {htftScenarios.dataQuality !== 'full' && (
+                  <div className="p-2 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
+                    <p className="text-yellow-300 text-[9px] leading-relaxed">
+                      İkinci yarı verisi sınırlı. Olasılıklar tam maç beklentisinden türetilmiştir.
+                    </p>
+                  </div>
+                )}
+
+                {/* Top 5 Scenarios */}
                 <div className="space-y-1.5">
-                  {firstHalfPredictions.topScores.slice(0, 3).map((score, idx) => (
+                  {htftScenarios.scenarios.slice(0, 5).map((scenario, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between p-2 rounded-lg bg-blue-600/10 border border-blue-500/30"
+                      className={`p-2.5 rounded-lg border transition-all ${
+                        idx === 0
+                          ? 'bg-blue-600/20 border-blue-500/50'
+                          : 'bg-white/5 border-white/10'
+                      }`}
                     >
-                      <span className="text-blue-200 text-xs">
-                        {formatScore(score)}
-                      </span>
-                      <span className="text-blue-300 text-xs">
-                        %{formatProbability(score.probability)}
-                      </span>
+                      <div className="flex items-center justify-between mb-1">
+                        <div className="flex items-center gap-2">
+                          {idx === 0 && <span className="text-yellow-400 text-xs">⭐</span>}
+                          <span className="text-white font-bold text-xs">
+                            {scenario.htHome}-{scenario.htAway}
+                          </span>
+                          <span className="text-gray-500 text-xs">→</span>
+                          <span className="text-blue-200 font-bold text-xs">
+                            {scenario.ftHome}-{scenario.ftAway}
+                          </span>
+                        </div>
+                        <span className={`text-xs font-semibold ${
+                          idx === 0 ? 'text-blue-300' : 'text-gray-400'
+                        }`}>
+                          %{formatProbability(scenario.combinedProbability)}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3 text-[9px] text-gray-500">
+                        <span>İY: %{formatProbability(scenario.htProbability)}</span>
+                        <span>•</span>
+                        <span>2.Yarı: {scenario.secondHalfHomeGoals}-{scenario.secondHalfAwayGoals}</span>
+                      </div>
                     </div>
                   ))}
                 </div>
+
+                {/* Show All Scenarios Toggle */}
+                {htftScenarios.scenarios.length > 5 && (
+                  <button
+                    onClick={() => setShowAllScenarios(!showAllScenarios)}
+                    className="w-full py-2 text-blue-400 text-xs font-semibold hover:text-blue-300 transition-colors"
+                  >
+                    {showAllScenarios ? '▲ Daha Az Göster' : '▼ Tüm Senaryoları Göster'}
+                  </button>
+                )}
+
+                {/* All Scenarios (Collapsible) */}
+                {showAllScenarios && (
+                  <div className="space-y-1.5 max-h-64 overflow-y-auto">
+                    {htftScenarios.scenarios.slice(5).map((scenario, idx) => (
+                      <div
+                        key={idx}
+                        className="p-2 rounded-lg bg-white/5 border border-white/10"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-gray-300 text-xs">
+                            {scenario.htHome}-{scenario.htAway} → {scenario.ftHome}-{scenario.ftAway}
+                          </span>
+                          <span className="text-gray-500 text-xs">
+                            %{formatProbability(scenario.combinedProbability)}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
