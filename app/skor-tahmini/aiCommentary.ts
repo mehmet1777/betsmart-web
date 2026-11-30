@@ -2,6 +2,32 @@
  * AI Commentary Generator - Natural football analyst style
  */
 
+/**
+ * Poisson probability mass function
+ */
+function poissonPMF(k: number, lambda: number): number {
+  if (lambda <= 0) return 0;
+  let result = Math.exp(-lambda);
+  for (let i = 1; i <= k; i++) {
+    result *= lambda / i;
+  }
+  return result;
+}
+
+/**
+ * Calculate probability of 0-3 goals using Poisson distribution
+ */
+function probabilityOf0to3Goals(lambda: number): number {
+  return poissonPMF(0, lambda) + poissonPMF(1, lambda) + poissonPMF(2, lambda) + poissonPMF(3, lambda);
+}
+
+/**
+ * Calculate probability of 4+ goals using Poisson distribution
+ */
+function probabilityOf4PlusGoals(lambda: number): number {
+  return 1 - probabilityOf0to3Goals(lambda);
+}
+
 interface MatchStats {
   homeTeam: string;
   awayTeam: string;
@@ -130,35 +156,21 @@ export function generateAICommentary(stats: MatchStats): string {
     }
   }
 
-  // Total expected + 0-3 goal criteria + 4+ goal risk
+  // Total expected + 0-3 goal criteria + 4+ goal risk (with Poisson probabilities)
   if (totalExpected > 0) {
-    if (totalExpected <= 2.3) {
+    const prob0to3 = probabilityOf0to3Goals(totalExpected);
+    const prob4plus = probabilityOf4PlusGoals(totalExpected);
+    
+    overallParts.push(
+      `Toplam ${totalExpected.toFixed(1)} gol bekleniyor. ` +
+      `0-3 gol olasılığı %${(prob0to3 * 100).toFixed(0)}, 4+ gol riski %${(prob4plus * 100).toFixed(0)}.`
+    );
+    
+    // Additional context if both defenses are weak
+    if (totalExpected > 3.3 && homeDefense >= 1.3 && awayDefense >= 1.3) {
       overallParts.push(
-        `Toplam ${totalExpected.toFixed(1)} gol beklentisi düşük skorlu bir maça işaret ediyor. ` +
-        `0-3 gol aralığında kalma olasılığı yüksek.`
+        `Her iki takım da savunmada sorunlu (${homeTeam} ${homeDefense.toFixed(1)}, ${awayTeam} ${awayDefense.toFixed(1)} gol/maç yiyor).`
       );
-    } else if (totalExpected <= 2.8) {
-      overallParts.push(
-        `Toplam ${totalExpected.toFixed(1)} gol bekleniyor. ` +
-        `3 golün altında kalma ihtimali var ancak maç açılırsa 4+ gol de mümkün.`
-      );
-    } else if (totalExpected <= 3.3) {
-      overallParts.push(
-        `Toplam ${totalExpected.toFixed(1)} gol beklentisi var. ` +
-        `3 golün üzerine çıkma riski mevcut.`
-      );
-    } else {
-      // 4+ goal risk - check if both defenses are weak
-      if (homeDefense >= 1.3 && awayDefense >= 1.3) {
-        overallParts.push(
-          `Her iki takım da savunmada sorunlu (${homeTeam} ${homeDefense.toFixed(1)}, ${awayTeam} ${awayDefense.toFixed(1)} gol/maç yiyor). ` +
-          `Karşılıklı gol ve yüksek skor (4+ gol) ihtimali var. Toplam ${totalExpected.toFixed(1)} gol bekleniyor.`
-        );
-      } else {
-        overallParts.push(
-          `Toplam ${totalExpected.toFixed(1)} gol tahminiyle yüksek skorlu bir maç olabilir. 4+ gol riski yüksek.`
-        );
-      }
     }
   }
 
@@ -170,24 +182,9 @@ export function generateAICommentary(stats: MatchStats): string {
   if (firstHalfTotalExpected && firstHalfTotalExpected > 0 && totalExpected > 0) {
     const secondHalf = totalExpected - firstHalfTotalExpected;
     
-    if (firstHalfTotalExpected < 1.0) {
-      parts.push(
-        `İlk yarı yavaş geçmeli (${firstHalfTotalExpected.toFixed(1)} gol). ` +
-        `Asıl hareketlilik ikinci yarıda bekleniyor (${secondHalf.toFixed(1)} gol).`
-      );
-    } else if (firstHalfTotalExpected >= 1.5) {
-      if (secondHalf < firstHalfTotalExpected) {
-        parts.push(
-          `İlk yarı hareketli başlayabilir (${firstHalfTotalExpected.toFixed(1)} gol), ` +
-          `ikinci yarıda tempo düşebilir (${secondHalf.toFixed(1)} gol).`
-        );
-      } else {
-        parts.push(
-          `Maç baştan itibaren tempolu olabilir. İlk yarı ${firstHalfTotalExpected.toFixed(1)}, ` +
-          `ikinci yarı ${secondHalf.toFixed(1)} gol bekleniyor.`
-        );
-      }
-    }
+    parts.push(
+      `İlk yarı ${firstHalfTotalExpected.toFixed(1)} gol, ikinci yarıya kalan beklenti ${secondHalf.toFixed(1)} gol.`
+    );
     
     // Which team more effective in first half (only if significant difference)
     if (firstHalfHomeExpected && firstHalfAwayExpected && 
