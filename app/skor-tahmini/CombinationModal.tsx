@@ -50,6 +50,32 @@ export default function CombinationModal({ isOpen, onClose, matches, onCombinati
     match.league.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  // Majör ligler listesi (page.tsx'teki ile aynı)
+  const majorLeagues = [
+    'Türkiye Süper Lig', 'Türkiye 1. Lig',
+    'Almanya Bundesliga', 'Almanya 2. Bundesliga',
+    'İspanya LaLiga', 'İspanya LaLiga 2',
+    'İtalya Serie A', 'İtalya Serie B',
+    'İngiltere Premier Lig', 'İngiltere Championship',
+    'Belçika Pro Lig', 'Belçika 1. Lig B',
+    'Portekiz Premier Lig', 'Portekiz 2. Lig',
+    'Brezilya Serie A', 'Brezilya Serie B',
+    'Fransa Ligue 1', 'Fransa Ligue 2',
+    'Hollanda Eredivisie', 'Hollanda Eerste Divisie',
+    'Norveç Eliteserien', 'Norveç 1. Lig',
+    'Meksika Liga MX', 'Meksika Liga de Expansión MX',
+    'Arjantin Premier Lig',
+    'Rusya Premier Lig'
+  ];
+
+  const isMajorLeague = (league: string): boolean => {
+    return majorLeagues.includes(league);
+  };
+
+  // Majör ve genel ligleri ayır
+  const majorMatches = filteredMatches.filter(match => isMajorLeague(match.league));
+  const generalMatches = filteredMatches.filter(match => !isMajorLeague(match.league));
+
   const formatTime = (datetime: string) => {
     const parts = datetime.split(' ');
     return parts[1]?.substring(0, 5) || datetime;
@@ -228,59 +254,135 @@ export default function CombinationModal({ isOpen, onClose, matches, onCombinati
 
             {/* Match List */}
             <div className="space-y-2">
-              {filteredMatches.map((match) => {
-                const selected = isSelected(match.match_uuid);
-                const selectionIndex = selectedMatches.findIndex(m => m.match_uuid === match.match_uuid);
-                
-                return (
-                  <button
-                    key={match.match_uuid}
-                    onClick={() => toggleMatchSelection(match)}
-                    disabled={!selected && selectedMatches.length >= 2}
-                    className={`w-full p-3 rounded-xl border transition-all text-left ${
-                      selected
-                        ? 'bg-purple-600/20 border-purple-500/50'
-                        : selectedMatches.length >= 2
-                        ? 'bg-white/5 border-white/5 opacity-40 cursor-not-allowed'
-                        : 'bg-white/5 border-white/10 hover:border-purple-500/30'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      {/* Selection Badge */}
-                      <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 font-bold text-xs ${
-                        selected
-                          ? 'bg-purple-600 text-white'
-                          : 'bg-white/10 text-gray-500'
-                      }`}>
-                        {selected ? selectionIndex + 1 : ''}
-                      </div>
+              {/* Majör Ligler */}
+              {majorMatches.length > 0 && (
+                <div className="mb-4">
+                  <h4 className="text-purple-300 text-xs font-bold mb-2 flex items-center gap-1.5 px-1">
+                    <span>⭐</span>
+                    <span>Majör Ligler ({majorMatches.length})</span>
+                  </h4>
+                  <div className="space-y-2">
+                    {majorMatches.map((match) => {
+                      const selected = isSelected(match.match_uuid);
+                      const selectionIndex = selectedMatches.findIndex(m => m.match_uuid === match.match_uuid);
+                      
+                      return (
+                        <button
+                          key={match.match_uuid}
+                          onClick={() => toggleMatchSelection(match)}
+                          disabled={!selected && selectedMatches.length >= 2}
+                          className={`w-full p-3 rounded-xl border transition-all text-left ${
+                            selected
+                              ? 'bg-purple-600/20 border-purple-500/50'
+                              : selectedMatches.length >= 2
+                              ? 'bg-white/5 border-white/5 opacity-40 cursor-not-allowed'
+                              : 'bg-white/5 border-white/10 hover:border-purple-500/30'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            {/* Selection Badge */}
+                            <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 font-bold text-xs ${
+                              selected
+                                ? 'bg-purple-600 text-white'
+                                : 'bg-white/10 text-gray-500'
+                            }`}>
+                              {selected ? selectionIndex + 1 : ''}
+                            </div>
 
-                      {/* Match Info */}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="text-white text-xs font-semibold truncate">
-                            {match.home_team} - {match.away_team}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 text-[10px]">
-                          <span className="text-gray-500">{formatTime(match.datetime)}</span>
-                          <span className="text-gray-600">•</span>
-                          <span className="text-purple-400 truncate">{match.league}</span>
-                        </div>
-                      </div>
+                            {/* Match Info */}
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-1">
+                                <span className="text-white text-xs font-semibold truncate">
+                                  {match.home_team} - {match.away_team}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2 text-[10px]">
+                                <span className="text-gray-500">{formatTime(match.datetime)}</span>
+                                <span className="text-gray-600">•</span>
+                                <span className="text-purple-400 truncate">{match.league}</span>
+                              </div>
+                            </div>
 
-                      {/* Checkmark */}
-                      {selected && (
-                        <div className="flex-shrink-0">
-                          <svg className="w-5 h-5 text-purple-400" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                          </svg>
-                        </div>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
+                            {/* Checkmark */}
+                            {selected && (
+                              <div className="flex-shrink-0">
+                                <svg className="w-5 h-5 text-purple-400" fill="currentColor" viewBox="0 0 20 20">
+                                  <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                </svg>
+                              </div>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Genel Ligler */}
+              {generalMatches.length > 0 && (
+                <div>
+                  <h4 className="text-blue-300 text-xs font-bold mb-2 flex items-center gap-1.5 px-1">
+                    <span>🌍</span>
+                    <span>Genel Ligler ({generalMatches.length})</span>
+                  </h4>
+                  <div className="space-y-2">
+                    {generalMatches.map((match) => {
+                      const selected = isSelected(match.match_uuid);
+                      const selectionIndex = selectedMatches.findIndex(m => m.match_uuid === match.match_uuid);
+                      
+                      return (
+                        <button
+                          key={match.match_uuid}
+                          onClick={() => toggleMatchSelection(match)}
+                          disabled={!selected && selectedMatches.length >= 2}
+                          className={`w-full p-3 rounded-xl border transition-all text-left ${
+                            selected
+                              ? 'bg-purple-600/20 border-purple-500/50'
+                              : selectedMatches.length >= 2
+                              ? 'bg-white/5 border-white/5 opacity-40 cursor-not-allowed'
+                              : 'bg-white/5 border-white/10 hover:border-purple-500/30'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            {/* Selection Badge */}
+                            <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 font-bold text-xs ${
+                              selected
+                                ? 'bg-purple-600 text-white'
+                                : 'bg-white/10 text-gray-500'
+                            }`}>
+                              {selected ? selectionIndex + 1 : ''}
+                            </div>
+
+                            {/* Match Info */}
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-1">
+                                <span className="text-white text-xs font-semibold truncate">
+                                  {match.home_team} - {match.away_team}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2 text-[10px]">
+                                <span className="text-gray-500">{formatTime(match.datetime)}</span>
+                                <span className="text-gray-600">•</span>
+                                <span className="text-blue-400 truncate">{match.league}</span>
+                              </div>
+                            </div>
+
+                            {/* Checkmark */}
+                            {selected && (
+                              <div className="flex-shrink-0">
+                                <svg className="w-5 h-5 text-purple-400" fill="currentColor" viewBox="0 0 20 20">
+                                  <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                </svg>
+                              </div>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
 
             {filteredMatches.length === 0 && (
