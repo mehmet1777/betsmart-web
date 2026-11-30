@@ -41,14 +41,17 @@ export function generateAICommentary(stats: MatchStats): string {
 
   // 1. HOME vs AWAY comparison - Natural football language
   if (homeAttack > 0 && awayDefense > 0 && awayAttack > 0 && homeDefense > 0) {
-    // Home attack potential vs away defense
+    // Home attack vs away defense
+    // DOĞRU: Yüksek yenen gol = ZAYIF savunma, Düşük yenen gol = GÜÇLÜ savunma
     if (homeAttack > awayDefense * 1.3) {
+      // Ev sahibi hücum güçlü VE deplasman çok gol yiyor (zayıf savunma)
       parts.push(
-        `${homeTeam}'in hücum gücü (${homeAttack.toFixed(1)} gol/maç) ${awayTeam}'nin ` +
-        `savunmasından (${awayDefense.toFixed(1)} gol/maç) belirgin şekilde üstün. ` +
+        `${homeTeam}'in hücum gücü (${homeAttack.toFixed(1)} gol/maç) dikkat çekici. ` +
+        `${awayTeam} ise maç başına ${awayDefense.toFixed(1)} gol yiyor. ` +
         `Ev sahibi gol bulmakta zorlanmayabilir.`
       );
-    } else if (awayDefense > homeAttack * 1.3) {
+    } else if (homeAttack < awayDefense * 0.7) {
+      // Ev sahibi hücum zayıf VE deplasman az gol yiyor (güçlü savunma)
       parts.push(
         `${awayTeam} savunmada sağlam (${awayDefense.toFixed(1)} gol/maç), ` +
         `${homeTeam}'in hücum üretimi ise sınırlı (${homeAttack.toFixed(1)} gol/maç). ` +
@@ -56,14 +59,17 @@ export function generateAICommentary(stats: MatchStats): string {
       );
     }
     
-    // Away attack potential vs home defense
+    // Away attack vs home defense
+    // DOĞRU: Yüksek yenen gol = ZAYIF savunma, Düşük yenen gol = GÜÇLÜ savunma
     if (awayAttack > homeDefense * 1.3) {
+      // Deplasman hücum güçlü VE ev sahibi çok gol yiyor (zayıf savunma)
       parts.push(
-        `${awayTeam}'nın deplasmandaki gol üretimi (${awayAttack.toFixed(1)} gol/maç) ` +
-        `${homeTeam}'ün savunmasına (${homeDefense.toFixed(1)} gol/maç) göre tehlikeli. ` +
+        `${awayTeam}'nın deplasmandaki gol üretimi (${awayAttack.toFixed(1)} gol/maç) dikkat çekici. ` +
+        `${homeTeam} ise maç başına ${homeDefense.toFixed(1)} gol yiyor. ` +
         `Deplasman golü ihtimali yüksek.`
       );
-    } else if (homeDefense > awayAttack * 1.3) {
+    } else if (awayAttack < homeDefense * 0.7) {
+      // Deplasman hücum zayıf VE ev sahibi az gol yiyor (güçlü savunma)
       parts.push(
         `${homeTeam} evinde az gol yiyor (${homeDefense.toFixed(1)} gol/maç), ` +
         `${awayTeam}'nın hücumu da zayıf (${awayAttack.toFixed(1)} gol/maç). ` +
