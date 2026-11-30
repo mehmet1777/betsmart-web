@@ -5,7 +5,9 @@ import { Zap, ChevronRight, Crown, Clock, Lock } from 'lucide-react';
 import StatsCard from './StatsCard';
 import AIModal from './AIModal';
 import CombinationModal from './CombinationModal';
+import CombinationResultScreen from './CombinationResultScreen';
 import { generateAICommentary } from './aiCommentary';
+import { type CombinationResult } from './combinationCalculator';
 
 interface Prediction {
   match_uuid: string;
@@ -64,6 +66,9 @@ export default function SkorTahmini() {
   
   // Combination Modal state
   const [combinationModalOpen, setCombinationModalOpen] = useState(false);
+  const [combinationResult, setCombinationResult] = useState<CombinationResult | null>(null);
+  const [combinationShareCode, setCombinationShareCode] = useState<string>('');
+  const [resultScreenOpen, setResultScreenOpen] = useState(false);
   
   // Şifre koruması
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -827,6 +832,22 @@ export default function SkorTahmini() {
         isOpen={combinationModalOpen}
         onClose={() => setCombinationModalOpen(false)}
         matches={predictions}
+        onCombinationCreated={(result, shareCode) => {
+          setCombinationResult(result);
+          setCombinationShareCode(shareCode);
+          setResultScreenOpen(true);
+        }}
+      />
+
+      {/* Combination Result Screen */}
+      <CombinationResultScreen
+        isOpen={resultScreenOpen}
+        onClose={() => setResultScreenOpen(false)}
+        result={combinationResult}
+        shareCode={combinationShareCode}
+        onShare={() => {
+          // Share handled inside CombinationResultScreen
+        }}
       />
     </div>
   );

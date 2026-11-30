@@ -2,6 +2,7 @@
 
 import { X } from 'lucide-react';
 import { useState } from 'react';
+import { calculateCombinations, generateShareCode, type CombinationResult } from './combinationCalculator';
 
 interface Match {
   match_uuid: string;
@@ -19,11 +20,13 @@ interface CombinationModalProps {
   isOpen: boolean;
   onClose: () => void;
   matches: Match[];
+  onCombinationCreated: (result: CombinationResult, shareCode: string) => void;
 }
 
-export default function CombinationModal({ isOpen, onClose, matches }: CombinationModalProps) {
+export default function CombinationModal({ isOpen, onClose, matches, onCombinationCreated }: CombinationModalProps) {
   const [selectedMatches, setSelectedMatches] = useState<Match[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [calculating, setCalculating] = useState(false);
 
   if (!isOpen) return null;
 
@@ -50,6 +53,103 @@ export default function CombinationModal({ isOpen, onClose, matches }: Combinati
   const formatTime = (datetime: string) => {
     const parts = datetime.split(' ');
     return parts[1]?.substring(0, 5) || datetime;
+  };
+
+  const handleCalculate = async () => {
+    if (selectedMatches.length !== 2) return;
+    
+    setCalculating(true);
+
+    try {
+      const match1 = selectedMatches[0];
+      const match2 = selectedMatches[1];
+
+      // Eksik veri kontrolü
+      if (!match1.home_expected_goal || !match1.away_expected_goal ||
+          !match1.first_half_home_expected || !match1.first_half_away_expected ||
+          !match2.home_expected_goal || !match2.away_expected_goal ||
+          !match2.first_half_home_expected || !match2.first_half_away_expected) {
+        alert('Seçilen maçlarda yeterli istatistik verisi yok. Lütfen başka maçlar seçin.');
+        setCalculating(false);
+        return;
+      }
+
+      // Kombinasyonları hesapla
+      const result = calculateCombinations(
+        {
+          match_uuid: match1.match_uuid,
+          home_team: match1.home_team,
+          away_team: match1.away_team,
+          league: match1.league,
+          datetime: match1.datetime,
+          home_expected_goal: match1.home_expected_goal,
+          away_expected_goal: match1.away_expected_goal,
+          first_half_home_expected: match1.first_half_home_expected,
+          first_half_away_expected: match1.first_half_away_expected
+        },
+        {
+          match_uuid: match2.match_uuid,
+          home_team: match2.home_team,
+          away_team: match2.away_team,
+          league: match2.league,
+          datetime: match2.datetime,
+          home_expected_goal: match2.home_expected_goal,
+          away_expected_goal: match2.away_expected_goal,
+          first_half_home_expected: match2.first_half_home_expected,
+          first_half_away_expected: match2.first_half_away_expected
+        }
+      );
+
+      if (result.allCoupons.length === 0) {
+        alert('Kombinasyon oluşturulamadı. Maçlarda yeterli İY/MS senaryosu yok.');
+        setCalculating(false);
+        return;
+      }
+
+      // Paylaşım kodu oluştur
+      const shareCode = generateShareCode();
+
+      // Veritabanına kaydet
+      const response = await fetch('/api/combinations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          shareCode,
+          match1_uuid: match1.match_uuid,
+          match2_uuid: match2.match_uuid,
+          match1_info: {
+            home_team: match1.home_team,
+            away_team: match1.away_team,
+            league: match1.league,
+            datetime: match1.datetime
+          },
+          match2_info: {
+            home_team: match2.home_team,
+            away_team: match2.away_team,
+            league: match2.league,
+            datetime: match2.datetime
+          },
+          coupons: result.allCoupons
+        })
+      });
+
+      const saveResult = await response.json();
+
+      if (!saveResult.success) {
+        console.error('Save failed:', saveResult.error);
+        // Yine de sonucu göster ama paylaşım olmayacak
+        onCombinationCreated(result, '');
+      } else {
+        onCombinationCreated(result, shareCode);
+      }
+
+      onClose();
+    } catch (error) {
+      console.error('Calculation error:', error);
+      alert('Kombinasyon hesaplanırken hata oluştu.');
+    } finally {
+      setCalculating(false);
+    }
   };
 
   return (
@@ -192,17 +292,24 @@ export default function CombinationModal({ isOpen, onClose, matches }: Combinati
           {/* Footer - Continue Button */}
           <div className="px-5 py-4 border-t border-purple-500/20 bg-black/20">
             <button
-              disabled={selectedMatches.length !== 2}
+              onClick={handleCalculate}
+              disabled={selectedMatches.length !== 2 || calculating}
               className={`w-full h-14 rounded-xl font-bold text-sm transition-all ${
-                selectedMatches.length === 2
+                selectedMatches.length === 2 && !calculating
                   ? 'bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-500 hover:to-purple-600 text-white shadow-lg shadow-purple-900/50'
                   : 'bg-white/5 text-gray-500 cursor-not-allowed'
               }`}
             >
-              {selectedMatches.length === 2
-                ? 'Kombinasyonları Hesapla →'
-                : `${2 - selectedMatches.length} Maç Daha Seçin`
-              }
+              {calculating ? (
+                <div className="flex items-center justify-center gap-2">
+                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                  <span>Hesaplanıyor...</span>
+                </div>
+              ) : selectedMatches.length === 2 ? (
+                'Kombinasyonları Hesapla →'
+              ) : (
+                `${2 - selectedMatches.length} Maç Daha Seçin`
+              )}
             </button>
           </div>
         </div>
