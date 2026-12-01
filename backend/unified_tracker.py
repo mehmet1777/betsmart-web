@@ -98,16 +98,18 @@ def check_match_details():
 # OLD PREDICTIONS CLEANER
 # ============================================================================
 def clean_old_predictions():
-    """Supabase'deki geçmiş kalan tahminleri temizle"""
+    """Supabase'deki önceki günlerin tahminlerini temizle"""
     try:
         from supabase_sync import get_supabase_client
         
         supabase = get_supabase_client()
         
         # Tüm tahminleri çek
-        result = supabase.table('score_predictions').select('id,datetime').execute()
+        result = supabase.table('score_predictions').select('id,home_team,away_team,datetime').execute()
         
         now = datetime.now()
+        today_date = now.strftime('%d.%m.%Y')  # Bugünün tarihi: 01.12.2026
+        
         to_delete = []
         
         for pred in result.data:
@@ -116,26 +118,33 @@ def clean_old_predictions():
                 continue
             
             try:
-                # 30.11.2026 21:00 formatı parse et
-                date_part, time_part = dt_str.split(' ')
-                day, month, year = date_part.split('.')
-                hour, minute = time_part.split(':')
-                match_time = datetime(int(year), int(month), int(day), int(hour), int(minute))
+                # 30.11.2026 21:00 formatından tarihi al
+                match_date = dt_str.split(' ')[0]  # 30.11.2026
                 
-                # 2 saat önce başlamışsa eski say
-                hours_diff = (now - match_time).total_seconds() / 3600
-                if hours_diff > 2:
-                    to_delete.append(pred['id'])
-            except:
-                pass
+                # Bugünden önceki bir tarihse sil
+                if match_date != today_date:
+                    # Tarihi parse edip kontrol et
+                    day, month, year = match_date.split('.')
+                    match_dt = datetime(int(year), int(month), int(day))
+                    today_dt = datetime(now.year, now.month, now.day)
+                    
+                    if match_dt < today_dt:
+                        to_delete.append({
+                            'id': pred['id'],
+                            'match': f"{pred['home_team']} - {pred['away_team']}",
+                            'date': match_date
+                        })
+            except Exception as e:
+                print_with_prefix("CLEAN", f"Parse hatası: {dt_str} - {e}", Fore.YELLOW)
         
         if to_delete:
-            print_with_prefix("CLEAN", f"🗑️  {len(to_delete)} eski maç siliniyor...", Fore.YELLOW)
-            for pred_id in to_delete:
-                supabase.table('score_predictions').delete().eq('id', pred_id).execute()
+            print_with_prefix("CLEAN", f"🗑️  {len(to_delete)} eski maç siliniyor (önceki günlerden)...", Fore.YELLOW)
+            for item in to_delete:
+                supabase.table('score_predictions').delete().eq('id', item['id']).execute()
+                print_with_prefix("CLEAN", f"   ✓ {item['match']} ({item['date']})", Fore.CYAN)
             print_with_prefix("CLEAN", f"✅ {len(to_delete)} eski maç temizlendi", Fore.GREEN)
         else:
-            print_with_prefix("CLEAN", "✅ Eski maç yok", Fore.GREEN)
+            print_with_prefix("CLEAN", f"✅ Eski maç yok (bugün: {today_date})", Fore.GREEN)
             
     except Exception as e:
         print_with_prefix("CLEAN", f"Hata: {e}", Fore.RED)
