@@ -95,11 +95,60 @@ def check_match_details():
         remove_lock()
 
 # ============================================================================
+# OLD PREDICTIONS CLEANER
+# ============================================================================
+def clean_old_predictions():
+    """Supabase'deki geçmiş kalan tahminleri temizle"""
+    try:
+        from supabase_sync import get_supabase_client
+        
+        supabase = get_supabase_client()
+        
+        # Tüm tahminleri çek
+        result = supabase.table('score_predictions').select('id,datetime').execute()
+        
+        now = datetime.now()
+        to_delete = []
+        
+        for pred in result.data:
+            dt_str = pred.get('datetime', '')
+            if not dt_str:
+                continue
+            
+            try:
+                # 30.11.2026 21:00 formatı parse et
+                date_part, time_part = dt_str.split(' ')
+                day, month, year = date_part.split('.')
+                hour, minute = time_part.split(':')
+                match_time = datetime(int(year), int(month), int(day), int(hour), int(minute))
+                
+                # 2 saat önce başlamışsa eski say
+                hours_diff = (now - match_time).total_seconds() / 3600
+                if hours_diff > 2:
+                    to_delete.append(pred['id'])
+            except:
+                pass
+        
+        if to_delete:
+            print_with_prefix("CLEAN", f"🗑️  {len(to_delete)} eski maç siliniyor...", Fore.YELLOW)
+            for pred_id in to_delete:
+                supabase.table('score_predictions').delete().eq('id', pred_id).execute()
+            print_with_prefix("CLEAN", f"✅ {len(to_delete)} eski maç temizlendi", Fore.GREEN)
+        else:
+            print_with_prefix("CLEAN", "✅ Eski maç yok", Fore.GREEN)
+            
+    except Exception as e:
+        print_with_prefix("CLEAN", f"Hata: {e}", Fore.RED)
+
+# ============================================================================
 # SCORE PREDICTION ANALYZER
 # ============================================================================
 def run_score_analyzer():
     """Skor tahminlerini analiz et ve JSON'a kaydet"""
     try:
+        # Önce eski maçları temizle
+        clean_old_predictions()
+        
         print_with_prefix("SCORE", "Skor tahminleri analiz ediliyor...", Fore.MAGENTA)
         from score_prediction_analyzer import analyze_all_matches
         result = analyze_all_matches()
