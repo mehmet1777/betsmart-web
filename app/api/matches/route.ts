@@ -65,16 +65,38 @@ function isMatchLive(datetime: string): boolean {
 
 export async function GET() {
   try {
-    console.log('📂 Supabase\'den maçlar çekiliyor... [v3]');
+    console.log('📂 Supabase\'den maçlar çekiliyor... [v5-fixed]');
+    console.log('🔧 Config check - URL exists:', !!supabaseUrl);
+    console.log('🔧 Config check - Key exists:', !!supabaseKey);
+    console.log('🔧 Config check - Key length:', supabaseKey?.length || 0);
+    
+    if (!supabaseUrl || !supabaseKey) {
+      console.error('❌ Supabase credentials missing!');
+      return NextResponse.json({ 
+        success: false,
+        matches: [],
+        count: 0,
+        error: 'Supabase credentials not configured'
+      });
+    }
     
     const { data: matches, error } = await supabase
       .from('future_matches')
       .select('*')
       .order('id', { ascending: true });
     
+    console.log('📊 Query completed');
+    console.log('📊 Error:', error ? JSON.stringify(error) : 'null');
+    console.log('📊 Data count:', matches?.length || 0);
+    
     if (error) {
       console.error('❌ Supabase error:', error);
-      throw error;
+      return NextResponse.json({ 
+        success: false,
+        matches: [],
+        count: 0,
+        error: error.message || 'Database query failed'
+      });
     }
     
     if (!matches || matches.length === 0) {
