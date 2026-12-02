@@ -1,16 +1,7 @@
 'use client';
 
 import { X } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { 
-  predictMatchScores, 
-  calculateHTFTScenarios,
-  formatScore,
-  formatHTFTScenario,
-  formatProbability,
-  type ScorePredictionResult,
-  type HalfTimeFullTimeScenario
-} from './scorePredictor';
+import { useEffect } from 'react';
 
 interface AIModalProps {
   isOpen: boolean;
@@ -20,26 +11,9 @@ interface AIModalProps {
   awayTeam: string;
   homeColor?: string;
   awayColor?: string;
-  // Skor tahmini için gerekli veriler
-  homeExpected?: number;
-  awayExpected?: number;
-  firstHalfHomeExpected?: number;
-  firstHalfAwayExpected?: number;
 }
 
-export default function AIModal({ 
-  isOpen, 
-  onClose, 
-  commentary, 
-  homeTeam, 
-  awayTeam, 
-  homeColor = '#3B82F6', 
-  awayColor = '#A855F7',
-  homeExpected,
-  awayExpected,
-  firstHalfHomeExpected,
-  firstHalfAwayExpected
-}: AIModalProps) {
+export default function AIModal({ isOpen, onClose, commentary, homeTeam, awayTeam, homeColor = '#3B82F6', awayColor = '#A855F7' }: AIModalProps) {
   // Takım isimlerini vurgulayan fonksiyon
   const highlightTeamNames = (text: string) => {
     // Önce takım isimlerini bul ve işaretle
@@ -49,7 +23,7 @@ export default function AIModal({
     const homeRegex = new RegExp(`\\b${homeTeam}\\b`, 'g');
     const awayRegex = new RegExp(`\\b${awayTeam}\\b`, 'g');
     
-    // Önce unique marker'larla değiştir (çakışmayı önlemek için)
+    // Önce unique marker'larla değiştir (充돌önlemek için)
     highlighted = highlighted.replace(homeRegex, '__HOME_TEAM__');
     highlighted = highlighted.replace(awayRegex, '__AWAY_TEAM__');
     
@@ -81,32 +55,6 @@ export default function AIModal({
       return part;
     });
   };
-
-  // Skor tahminlerini hesapla
-  const [showAllScenarios, setShowAllScenarios] = useState(false);
-  const [scorePredictions, setScorePredictions] = useState<ScorePredictionResult | null>(null);
-  const [htftScenarios, setHtftScenarios] = useState<{
-    scenarios: HalfTimeFullTimeScenario[];
-    hasSecondHalfData: boolean;
-    dataQuality: 'full' | 'estimated' | 'insufficient';
-  } | null>(null);
-
-  useEffect(() => {
-    if (isOpen && homeExpected !== undefined && awayExpected !== undefined) {
-      // Maç sonu skor tahmini
-      const predictions = predictMatchScores(homeExpected, awayExpected);
-      setScorePredictions(predictions);
-      
-      // İY/MS Senaryoları
-      const scenarios = calculateHTFTScenarios(
-        homeExpected,
-        awayExpected,
-        firstHalfHomeExpected,
-        firstHalfAwayExpected
-      );
-      setHtftScenarios(scenarios);
-    }
-  }, [isOpen, homeExpected, awayExpected, firstHalfHomeExpected, firstHalfAwayExpected]);
 
   // ESC tuşu ile kapatma
   useEffect(() => {
@@ -196,102 +144,6 @@ export default function AIModal({
                 );
               })}
             </div>
-
-            {/* HT/FT Scenarios (Combined Section - Only This) */}
-            {htftScenarios && htftScenarios.scenarios.length > 0 && (
-              <div className="mt-5 space-y-3">
-                {/* Divider */}
-                <div className="w-full h-px bg-gradient-to-r from-transparent via-purple-500/40 to-transparent"></div>
-                
-                {/* Title */}
-                <div className="flex items-center gap-2">
-                  <span className="text-lg">🎯</span>
-                  <h4 className="text-white font-bold text-sm">İY / MS Skor Tahminleri</h4>
-                  <span className="text-gray-500 text-[10px]">(Poisson modeli)</span>
-                </div>
-
-                {/* Data Quality Warning */}
-                {htftScenarios.dataQuality !== 'full' && (
-                  <div className="p-2 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
-                    <p className="text-yellow-300 text-[9px] leading-relaxed">
-                      İkinci yarı beklentisi, maç sonu beklentisinden ilk yarı çıkarılarak model varsayımıyla hesaplanmıştır.
-                    </p>
-                  </div>
-                )}
-
-                {/* Top 5 Scenarios */}
-                <div className="space-y-2">
-                  {htftScenarios.scenarios.slice(0, 5).map((scenario, idx) => (
-                    <div
-                      key={idx}
-                      className={`flex items-center justify-between p-2.5 rounded-lg border transition-all ${
-                        idx === 0
-                          ? 'bg-purple-600/20 border-purple-500/50'
-                          : 'bg-white/5 border-white/10'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        {idx === 0 && <span className="text-yellow-400 text-xs">⭐</span>}
-                        <span className="text-white font-bold text-sm">
-                          {scenario.htHome}-{scenario.htAway} → {scenario.ftHome}-{scenario.ftAway}
-                        </span>
-                      </div>
-                      <span className={`text-xs font-semibold ${
-                        idx === 0 ? 'text-purple-300' : 'text-gray-400'
-                      }`}>
-                        %{formatProbability(scenario.combinedProbability)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Show All Scenarios Toggle */}
-                {htftScenarios.scenarios.length > 5 && (
-                  <button
-                    onClick={() => setShowAllScenarios(!showAllScenarios)}
-                    className="w-full py-2 text-purple-400 text-xs font-semibold hover:text-purple-300 transition-colors"
-                  >
-                    {showAllScenarios ? '▲ Daha Az Göster' : '▼ Tüm Senaryoları Göster'}
-                  </button>
-                )}
-
-                {/* All Scenarios (Collapsible) */}
-                {showAllScenarios && (
-                  <div className="space-y-1.5 max-h-64 overflow-y-auto">
-                    {htftScenarios.scenarios.slice(5).map((scenario, idx) => (
-                      <div
-                        key={idx}
-                        className="flex items-center justify-between p-2 rounded-lg bg-white/5 border border-white/10"
-                      >
-                        <span className="text-gray-300 text-xs">
-                          {scenario.htHome}-{scenario.htAway} → {scenario.ftHome}-{scenario.ftAway}
-                        </span>
-                        <span className="text-gray-500 text-xs">
-                          %{formatProbability(scenario.combinedProbability)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* 4+ Goal Risk Warning */}
-                {scorePredictions && scorePredictions.over35Risk > 0.05 && (
-                  <div className="p-2.5 bg-orange-500/10 border border-orange-500/30 rounded-lg">
-                    <div className="flex items-start gap-2">
-                      <span className="text-orange-400 text-xs mt-0.5">⚠️</span>
-                      <div className="flex-1">
-                        <p className="text-orange-300 text-[10px] font-semibold">
-                          4+ Gol Riski: %{formatProbability(scorePredictions.over35Risk)}
-                        </p>
-                        <p className="text-orange-400/70 text-[9px] mt-0.5">
-                          Maç 3.5 üst bitebilir
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
 
             {/* Footer Note */}
             <div className="mt-4 p-3 bg-purple-500/10 border border-purple-500/30 rounded-xl">

@@ -4,15 +4,12 @@ import { createClient } from '@supabase/supabase-js';
 // Edge Runtime - CPU limiti sayılmaz! ⚡
 export const runtime = 'edge';
 
-// Cache: 60 dakika (Vercel production için)
-// Yeniveri komutu revalidate endpoint'ini tetikler
-export const revalidate = 3600; // 60 dakika
+// Cache enabled - Dengeli: Backend 90dk'da günceller, cache 60dk
+export const revalidate = 3600; // 60 dakika cache (3600 saniye)
 
 // Supabase client
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://sbgcxautbonzwfppgvbd.supabase.co';
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNiZ2N4YXV0Ym9uendmcHBndmJkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0MTUxMjIsImV4cCI6MjEwOTk5MTEyMn0.JxHeI-Z85JG0Yx-4lHINrau2kbFbEloFvHudWy8JXqw';
-
-console.log('🔧 Supabase Config:', { url: supabaseUrl, keyLength: supabaseKey.length });
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
 const supabase = createClient(supabaseUrl, supabaseKey);
 
@@ -65,38 +62,16 @@ function isMatchLive(datetime: string): boolean {
 
 export async function GET() {
   try {
-    console.log('📂 Supabase\'den maçlar çekiliyor... [v5-fixed]');
-    console.log('🔧 Config check - URL exists:', !!supabaseUrl);
-    console.log('🔧 Config check - Key exists:', !!supabaseKey);
-    console.log('🔧 Config check - Key length:', supabaseKey?.length || 0);
-    
-    if (!supabaseUrl || !supabaseKey) {
-      console.error('❌ Supabase credentials missing!');
-      return NextResponse.json({ 
-        success: false,
-        matches: [],
-        count: 0,
-        error: 'Supabase credentials not configured'
-      });
-    }
+    console.log('📂 Supabase\'den maçlar çekiliyor... [v3]');
     
     const { data: matches, error } = await supabase
       .from('future_matches')
       .select('*')
       .order('id', { ascending: true });
     
-    console.log('📊 Query completed');
-    console.log('📊 Error:', error ? JSON.stringify(error) : 'null');
-    console.log('📊 Data count:', matches?.length || 0);
-    
     if (error) {
       console.error('❌ Supabase error:', error);
-      return NextResponse.json({ 
-        success: false,
-        matches: [],
-        count: 0,
-        error: error.message || 'Database query failed'
-      });
+      throw error;
     }
     
     if (!matches || matches.length === 0) {

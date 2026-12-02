@@ -8,7 +8,7 @@ const supabase = createClient(
 );
 
 export const dynamic = 'force-dynamic';
-export const revalidate = 3600; // 60 dakika (Vercel production)
+export const revalidate = 60; // 1 dakika cache (analyzer her 20dk'da çalışıyor, hızlı güncelleme için)
 
 export async function GET() {
   try {
