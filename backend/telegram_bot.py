@@ -600,12 +600,24 @@ class TelegramBotManager:
                         score_pred_status = f"⚡ <b>{pred_count}</b> skor tahmini oluşturuldu ({pred_total} maçtan)\n"
                     else:
                         score_pred_status = f"💡 Skor tahmini: Kriterlere uygun maç yok\n"
+                    
+                    # 🔄 Next.js cache'ini temizle
+                    cache_status = ""
+                    try:
+                        from revalidate_cache import revalidate_nextjs_cache
+                        if revalidate_nextjs_cache():
+                            cache_status = "🔄 Cache güncellendi (anında görünür)\n"
+                        else:
+                            cache_status = "⚠️ Cache güncellenemedi (5 dk içinde görünür)\n"
+                    except:
+                        cache_status = ""  # Next.js çalışmıyorsa sessizce geç
                         
                 except Exception as e:
                     print(f"Score prediction hatası: {e}")
                     import traceback
                     traceback.print_exc()
                     score_pred_status = "⚠️ Skor tahmin hatası\n"
+                    cache_status = ""
                 
                 await status_msg.edit_text(
                     f"✅ <b>İşlem Tamamlandı!</b>\n\n"

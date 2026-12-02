@@ -10,6 +10,49 @@ from datetime import datetime, timedelta
 from supabase_sync import get_supabase_client
 
 
+def is_cup_match(league_name):
+    """
+    Kupa maçlarını tespit et
+    Farklı liglerden takımlar eşleştiği için kupa maçları analizden çıkarılır
+    """
+    if not league_name:
+        return False
+    
+    league_lower = league_name.lower()
+    
+    # Kupa kelime listesi (çok dilli)
+    cup_keywords = [
+        'kupa', 'kupası',           # Türkçe
+        'cup',                      # İngilizce
+        'copa',                     # İspanyolca/Portekizce
+        'pokal',                    # Almanca
+        'coupe',                    # Fransızca
+        'coppa',                    # İtalyanca
+        'taça',                     # Portekizce
+        'shield', 'trophy'          # Diğer turnuvalar
+    ]
+    
+    # Manuel blacklist (edge case'ler)
+    manual_blacklist = [
+        'lig kupası',
+        'league cup',
+        'fa cup',
+        'champions'  # Şampiyonlar Ligi de karışık takımlar
+    ]
+    
+    # Keyword kontrolü
+    for keyword in cup_keywords:
+        if keyword in league_lower:
+            return True
+    
+    # Manuel blacklist kontrolü
+    for blacklisted in manual_blacklist:
+        if blacklisted in league_lower:
+            return True
+    
+    return False
+
+
 def poisson_pmf(k, lambda_):
     """Poisson probability mass function"""
     if lambda_ <= 0:
@@ -642,9 +685,17 @@ def analyze_all_matches():
         
         # 3. Her maç için analiz yap
         predictions = []
+        cup_matches_filtered = 0
         
         for match in future_matches:  # future_matches kullan (filtrelenmiş)
             match_uuid = match.get('match_uuid')
+            league_name = match.get('league', '')
+            
+            # KUPA FİLTRESİ: Kupa maçlarını atla
+            if is_cup_match(league_name):
+                cup_matches_filtered += 1
+                print(f"❌ KUPA ATLANDI: {match.get('home_team')} - {match.get('away_team')} ({league_name})")
+                continue
             
             if not match_uuid or match_uuid not in details_map:
                 continue
@@ -720,11 +771,50 @@ def analyze_all_matches():
         # Olasılığa göre sırala
         predictions.sort(key=lambda x: x['probability'], reverse=True)
         
-        print(f"Tahmin: {len(predictions)} mac")
+        print(f"Tahmin: {len(predictions)} mac (Kupa filtrelenen: {cup_matches_filtered})")
         print(f"En yuksek: {predictions[0]['probability']:.1f}%" if predictions else "")
         
         # SUPABASE'E KAYDET
         try:
+            # 🗑️ ESKİ TAHMİNLERİ TEMİZLE (sadece bugünden ÖNCEKİ günler)
+            print("\n🗑️ Eski tahminler temizleniyor...")
+            
+            all_existing = client_admin.table('score_predictions').select('id, datetime').execute()
+            
+            if all_existing.data:
+                to_delete = []
+                now = datetime.now()
+                today_date = now.strftime('%d.%m.%Y')  # Bugün: 02.12.2026
+                
+                for existing_pred in all_existing.data:
+                    try:
+                        dt_str = existing_pred['datetime']  # "01.12.2026 22:45"
+                        match_date = dt_str.split(' ')[0]  # "01.12.2026"
+                        
+                        # Bugünden farklı bir tarih mi?
+                        if match_date != today_date:
+                            # Parse edip kontrol et
+                            day, month, year = match_date.split('.')
+                            match_dt = datetime(int(year), int(month), int(day))
+                            today_dt = datetime(now.year, now.month, now.day)
+                            
+                            # Geçmiş tarihli mi? (bugünden ÖNCE)
+                            if match_dt < today_dt:
+                                to_delete.append(existing_pred['id'])
+                    except:
+                        pass
+                
+                if to_delete:
+                    print(f"   🗑️ {len(to_delete)} eski tahmin siliniyor...")
+                    for pred_id in to_delete:
+                        try:
+                            client_admin.table('score_predictions').delete().eq('id', pred_id).execute()
+                        except:
+                            pass
+                    print(f"   ✅ {len(to_delete)} eski tahmin silindi")
+                else:
+                    print(f"   ✅ Silinecek eski tahmin yok (bugün: {today_date})")
+            
             if predictions:
                 # Önce bu maçların eski tahminlerini sil (match_uuid bazlı)
                 match_uuids = [p['match_uuid'] for p in predictions]
@@ -773,6 +863,13 @@ def analyze_all_matches():
                     client_admin.table('score_predictions').insert(batch).execute()
                 
                 print(f"[OK] Supabase'e {len(predictions)} tahmin kaydedildi")
+                
+                # 🔄 Next.js cache'ini temizle
+                try:
+                    from revalidate_cache import revalidate_nextjs_cache
+                    revalidate_nextjs_cache()
+                except:
+                    pass  # Next.js çalışmıyorsa sorun değil
             else:
                 print("[!] Tahmin yok, Supabase guncellemesi atlandi")
         
@@ -787,6 +884,7 @@ def analyze_all_matches():
         result = {
             'total_matches': total_matches,
             'matches_with_details': matches_with_details,
+            'cup_matches_filtered': cup_matches_filtered,
             'predictions': predictions,
             'timestamp': datetime.now().isoformat()
         }

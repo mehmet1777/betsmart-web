@@ -4,12 +4,15 @@ import { createClient } from '@supabase/supabase-js';
 // Edge Runtime - CPU limiti sayılmaz! ⚡
 export const runtime = 'edge';
 
-// Cache enabled - Dengeli: Backend 90dk'da günceller, cache 60dk
-export const revalidate = 3600; // 60 dakika cache (3600 saniye)
+// Cache: 60 dakika (Vercel production için)
+// Yeniveri komutu revalidate endpoint'ini tetikler
+export const revalidate = 3600; // 60 dakika
 
 // Supabase client
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://sbgcxautbonzwfppgvbd.supabase.co';
+const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNiZ2N4YXV0Ym9uendmcHBndmJkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0MTUxMjIsImV4cCI6MjEwOTk5MTEyMn0.JxHeI-Z85JG0Yx-4lHINrau2kbFbEloFvHudWy8JXqw';
+
+console.log('🔧 Supabase Config:', { url: supabaseUrl, keyLength: supabaseKey.length });
 
 const supabase = createClient(supabaseUrl, supabaseKey);
 

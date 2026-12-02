@@ -1,41 +1,67 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 
-// Edge Runtime - CPU limiti sayılmaz! ⚡
-export const runtime = 'edge';
-
 export async function POST(request: NextRequest) {
   try {
-    // Secret token kontrolü (güvenlik için)
-    const { searchParams } = new URL(request.url);
-    const secret = searchParams.get('secret');
+    const body = await request.json();
+    const { secret, paths } = body;
     
-    // .env'den secret al
-    if (secret !== process.env.REVALIDATE_SECRET) {
-      return NextResponse.json({ 
-        success: false, 
-        message: 'Invalid secret' 
-      }, { status: 401 });
+    // Secret key kontrolü (güvenlik için)
+    const REVALIDATE_SECRET = process.env.REVALIDATE_SECRET || 'betsmart-secret-key';
+    
+    if (secret !== REVALIDATE_SECRET) {
+      return NextResponse.json(
+        { success: false, message: 'Invalid secret' },
+        { status: 401 }
+      );
     }
     
     // Cache'i temizle
-    revalidatePath('/');
-    revalidatePath('/api/matches');
+    const pathsToRevalidate = paths || ['/api/matches', '/api/score-predictions'];
     
-    console.log('✅ Cache temizlendi:', new Date().toISOString());
+    for (const path of pathsToRevalidate) {
+      revalidatePath(path);
+    }
     
-    return NextResponse.json({ 
-      success: true, 
-      revalidated: true,
-      message: 'Cache başarıyla temizlendi',
+    console.log('✅ Cache revalidated:', pathsToRevalidate);
+    
+    return NextResponse.json({
+      success: true,
+      revalidated: pathsToRevalidate,
       timestamp: new Date().toISOString()
     });
     
   } catch (error: any) {
-    console.error('❌ Revalidation error:', error);
-    return NextResponse.json({ 
-      success: false, 
-      message: error.message 
-    }, { status: 500 });
+    console.error('❌ Revalidate error:', error);
+    return NextResponse.json(
+      { success: false, error: error.message },
+      { status: 500 }
+    );
   }
+}
+
+// GET metodu da ekleyelim (test için)
+export async function GET(request: NextRequest) {
+  const searchParams = request.nextUrl.searchParams;
+  const secret = searchParams.get('secret');
+  
+  const REVALIDATE_SECRET = process.env.REVALIDATE_SECRET || 'betsmart-secret-key';
+  
+  if (secret !== REVALIDATE_SECRET) {
+    return NextResponse.json(
+      { success: false, message: 'Invalid secret' },
+      { status: 401 }
+    );
+  }
+  
+  // Ana sayfa ve API'leri revalidate et
+  revalidatePath('/');
+  revalidatePath('/api/matches');
+  revalidatePath('/api/score-predictions');
+  
+  return NextResponse.json({
+    success: true,
+    message: 'Cache cleared',
+    timestamp: new Date().toISOString()
+  });
 }
