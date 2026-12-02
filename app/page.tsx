@@ -91,7 +91,7 @@ export default function Home() {
     try {
       // Cache 60 dakika - Dengeli: Vercel limiti korunur + Oranlar yeterince güncel
       const response = await fetch(`/api/matches`, {
-        next: { revalidate: 3600 } // 60 dakika cache (60 × 60 = 3600 saniye)
+        cache: 'no-store' // Fresh data çek (skor tahmin sayfası ile aynı)
       });
       if (response.ok) {
         const data = await response.json();
