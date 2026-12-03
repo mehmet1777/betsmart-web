@@ -19,6 +19,14 @@ interface StatsCardProps {
   firstHalfHomeExpected?: number;
   firstHalfAwayExpected?: number;
   firstHalfTotalExpected?: number;
+  // 🆕 Sezon istatistikleri
+  seasonHomeAttack?: number;
+  seasonHomeDefense?: number;
+  seasonAwayAttack?: number;
+  seasonAwayDefense?: number;
+  seasonExpectedHome?: number;
+  seasonExpectedAway?: number;
+  seasonExpectedTotal?: number;
   onAIClick?: () => void;
 }
 
@@ -40,6 +48,13 @@ export default function StatsCard({
   firstHalfHomeExpected,
   firstHalfAwayExpected,
   firstHalfTotalExpected,
+  seasonHomeAttack,
+  seasonHomeDefense,
+  seasonAwayAttack,
+  seasonAwayDefense,
+  seasonExpectedHome,
+  seasonExpectedAway,
+  seasonExpectedTotal,
   onAIClick
 }: StatsCardProps) {
   // State for first half accordion
@@ -101,6 +116,19 @@ export default function StatsCard({
               </div>
             )}
           </div>
+          
+          {/* 🆕 Sezon Ortalaması */}
+          {seasonExpectedTotal !== undefined && seasonExpectedTotal > 0 && (
+            <div className="flex items-center justify-between pt-1 border-t border-purple-500/10">
+              <div className="flex items-center gap-1.5">
+                <span className="text-orange-400 text-sm">📈</span>
+                <span className="text-gray-400 text-xs">Sezon Ortalaması:</span>
+              </div>
+              <div className="px-3 py-1 bg-orange-600/20 border border-orange-500/40 rounded-lg">
+                <span className="text-orange-300 text-xs font-bold">{seasonExpectedTotal.toFixed(2)}</span>
+              </div>
+            </div>
+          )}
 
           {/* Takım Kartları */}
           <div className="grid grid-cols-2 gap-2">

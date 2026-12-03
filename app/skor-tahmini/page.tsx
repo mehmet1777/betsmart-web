@@ -31,6 +31,14 @@ interface Prediction {
   first_half_home_expected?: number;
   first_half_away_expected?: number;
   first_half_total_expected?: number;
+  // 🆕 Sezon istatistikleri
+  season_home_attack?: number;
+  season_home_defense?: number;
+  season_away_attack?: number;
+  season_away_defense?: number;
+  season_expected_home?: number;
+  season_expected_away?: number;
+  season_expected_total?: number;
 }
 
 interface PredictionsResponse {
@@ -601,6 +609,13 @@ export default function SkorTahmini() {
                               firstHalfHomeExpected={pred.first_half_home_expected || 0}
                               firstHalfAwayExpected={pred.first_half_away_expected || 0}
                               firstHalfTotalExpected={pred.first_half_total_expected || 0}
+                              seasonHomeAttack={pred.season_home_attack || 0}
+                              seasonHomeDefense={pred.season_home_defense || 0}
+                              seasonAwayAttack={pred.season_away_attack || 0}
+                              seasonAwayDefense={pred.season_away_defense || 0}
+                              seasonExpectedHome={pred.season_expected_home || 0}
+                              seasonExpectedAway={pred.season_expected_away || 0}
+                              seasonExpectedTotal={pred.season_expected_total || 0}
                               onAIClick={() => handleAIAnalysis(pred)}
                             />
                           </div>
@@ -705,6 +720,13 @@ export default function SkorTahmini() {
                               firstHalfHomeExpected={pred.first_half_home_expected || 0}
                               firstHalfAwayExpected={pred.first_half_away_expected || 0}
                               firstHalfTotalExpected={pred.first_half_total_expected || 0}
+                              seasonHomeAttack={pred.season_home_attack || 0}
+                              seasonHomeDefense={pred.season_home_defense || 0}
+                              seasonAwayAttack={pred.season_away_attack || 0}
+                              seasonAwayDefense={pred.season_away_defense || 0}
+                              seasonExpectedHome={pred.season_expected_home || 0}
+                              seasonExpectedAway={pred.season_expected_away || 0}
+                              seasonExpectedTotal={pred.season_expected_total || 0}
                               onAIClick={() => handleAIAnalysis(pred)}
                             />
                           </div>
