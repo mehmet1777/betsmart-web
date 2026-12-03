@@ -718,7 +718,11 @@ def analyze_all_matches():
                 'first_half_away_defense': analysis.get('first_half_away_defense', 0),
                 'first_half_home_expected': analysis.get('first_half_home_expected', 0),
                 'first_half_away_expected': analysis.get('first_half_away_expected', 0),
-                'first_half_total_expected': analysis.get('first_half_total_expected', 0)
+                'first_half_total_expected': analysis.get('first_half_total_expected', 0),
+                # 🆕 Sezon verileri eklendi
+                'season_home_expected': season_stats.get('home_expected', 0),
+                'season_away_expected': season_stats.get('away_expected', 0),
+                'season_expected_total': season_stats.get('total_expected', 0)
             })
             
             # Debug: Show first sentence of commentary for first 3 matches
