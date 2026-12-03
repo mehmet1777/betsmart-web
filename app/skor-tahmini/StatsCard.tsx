@@ -87,20 +87,48 @@ export default function StatsCard({
   const totalCount = h2hCount + homeCount + awayCount;
   const totalMatches = h2hTotal + homeTotal + awayTotal;
 
-  // Fark hesapla (Son 5 maç vs Sezon)
+  // Fark hesapla ve yönünü belirle
   const difference = totalExpectedGoal && seasonExpectedTotal 
-    ? totalExpectedGoal - seasonExpectedTotal 
+    ? Math.abs(totalExpectedGoal - seasonExpectedTotal)
     : 0;
   
-  // Risk seviyesi
-  const getRiskLevel = (diff: number) => {
-    const absDiff = Math.abs(diff);
-    if (absDiff < 0.3) return { label: 'Tutarlı', color: 'green', icon: '✓' };
-    if (absDiff < 0.6) return { label: 'Hafif Dikkat', color: 'yellow', icon: '⚠️' };
-    return { label: 'Yüksek Fark', color: 'red', icon: '⚠️' };
+  const differenceDirection = totalExpectedGoal && seasonExpectedTotal
+    ? (seasonExpectedTotal > totalExpectedGoal ? 'sezon' : 'form')
+    : null;
+  
+  // Risk seviyesi - 3 gol kontrolü + fark tutarlılığı
+  const getRiskLevel = (formGoal: number | undefined, seasonGoal: number | undefined, diff: number, direction: string | null) => {
+    // 3 gol kontrolü
+    if (!formGoal || !seasonGoal) {
+      return { label: 'Veri Yok', color: 'gray', icon: '?' };
+    }
+    
+    // Biri 3'ten fazla
+    if (formGoal > 3.0 || seasonGoal > 3.0) {
+      return { label: 'Riskli', color: 'red', icon: '⚠️' };
+    }
+    
+    // Biri 2.70-3.0 arası
+    if ((formGoal >= 2.70 && formGoal <= 3.0) || (seasonGoal >= 2.70 && seasonGoal <= 3.0)) {
+      return { label: 'Dikkat', color: 'yellow', icon: '⚠️' };
+    }
+    
+    // İkisi de 2.70'in altında - fark kontrolü
+    if (diff < 0.4) {
+      return { label: 'Güvenli', color: 'green', icon: '✓' };
+    } else if (diff < 0.8) {
+      return { label: 'Tutarlı', color: 'green', icon: '✓' };
+    } else {
+      // Büyük fark var - hangi taraf yüksek göster
+      if (direction === 'sezon') {
+        return { label: `🔼 Sezon +${diff.toFixed(2)}`, color: 'yellow', icon: '' };
+      } else {
+        return { label: `🔽 Form +${diff.toFixed(2)}`, color: 'yellow', icon: '' };
+      }
+    }
   };
   
-  const riskLevel = getRiskLevel(difference);
+  const riskLevel = getRiskLevel(totalExpectedGoal, seasonExpectedTotal, difference, differenceDirection);
 
   // Takım kısaltmaları (ilk 2 harf)
   const getInitials = (name: string) => {
@@ -118,73 +146,68 @@ export default function StatsCard({
     <div className="space-y-2.5">
       {/* Gol Analizi Bölümü */}
       {(homeExpectedGoal !== undefined || awayExpectedGoal !== undefined || totalExpectedGoal !== undefined) && (
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           {/* Başlık */}
           <div className="flex items-center gap-1.5">
-            <span className="text-purple-400 text-base">📊</span>
+            <span className="text-purple-400 text-sm">📊</span>
             <span className="text-white text-xs font-semibold">Gol Analizi</span>
           </div>
 
-          {/* Son 5 Maç Beklenen Toplam */}
+          {/* Beklenen Toplam (Son 5) + Sezon - Kompakt Tek Kart */}
           {totalExpectedGoal !== undefined && totalExpectedGoal > 0 && (
-            <div className="px-3 py-1.5 bg-purple-600/20 border border-purple-500/40 rounded-lg">
-              <span className="text-purple-300 text-xs font-bold">Beklenen Toplam (Son 5): {totalExpectedGoal.toFixed(2)}</span>
-            </div>
-          )}
-
-          {/* 🆕 Sezon Toplam Beklenti + Fark + Risk */}
-          {seasonExpectedTotal !== undefined && seasonExpectedTotal > 0 && (
-            <div className="flex items-center gap-2">
-              {/* Sezon Toplam */}
-              <div className="flex items-center gap-1.5 flex-1">
-                <input 
-                  type="checkbox" 
-                  checked={true} 
-                  readOnly 
-                  className="w-4 h-4 rounded border-2 border-orange-500/50 bg-orange-500/20 cursor-default"
-                />
-                <span className="text-gray-300 text-xs">Sezon Toplam Beklenti:</span>
-                <span className="text-orange-400 text-sm font-bold">{seasonExpectedTotal.toFixed(2)}</span>
+            <div className="bg-gradient-to-br from-purple-600/15 to-blue-600/10 border border-purple-500/40 rounded-xl p-2.5 space-y-2">
+              {/* Son 5 Maç */}
+              <div className="flex items-center justify-between">
+                <span className="text-purple-200 text-[11px] font-medium">Son 5 Maç Beklentisi:</span>
+                <span className="text-white text-base font-bold">{totalExpectedGoal.toFixed(2)}</span>
               </div>
 
-              {/* Fark */}
-              <div className="px-2 py-1 bg-yellow-600/20 border border-yellow-500/40 rounded">
-                <span className="text-yellow-300 text-xs font-bold">
-                  Fark: {difference > 0 ? '+' : ''}{difference.toFixed(2)}
-                </span>
-              </div>
+              {/* Sezon Toplam + Fark + Risk */}
+              {seasonExpectedTotal !== undefined && seasonExpectedTotal > 0 && (
+                <>
+                  <div className="border-t border-purple-500/20"></div>
+                  
+                  {/* Sezon Satırı */}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1 flex-1 min-w-0">
+                      <span className="text-blue-200 text-[10px]">Sezon Toplam:</span>
+                      <span className="text-orange-400 text-sm font-bold">{seasonExpectedTotal.toFixed(2)}</span>
+                    </div>
 
-              {/* Risk Butonu */}
-              <div className={`px-2 py-1 rounded flex items-center gap-1 ${
-                riskLevel.color === 'green' ? 'bg-green-600/20 border border-green-500/40' :
-                riskLevel.color === 'yellow' ? 'bg-yellow-600/20 border border-yellow-500/40' :
-                'bg-red-600/20 border border-red-500/40'
-              }`}>
-                <span className="text-xs">{riskLevel.icon}</span>
-                <span className={`text-xs font-bold ${
-                  riskLevel.color === 'green' ? 'text-green-400' :
-                  riskLevel.color === 'yellow' ? 'text-yellow-400' :
-                  'text-red-400'
-                }`}>
-                  {riskLevel.label}
-                </span>
-              </div>
+                    {/* Risk Badge (Fark dahil) */}
+                    <div className={`px-2 py-0.5 rounded border flex items-center gap-1 flex-shrink-0 ${
+                      riskLevel.color === 'green' ? 'bg-green-600/20 border-green-500/40' :
+                      riskLevel.color === 'yellow' ? 'bg-yellow-600/20 border-yellow-500/40' :
+                      'bg-red-600/20 border-red-500/40'
+                    }`}>
+                      {riskLevel.icon && <span className="text-[10px]">{riskLevel.icon}</span>}
+                      <span className={`text-[10px] font-bold whitespace-nowrap ${
+                        riskLevel.color === 'green' ? 'text-green-400' :
+                        riskLevel.color === 'yellow' ? 'text-yellow-400' :
+                        'text-red-400'
+                      }`}>
+                        {riskLevel.label}
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           )}
 
           {/* 🆕 Takım Kartları - 2 Kolon (Son 5 | Sezon) */}
           <div className="grid grid-cols-2 gap-2">
             {/* Ev Sahibi */}
-            <div className="bg-gradient-to-br from-blue-600/10 to-blue-500/5 border border-blue-500/30 rounded-xl p-2.5">
-              <div className="flex items-center gap-1.5 mb-2">
-                <div className="w-7 h-7 bg-blue-600 rounded-lg flex items-center justify-center">
+            <div className="bg-gradient-to-br from-blue-600/10 to-blue-500/5 border border-blue-500/30 rounded-xl p-2">
+              <div className="flex items-center gap-1.5 mb-1.5">
+                <div className="w-7 h-7 bg-blue-600 rounded-lg flex items-center justify-center flex-shrink-0">
                   <span className="text-white text-[10px] font-bold">{homeInitials}</span>
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-white text-[10px] font-semibold truncate">{homeTeam}</div>
                   {/* Sezon Favorisi Badge */}
                   {seasonExpectedHome && homeExpectedGoal && Math.abs(seasonExpectedHome - homeExpectedGoal) < 0.1 && (
-                    <span className="inline-block px-1.5 py-0.5 bg-green-600/30 border border-green-500/50 rounded text-[8px] text-green-400 mt-0.5">
+                    <span className="inline-block px-1 py-0.5 bg-green-600/30 border border-green-500/50 rounded text-[7px] text-green-400 mt-0.5">
                       👑 Sezon Favorisi
                     </span>
                   )}
@@ -192,29 +215,29 @@ export default function StatsCard({
               </div>
               
               {/* 2 Kolon: Form vs Sezon */}
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-1.5">
                 <div className="text-center">
-                  <div className="text-green-400 text-xl font-bold">{homeExpectedGoal?.toFixed(2) || '0.00'}</div>
-                  <div className="text-gray-400 text-[8px] mt-0.5">Beklenen Gol<br/>(Son 5 Maç)</div>
+                  <div className="text-green-400 text-lg font-bold">{homeExpectedGoal?.toFixed(2) || '0.00'}</div>
+                  <div className="text-gray-400 text-[8px] mt-0.5 leading-tight">Beklenen Gol<br/>(Son 5 Maç)</div>
                 </div>
                 <div className="text-center border-l border-blue-500/20 pl-1">
-                  <div className="text-blue-300 text-xl font-bold">{seasonExpectedHome?.toFixed(2) || '0.00'}</div>
-                  <div className="text-gray-400 text-[8px] mt-0.5">Sezon<br/>Beklenen Gol</div>
+                  <div className="text-blue-300 text-lg font-bold">{seasonExpectedHome?.toFixed(2) || '0.00'}</div>
+                  <div className="text-gray-400 text-[8px] mt-0.5 leading-tight">Sezon<br/>Beklenen Gol</div>
                 </div>
               </div>
             </div>
 
             {/* Deplasman */}
-            <div className="bg-gradient-to-br from-purple-600/10 to-purple-500/5 border border-purple-500/30 rounded-xl p-2.5">
-              <div className="flex items-center gap-1.5 mb-2">
-                <div className="w-7 h-7 bg-purple-600 rounded-lg flex items-center justify-center">
+            <div className="bg-gradient-to-br from-purple-600/10 to-purple-500/5 border border-purple-500/30 rounded-xl p-2">
+              <div className="flex items-center gap-1.5 mb-1.5">
+                <div className="w-7 h-7 bg-purple-600 rounded-lg flex items-center justify-center flex-shrink-0">
                   <span className="text-white text-[10px] font-bold">{awayInitials}</span>
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-white text-[10px] font-semibold truncate">{awayTeam}</div>
                   {/* Sezon Favorisi Badge */}
                   {seasonExpectedAway && awayExpectedGoal && Math.abs(seasonExpectedAway - awayExpectedGoal) < 0.1 && (
-                    <span className="inline-block px-1.5 py-0.5 bg-green-600/30 border border-green-500/50 rounded text-[8px] text-green-400 mt-0.5">
+                    <span className="inline-block px-1 py-0.5 bg-green-600/30 border border-green-500/50 rounded text-[7px] text-green-400 mt-0.5">
                       👑 Sezon Favorisi
                     </span>
                   )}
@@ -222,33 +245,44 @@ export default function StatsCard({
               </div>
               
               {/* 2 Kolon: Form vs Sezon */}
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-1.5">
                 <div className="text-center">
-                  <div className="text-red-400 text-xl font-bold">{awayExpectedGoal?.toFixed(2) || '0.00'}</div>
-                  <div className="text-gray-400 text-[8px] mt-0.5">Beklenen Gol<br/>(Son 5 Maç)</div>
+                  <div className="text-red-400 text-lg font-bold">{awayExpectedGoal?.toFixed(2) || '0.00'}</div>
+                  <div className="text-gray-400 text-[8px] mt-0.5 leading-tight">Beklenen Gol<br/>(Son 5 Maç)</div>
                 </div>
                 <div className="text-center border-l border-purple-500/20 pl-1">
-                  <div className="text-purple-300 text-xl font-bold">{seasonExpectedAway?.toFixed(2) || '0.00'}</div>
-                  <div className="text-gray-400 text-[8px] mt-0.5">Sezon<br/>Beklenen Gol</div>
+                  <div className="text-purple-300 text-lg font-bold">{seasonExpectedAway?.toFixed(2) || '0.00'}</div>
+                  <div className="text-gray-400 text-[8px] mt-0.5 leading-tight">Sezon<br/>Beklenen Gol</div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* 🆕 Toplam Gol Beklentisi Kutusu */}
-          <div className="bg-gradient-to-r from-blue-600/10 to-purple-600/10 border border-blue-500/30 rounded-xl p-3">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="text-blue-400 text-sm">📊</span>
-              <span className="text-white text-xs font-bold">Toplam Gol Beklentisi</span>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="text-center">
-                <div className="text-purple-400 text-2xl font-bold">{totalExpectedGoal?.toFixed(2) || '0.00'}</div>
-                <div className="text-gray-400 text-[9px]">Son 5 Maç</div>
+          {/* 🆕 Toplam Gol Beklentisi - Tek Satır */}
+          <div className="bg-gradient-to-r from-blue-600/10 to-purple-600/10 border border-blue-500/30 rounded-xl p-2.5">
+            <div className="flex items-center justify-between gap-3">
+              {/* Sol: Başlık */}
+              <div className="flex items-center gap-1.5">
+                <span className="text-blue-400 text-sm">📊</span>
+                <span className="text-white text-xs font-bold">Toplam Gol Beklentisi</span>
               </div>
-              <div className="text-center border-l border-blue-500/20">
-                <div className="text-orange-400 text-2xl font-bold">{seasonExpectedTotal?.toFixed(2) || '0.00'}</div>
-                <div className="text-gray-400 text-[9px]">Sezon Geneli</div>
+
+              {/* Sağ: Değerler Yan Yana */}
+              <div className="flex items-center gap-3">
+                {/* Son 5 Maç */}
+                <div className="text-center">
+                  <div className="text-gray-400 text-[8px] mb-0.5">Son 5 Maç</div>
+                  <div className="text-purple-400 text-lg font-bold">{totalExpectedGoal?.toFixed(2) || '0.00'}</div>
+                </div>
+
+                {/* Dikey Ayırıcı */}
+                <div className="w-px h-8 bg-blue-500/30"></div>
+
+                {/* Sezon Geneli */}
+                <div className="text-center">
+                  <div className="text-gray-400 text-[8px] mb-0.5">Sezon Geneli</div>
+                  <div className="text-orange-400 text-lg font-bold">{seasonExpectedTotal?.toFixed(2) || '0.00'}</div>
+                </div>
               </div>
             </div>
           </div>
