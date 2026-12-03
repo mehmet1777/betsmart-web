@@ -27,58 +27,100 @@ def probability_of_4_plus_goals(lambda_):
     return 1 - probability_of_0_to_3_goals(lambda_)
 
 
-def generate_score_predictions(home_expected, away_expected, away_team=''):
-    """Generate score predictions based on expected goals"""
+def generate_score_predictions(home_expected, away_expected, total_expected, away_team=''):
+    """
+    Akıllı skor tahmini - Toplam gol beklentisine göre
+    
+    Mantık:
+    - Toplam ≤3 gol → Sınırlı kombinasyon, net tahmin yapılabilir
+    - Toplam >3 gol → Çok fazla olasılık, geniş öneriler sun + risk uyarısı
+    """
     home_rounded = round(home_expected)
     away_rounded = round(away_expected)
+    scores = []
     
-    scores = [f"{home_rounded}-{away_rounded}"]
+    # Ana skor beklentisi
+    base_score = f"{home_rounded}-{away_rounded}"
     
-    # Add variations
-    if home_expected >= 1.3 and away_expected < 0.7:
-        if home_rounded == 1:
-            scores.append('2-0')
-        elif home_rounded >= 2:
-            scores.append(f'{home_rounded + 1}-0')
-    elif away_expected >= 1.3 and home_expected < 0.7:
-        if away_rounded == 1:
-            scores.append(f'0-2 {away_team}')
-        elif away_rounded >= 2:
-            scores.append(f'0-{away_rounded + 1} {away_team}')
-    elif home_expected >= 1.0 and away_expected >= 1.0:
-        if home_expected > away_expected + 0.3:
-            scores.append(f'{home_rounded + 1}-{away_rounded}')
-        elif away_expected > home_expected + 0.3:
-            scores.append(f'{home_rounded}-{away_rounded + 1} {away_team}')
-        else:
-            scores.append(f'{home_rounded + 1}-{away_rounded}')
-            scores.append(f'{home_rounded}-{away_rounded + 1}')
-    elif home_expected < 1.0 and away_expected < 1.0:
-        if home_expected > away_expected:
-            scores.append('1-0')
-            if home_rounded == 0 and away_rounded == 0:
-                scores.append('0-0')
-        else:
-            scores.append(f'0-1 {away_team}')
-            if home_rounded == 0 and away_rounded == 0:
-                scores.append('0-0')
+    # === DÜŞÜK/ORTA SKORLU MAÇ (≤3 Gol) - NET TAHMİN YAPABİLİRİZ ===
+    if total_expected <= 3.0:
+        scores.append(base_score)
+        
+        # Favori var mı kontrol et
+        goal_diff = abs(home_expected - away_expected)
+        
+        if goal_diff > 0.7:  # Net favori var
+            if home_expected > away_expected:
+                # Ev sahibi net favori
+                if home_rounded >= 1 and f"{home_rounded+1}-{away_rounded}" != base_score:
+                    scores.append(f"{home_rounded+1}-{away_rounded}")
+                elif home_rounded == 0:
+                    scores.append("1-0")
+            else:
+                # Deplasman net favori
+                if away_rounded >= 1 and f"{home_rounded}-{away_rounded+1}" != base_score:
+                    scores.append(f"{home_rounded}-{away_rounded+1} {away_team}")
+                elif away_rounded == 0:
+                    scores.append(f"0-1 {away_team}")
+        
+        elif goal_diff < 0.4:  # Çok dengeli maç
+            # Her iki taraf da kazanabilir
+            if f"{home_rounded+1}-{away_rounded}" != base_score:
+                scores.append(f"{home_rounded+1}-{away_rounded}")
+            if f"{home_rounded}-{away_rounded+1}" != base_score:
+                scores.append(f"{home_rounded}-{away_rounded+1}")
+            # Çok düşük skorluysa beraberlik ihtimali
+            if home_rounded <= 1 and away_rounded <= 1 and "0-0" not in scores:
+                scores.append("0-0")
+        
+        else:  # Hafif favori var (0.4 < fark < 0.7)
+            if home_expected > away_expected:
+                if home_rounded >= 1 and f"{home_rounded+1}-{away_rounded}" != base_score:
+                    scores.append(f"{home_rounded+1}-{away_rounded}")
+            else:
+                if away_rounded >= 1 and f"{home_rounded}-{away_rounded+1}" != base_score:
+                    scores.append(f"{home_rounded}-{away_rounded+1}")
     
-    # Format naturally
-    if len(scores) == 1:
-        return scores[0]
-    elif len(scores) == 2:
-        return f"{scores[0]} veya {scores[1]}"
+    # === YÜKSEK SKORLU MAÇ (>3 Gol) - ÇOK RİSKLİ ===
     else:
-        return f"{scores[0]} veya {scores[1]}. Alternatif olarak {scores[2]}"
+        # Geniş aralık sun, birçok senaryo olabilir
+        scores.append(base_score)
+        
+        # Birkaç alternatif ekle
+        if f"{home_rounded+1}-{away_rounded}" != base_score:
+            scores.append(f"{home_rounded+1}-{away_rounded}")
+        if f"{home_rounded}-{away_rounded+1}" != base_score:
+            scores.append(f"{home_rounded}-{away_rounded+1}")
+        
+        # Risk uyarısı ekle
+        risk_warning = " ⚠️ Yüksek gol beklentisi - riskli maç"
+    
+    # Format scores naturally
+    if total_expected > 3.0:
+        # Yüksek skorlu - risk uyarısıyla
+        if len(scores) == 1:
+            return scores[0] + risk_warning
+        elif len(scores) == 2:
+            return f"{scores[0]} veya {scores[1]}{risk_warning}"
+        else:
+            return f"{scores[0]}, {scores[1]} veya {scores[2]}{risk_warning}"
+    else:
+        # Normal skorlu
+        if len(scores) == 1:
+            return scores[0]
+        elif len(scores) == 2:
+            return f"{scores[0]} veya {scores[1]}"
+        elif len(scores) == 3:
+            return f"{scores[0]}, {scores[1]} veya {scores[2]}"
+        else:
+            # 3'ten fazla varsa ilk 3'ünü al
+            return f"{scores[0]}, {scores[1]} veya {scores[2]}"
 
 
 def generate_ai_commentary(stats):
     """
     AI Commentary Generator - Structured football analysis
     """
-    print(f"=== FUNCTION CALLED ===")  # DEBUG
-    print(f"stats keys: {stats.keys()}")  # DEBUG
-    
     home_team = stats.get('home_team', 'Ev sahibi')
     away_team = stats.get('away_team', 'Deplasman')
     home_attack = stats.get('home_attack', 0)
@@ -105,11 +147,8 @@ def generate_ai_commentary(stats):
     if season_total_expected > 0:
         season_diff = abs(total_expected - season_total_expected)
         
-        print(f"DEBUG: season_diff = {season_diff}, threshold = 0.5")  # DEBUG
-        
         # Eşik kontrolü: 0.5'ten büyükse ekle
         if season_diff >= 0.5:
-            print(f"DEBUG: season_diff >= 0.5, adding note")  # DEBUG
             if total_expected < season_total_expected:
                 # Her iki takım da düşük
                 if season_diff < 0.8:
@@ -249,7 +288,7 @@ def generate_ai_commentary(stats):
         commentary_parts.append(season_note)
     
     # Score prediction
-    scores = generate_score_predictions(home_expected, away_expected, away_team)
+    scores = generate_score_predictions(home_expected, away_expected, total_expected, away_team)
     commentary_parts.append(f"**Skor beklentisi:** {scores}")
     
     return '\n\n'.join(commentary_parts)
@@ -432,23 +471,41 @@ def calculate_score_probability(match_data):
                 reasons.append(f"Deplasman: Ort {avg_total:.1f} gol/mac")
         
         
-        # 4. BEKLENEN GOL HESABI (Hucum vs Savunma Dengesi)
+        # 4. BEKLENEN GOL HESABI (Form + Sezon Kombinasyonu)
         home_expected_goal = 0
         away_expected_goal = 0
         total_expected_goal = 0
         
         if home_gf and home_ga and away_gf and away_ga:
-            # Ortalama gol istatistikleri
+            # === FORM BAZLI (Son 5 Maç) ===
             home_avg_scored = home_gf / 5
             home_avg_conceded = home_ga / 5
             away_avg_scored = away_gf / 5
             away_avg_conceded = away_ga / 5
             
-            # Ev sahibi bu maçta kaç gol atacak? (hücumu vs rakip savunması)
-            home_expected_goal = (home_avg_scored + away_avg_conceded) / 2
+            # Form bazlı beklenen gol
+            form_home_expected = (home_avg_scored + away_avg_conceded) / 2
+            form_away_expected = (away_avg_scored + home_avg_conceded) / 2
             
-            # Deplasman bu maçta kaç gol atacak? (hücumu vs rakip savunması)
-            away_expected_goal = (away_avg_scored + home_avg_conceded) / 2
+            # === SEZON BAZLI (Tüm Sezon Ortalaması) ===
+            season_stats = match_data.get('season_stats', {})
+            season_home_attack = season_stats.get('home_attack', 0) if season_stats else 0
+            season_home_defense = season_stats.get('home_defense', 0) if season_stats else 0
+            season_away_attack = season_stats.get('away_attack', 0) if season_stats else 0
+            season_away_defense = season_stats.get('away_defense', 0) if season_stats else 0
+            
+            # Sezon bazlı beklenen gol (eğer veri varsa)
+            if season_home_attack > 0 and season_away_defense > 0:
+                season_home_expected = (season_home_attack + season_away_defense) / 2
+                season_away_expected = (season_away_attack + season_home_defense) / 2
+                
+                # === AĞIRLIKLI KOMBİNASYON: %65 Form + %35 Sezon ===
+                home_expected_goal = (form_home_expected * 0.65) + (season_home_expected * 0.35)
+                away_expected_goal = (form_away_expected * 0.65) + (season_away_expected * 0.35)
+            else:
+                # Sezon verisi yoksa sadece form kullan
+                home_expected_goal = form_home_expected
+                away_expected_goal = form_away_expected
             
             # Toplam beklenen gol
             total_expected_goal = home_expected_goal + away_expected_goal
@@ -698,7 +755,8 @@ def analyze_all_matches():
                 'total_expected': match_detail.get('season_expected_total', 0)
             }
             
-            # Olasılık hesapla
+            # Olasılık hesapla (sezon verilerini de geçir)
+            match_detail['season_stats'] = season_stats
             analysis = calculate_score_probability(match_detail)
             
             # Debug: İlk 3 maçın analizini göster
