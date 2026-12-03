@@ -76,6 +76,9 @@ def generate_ai_commentary(stats):
     """
     AI Commentary Generator - Structured football analysis
     """
+    print(f"=== FUNCTION CALLED ===")  # DEBUG
+    print(f"stats keys: {stats.keys()}")  # DEBUG
+    
     home_team = stats.get('home_team', 'Ev sahibi')
     away_team = stats.get('away_team', 'Deplasman')
     home_attack = stats.get('home_attack', 0)
@@ -93,7 +96,7 @@ def generate_ai_commentary(stats):
     # Sezon verileri
     season_home_expected = stats.get('season_home_expected', 0)
     season_away_expected = stats.get('season_away_expected', 0)
-    season_total_expected = stats.get('season_total_expected', 0)
+    season_total_expected = stats.get('season_expected_total', 0)  # 🔧 FIX: Key uyumsuzluğu düzeltildi
     
     commentary_parts = []
     
@@ -102,8 +105,11 @@ def generate_ai_commentary(stats):
     if season_total_expected > 0:
         season_diff = abs(total_expected - season_total_expected)
         
+        print(f"DEBUG: season_diff = {season_diff}, threshold = 0.5")  # DEBUG
+        
         # Eşik kontrolü: 0.5'ten büyükse ekle
         if season_diff >= 0.5:
+            print(f"DEBUG: season_diff >= 0.5, adding note")  # DEBUG
             if total_expected < season_total_expected:
                 # Her iki takım da düşük
                 if season_diff < 0.8:
