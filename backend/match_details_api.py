@@ -86,8 +86,15 @@ def parse_match_details(match_data):
     API response'unu parse et, sadece önemli verileri çıkar
     
     Returns:
-        dict with h2h_data, form_home, form_away
+        dict with h2h_data, form_home, form_away, season_stats
     """
+    # Sezon istatistiklerini parse et
+    season_stats = parse_season_stats(
+        match_data.get('rankings', {}),
+        match_data.get('match', {}).get('team_A', {}).get('name'),
+        match_data.get('match', {}).get('team_B', {}).get('name')
+    )
+    
     result = {
         'match_uuid': match_data.get('match', {}).get('uuid'),
         'home_team': match_data.get('match', {}).get('team_A', {}).get('name'),
@@ -97,10 +104,76 @@ def parse_match_details(match_data):
                                match_data.get('match', {}).get('team_A', {}).get('name'),
                                match_data.get('match', {}).get('team_B', {}).get('name')),
         'form_home': parse_form(match_data.get('forms', {}).get('team_A', {})),
-        'form_away': parse_form(match_data.get('forms', {}).get('team_B', {}))
+        'form_away': parse_form(match_data.get('forms', {}).get('team_B', {})),
+        # 🆕 Sezon istatistikleri
+        'season_home_attack': season_stats.get('home_attack', 0),
+        'season_home_defense': season_stats.get('home_defense', 0),
+        'season_away_attack': season_stats.get('away_attack', 0),
+        'season_away_defense': season_stats.get('away_defense', 0),
+        'season_expected_home': season_stats.get('home_expected', 0),
+        'season_expected_away': season_stats.get('away_expected', 0),
+        'season_expected_total': season_stats.get('total_expected', 0)
     }
     
     return result
+
+
+def parse_h2h(h2h_data, home_team, away_team):
+    """
+    H2H (Aralarındaki Maçlar) verisini parse et
+    """
+
+
+def parse_season_stats(rankings_data, home_team, away_team):
+    """
+    Sezon istatistiklerini parse et (rankings tablosundan)
+    
+    Returns:
+        dict with home/away attack/defense averages and expected goals
+    """
+    season_stats = {
+        'home_attack': 0,
+        'home_defense': 0,
+        'away_attack': 0,
+        'away_defense': 0,
+        'home_expected': 0,
+        'away_expected': 0,
+        'total_expected': 0
+    }
+    
+    try:
+        table = rankings_data.get('total', [{}])[0].get('table', [])
+        
+        for team_rank in table:
+            team_name = team_rank.get('team', {}).get('name', '')
+            played = team_rank.get('played', 0)
+            
+            if played == 0:
+                continue
+            
+            goals_for = team_rank.get('pro', 0)
+            goals_against = team_rank.get('against', 0)
+            
+            if team_name == home_team:
+                season_stats['home_attack'] = round(goals_for / played, 2)
+                season_stats['home_defense'] = round(goals_against / played, 2)
+            elif team_name == away_team:
+                season_stats['away_attack'] = round(goals_for / played, 2)
+                season_stats['away_defense'] = round(goals_against / played, 2)
+        
+        # Beklenen gol hesapla
+        if season_stats['home_attack'] > 0 and season_stats['away_defense'] > 0:
+            season_stats['home_expected'] = round((season_stats['home_attack'] + season_stats['away_defense']) / 2, 2)
+        
+        if season_stats['away_attack'] > 0 and season_stats['home_defense'] > 0:
+            season_stats['away_expected'] = round((season_stats['away_attack'] + season_stats['home_defense']) / 2, 2)
+        
+        season_stats['total_expected'] = round(season_stats['home_expected'] + season_stats['away_expected'], 2)
+        
+    except Exception as e:
+        print(f"  ⚠️  Sezon istatistikleri parse hatası: {e}")
+    
+    return season_stats
 
 
 def parse_h2h(h2h_data, home_team, away_team):

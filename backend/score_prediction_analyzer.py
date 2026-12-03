@@ -224,85 +224,6 @@ def generate_ai_commentary(stats):
 
 def parse_match_datetime(datetime_str):
     """Maç tarihini parse et: '27.11.2026 21:00' formatı"""
-
-
-def fetch_season_stats(match_uuid):
-    """
-    Sahadan match detail API'den sezon istatistiklerini çek
-    Returns: dict with season stats or None
-    """
-    import requests
-    
-    url = f"https://www.sahadan.com/api/index/match-detail?application=com.kokteyl.mackolik&language=tr&country=tr&e=sam&match_uuid={match_uuid}&a=bs"
-    
-    headers = {
-        'User-Agent': 'Mackolik/8.3.1 (Android 11; SM-G991B)',
-        'Accept': 'application/json',
-        'Accept-Language': 'tr-TR,tr;q=0.9',
-        'Referer': 'https://www.sahadan.com/',
-        'Origin': 'https://www.sahadan.com'
-    }
-    
-    try:
-        response = requests.get(url, headers=headers, timeout=10)
-        response.raise_for_status()
-        
-        data = response.json()
-        
-        # Rankings'den sezon istatistiklerini çek
-        rankings = data.get('data', {}).get('rankings', {})
-        table = rankings.get('total', [{}])[0].get('table', [])
-        
-        # Takım isimleri
-        match_data = data.get('data', {}).get('match', {})
-        home_team = match_data.get('team_A', {}).get('name', '')
-        away_team = match_data.get('team_B', {}).get('name', '')
-        
-        season_stats = {
-            'home_attack': 0,
-            'home_defense': 0,
-            'away_attack': 0,
-            'away_defense': 0,
-            'home_expected': 0,
-            'away_expected': 0,
-            'total_expected': 0
-        }
-        
-        # Rankings'den istatistikleri al
-        for team_rank in table:
-            team_name = team_rank.get('team', {}).get('name', '')
-            played = team_rank.get('played', 0)
-            
-            if played == 0:
-                continue
-            
-            goals_for = team_rank.get('pro', 0)
-            goals_against = team_rank.get('against', 0)
-            
-            if team_name == home_team:
-                season_stats['home_attack'] = goals_for / played
-                season_stats['home_defense'] = goals_against / played
-            elif team_name == away_team:
-                season_stats['away_attack'] = goals_for / played
-                season_stats['away_defense'] = goals_against / played
-        
-        # Beklenen gol hesapla (hücum ortalaması + rakip savunma ortalaması / 2)
-        if season_stats['home_attack'] > 0 and season_stats['away_defense'] > 0:
-            season_stats['home_expected'] = (season_stats['home_attack'] + season_stats['away_defense']) / 2
-        
-        if season_stats['away_attack'] > 0 and season_stats['home_defense'] > 0:
-            season_stats['away_expected'] = (season_stats['away_attack'] + season_stats['home_defense']) / 2
-        
-        season_stats['total_expected'] = season_stats['home_expected'] + season_stats['away_expected']
-        
-        return season_stats
-        
-    except Exception as e:
-        print(f"  ⚠️  Sezon istatistikleri çekilemedi: {e}")
-        return None
-
-
-def parse_match_datetime(datetime_str):
     """Maç tarihini parse et: '27.11.2026 21:00' formatı"""
     try:
         date_part, time_part = datetime_str.split(' ')
@@ -732,9 +653,16 @@ def analyze_all_matches():
             # Detaylı veri al
             match_detail = details_map[match_uuid]
             
-            # 🆕 Sezon istatistiklerini çek
-            print(f"  📊 Sezon istatistikleri çekiliyor: {match.get('home_team')} vs {match.get('away_team')}")
-            season_stats = fetch_season_stats(match_uuid)
+            # Sezon istatistikleri zaten match_detail'de var (match_details_api.py'den geliyor)
+            season_stats = {
+                'home_attack': match_detail.get('season_home_attack', 0),
+                'home_defense': match_detail.get('season_home_defense', 0),
+                'away_attack': match_detail.get('season_away_attack', 0),
+                'away_defense': match_detail.get('season_away_defense', 0),
+                'home_expected': match_detail.get('season_expected_home', 0),
+                'away_expected': match_detail.get('season_expected_away', 0),
+                'total_expected': match_detail.get('season_expected_total', 0)
+            }
             
             # Olasılık hesapla
             analysis = calculate_score_probability(match_detail)
