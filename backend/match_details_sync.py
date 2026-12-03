@@ -35,6 +35,14 @@ def sync_match_details_to_supabase(match_uuid, force_update=False):
             'h2h_data': data['h2h_data'],
             'form_home': data['form_home'],
             'form_away': data['form_away'],
+            # 🆕 Sezon istatistikleri
+            'season_home_attack': data.get('season_home_attack', 0),
+            'season_home_defense': data.get('season_home_defense', 0),
+            'season_away_attack': data.get('season_away_attack', 0),
+            'season_away_defense': data.get('season_away_defense', 0),
+            'season_expected_home': data.get('season_expected_home', 0),
+            'season_expected_away': data.get('season_expected_away', 0),
+            'season_expected_total': data.get('season_expected_total', 0),
             'fetched_at': datetime.now().isoformat()
         }
         
