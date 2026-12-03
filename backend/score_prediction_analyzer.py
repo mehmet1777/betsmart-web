@@ -90,30 +90,54 @@ def generate_ai_commentary(stats):
     first_half_away_expected = stats.get('first_half_away_expected', 0)
     first_half_total_expected = stats.get('first_half_total_expected', 0)
     
+    # Sezon verileri
+    season_home_expected = stats.get('season_home_expected', 0)
+    season_away_expected = stats.get('season_away_expected', 0)
+    season_total_expected = stats.get('season_total_expected', 0)
+    
     commentary_parts = []
+    
+    # SEZON VERİSİ ANALİZİ - Önce hesapla
+    season_note = ""
+    if season_total_expected > 0:
+        season_diff = abs(total_expected - season_total_expected)
+        
+        # Eşik kontrolü: 0.5'ten büyükse ekle
+        if season_diff >= 0.5:
+            if total_expected < season_total_expected:
+                # Her iki takım da düşük
+                if season_diff < 0.8:
+                    season_note = f"\n\n⚠️ Not: Her iki takım da son maçlarda sezon ortalamasının altında performans gösteriyor ({total_expected:.2f} vs {season_total_expected:.2f})."
+                else:
+                    season_note = f"\n\n⚠️ Dikkat: Her iki takım da son maçlarda sezon ortalamasından ciddi şekilde düşük performans gösteriyor ({total_expected:.2f} vs {season_total_expected:.2f}). Çekişmeli, düşük skorlu maç beklenebilir."
+            else:
+                # Yükseliş var
+                if season_diff < 0.8:
+                    season_note = f"\n\n🔥 Not: Her iki takım da son maçlarda sezon ortalamasının üstünde performans sergiliyor ({total_expected:.2f} vs {season_total_expected:.2f})."
+                else:
+                    season_note = f"\n\n🔥 Önemli: Her iki takım da son maçlarda sezon ortalamasından ciddi şekilde yüksek performans gösteriyor ({total_expected:.2f} vs {season_total_expected:.2f}). Gollü maç beklenebilir."
     
     # OPENING: Who is stronger? - İSTATİSTİKLERE GÖRE BELİRLE
     attack_diff = home_attack - away_attack
     defense_diff = abs(home_defense - away_defense)
+    team_diff = abs(home_expected - away_expected)
     
-    # Hücum karşılaştırması
-    if attack_diff >= 0.4:
-        # Ev sahibi hücumda açık ara önde
-        commentary_parts.append(f"**{home_team} hücumda daha avantajlı bir görüntü çiziyor.**")
-    elif attack_diff <= -0.4:
-        # Deplasman hücumda açık ara önde
-        commentary_parts.append(f"**{away_team} hücumda daha avantajlı bir görüntü çiziyor.**")
-    elif abs(attack_diff) <= 0.15 and defense_diff <= 0.3:
-        # Gerçekten benzer (hem hücum hem savunma çok yakın)
-        commentary_parts.append(f"**Her iki takım da hücumda benzer güç dengesi sergiliyor.**")
-    else:
-        # Orta düzey fark - beklenen gole göre karar ver
-        if home_expected > away_expected + 0.3:
-            commentary_parts.append(f"**{home_team} hücumda daha avantajlı bir görüntü çiziyor.**")
-        elif away_expected > home_expected + 0.3:
-            commentary_parts.append(f"**{away_team} hücumda daha avantajlı bir görüntü çiziyor.**")
+    # Favori belirleme - YENİ EŞİKLER
+    if team_diff < 0.4:
+        # Dengeli maç
+        commentary_parts.append(f"**Dengeli bir maç bekleniyor. İki takım da benzer güçte.**")
+    elif team_diff < 0.7:
+        # Hafif üstün
+        if home_expected > away_expected:
+            commentary_parts.append(f"**{home_team} hafif üstün görünüyor.**")
         else:
-            commentary_parts.append(f"**İki takım da dengeli bir karşılaşma için sahaya çıkacak.**")
+            commentary_parts.append(f"**{away_team} hafif üstün görünüyor.**")
+    else:
+        # Net favori
+        if home_expected > away_expected:
+            commentary_parts.append(f"**{home_team} hücumda net favori.**")
+        else:
+            commentary_parts.append(f"**{away_team} hücumda net favori.**")
     
     # PARAGRAPH 1: Home attack vs Away defense
     p1 = [f"{home_team} maç başına {home_attack:.2f} gol atıyor."]
@@ -213,6 +237,10 @@ def generate_ai_commentary(stats):
         )
     
     commentary_parts.append(' '.join(p3))
+    
+    # Sezon notunu ekle (eğer varsa)
+    if season_note:
+        commentary_parts.append(season_note)
     
     # Score prediction
     scores = generate_score_predictions(home_expected, away_expected, away_team)
