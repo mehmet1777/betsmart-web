@@ -37,6 +37,14 @@ export default function IkiBucutUst() {
   const [loading, setLoading] = useState(false);
   const [expandedMatch, setExpandedMatch] = useState<string | null>(null);
   const [totalMatches, setTotalMatches] = useState(0);
+  
+  // Her mod için ayrı sayaç
+  const [modeCounts, setModeCounts] = useState({
+    elmas: 0,
+    altin: 0,
+    gumus: 0
+  });
+  
   const CORRECT_PASSWORD = 'Bet17';
 
   useEffect(() => {
@@ -48,6 +56,7 @@ export default function IkiBucutUst() {
 
   useEffect(() => {
     if (isAuthenticated) {
+      fetchAllModeCounts();
       fetchMatches();
     }
   }, [isAuthenticated, mode]);
@@ -63,6 +72,25 @@ export default function IkiBucutUst() {
       setPasswordError('Yanlış şifre! Lütfen tekrar deneyin.');
       setPasswordInput('');
     }
+  };
+
+  const fetchAllModeCounts = async () => {
+    // Her mod için paralel istek at
+    const modes: Mode[] = ['elmas', 'altin', 'gumus'];
+    const promises = modes.map(m => 
+      fetch(`/api/over-25-predictions?mode=${m}`, { cache: 'no-store' })
+        .then(res => res.json())
+        .then(data => ({ mode: m, count: data.total || 0 }))
+        .catch(() => ({ mode: m, count: 0 }))
+    );
+    
+    const results = await Promise.all(promises);
+    const counts = results.reduce((acc, { mode, count }) => {
+      acc[mode as Mode] = count;
+      return acc;
+    }, { elmas: 0, altin: 0, gumus: 0 });
+    
+    setModeCounts(counts);
   };
 
   const fetchMatches = async () => {
@@ -124,7 +152,7 @@ export default function IkiBucutUst() {
         return { 
           name: 'Elmas', 
           emoji: '💎',
-          count: 5,
+          count: modeCounts.elmas,
           desc: 'En güvenilir',
           color: 'from-purple-500 to-blue-600'
         };
@@ -132,7 +160,7 @@ export default function IkiBucutUst() {
         return { 
           name: 'Altın',
           emoji: '🥇',
-          count: 15,
+          count: modeCounts.altin,
           desc: 'Önerilen',
           color: 'from-yellow-500 to-amber-600'
         };
@@ -140,7 +168,7 @@ export default function IkiBucutUst() {
         return { 
           name: 'Gümüş',
           emoji: '🥈',
-          count: 24,
+          count: modeCounts.gumus,
           desc: 'Geniş',
           color: 'from-gray-400 to-gray-600'
         };
