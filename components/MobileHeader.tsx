@@ -104,14 +104,14 @@ export default function MobileHeader({ onNotificationClick, onSearchClick, notif
         {/* Menu Panel */}
         <div 
           className={`fixed top-0 left-0 bottom-0 w-72 border-r border-border-color shadow-2xl overflow-hidden transition-transform duration-300 ease-out ${
-            isMenuOpen ? 'translate-x-0 z-50' : '-translate-x-full -z-10'
+            isMenuOpen ? 'translate-x-0 z-50 pointer-events-auto' : '-translate-x-full -z-10 pointer-events-none'
             }`}
           >
             {/* Fallback gradient background - always visible */}
             <div className="absolute inset-0 z-0 bg-gradient-to-br from-emerald-900/40 via-teal-900/30 to-green-900/40"></div>
             
             {/* Background Image - loads over gradient */}
-            <div className="absolute inset-0 z-0">
+            <div className="absolute inset-0 z-0 pointer-events-none">
               <Image
                 src="/menu-background.png"
                 alt=""
