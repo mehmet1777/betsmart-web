@@ -688,7 +688,7 @@ export default function Home() {
       ) : (
         <>
           {/* Main Content */}
-          <main className="pt-16">{/* Normal padding */}
+          <main className="pt-[72px]">{/* Safe padding for fixed header (60px header + 12px buffer) */}
             {/* League Filters */}
             <LeagueFilters
           selectedLeague={selectedLeague}

@@ -37,13 +37,16 @@ export default function MobileHeader({ onNotificationClick, onSearchClick, notif
       
       return () => {
         // Menü kapanınca scroll'u geri yükle
+        const bodyTop = document.body.style.top;
+        const scrollPosition = bodyTop ? parseInt(bodyTop) * -1 : scrollY;
+        
         document.body.style.position = '';
         document.body.style.top = '';
         document.body.style.width = '';
         document.body.style.overflow = '';
         
         // Scroll pozisyonunu geri getir
-        window.scrollTo(0, scrollY);
+        window.scrollTo(0, scrollPosition);
       };
     }
   }, [isMenuOpen]);
