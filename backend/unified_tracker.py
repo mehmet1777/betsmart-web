@@ -69,7 +69,7 @@ def check_odds_changes():
 # MATCH DETAILS TRACKER
 # ============================================================================
 def check_match_details():
-    """Maç detaylarını kontrol et ve sonrasında skor tahminlerini çalıştır"""
+    """Maç detaylarını kontrol et ve sonrasında skor + 2.5 üst tahminlerini çalıştır"""
     # Lock kontrolü
     if is_match_details_running():
         print_with_prefix("DETAILS", "⏭️ Atlandı (başka bir process çalışıyor)", Fore.YELLOW)
@@ -83,14 +83,19 @@ def check_match_details():
         check_and_fetch_match_details()
         print_with_prefix("DETAILS", "✅ Maç detayları tamamlandı", Fore.GREEN)
         
-        # Detaylar başarılı olduysa, hemen skor tahminlerini güncelle
+        # Detaylar başarılı olduysa, skor ve 2.5 üst tahminlerini güncelle
         print()
         print_with_prefix("SCORE", "⚡ Maç detayları hazır, skor tahminleri oluşturuluyor...", Fore.MAGENTA)
         run_score_analyzer()
         
+        print()
+        print_with_prefix("2.5 ÜST", "⚡ Maç detayları hazır, 2.5 üst tahminleri oluşturuluyor...", Fore.CYAN)
+        run_over_25_analyzer()
+        
     except Exception as e:
         print_with_prefix("DETAILS", f"Hata: {e}", Fore.RED)
         print_with_prefix("SCORE", "⚠️ Maç detayları başarısız, skor tahmini atlandı", Fore.YELLOW)
+        print_with_prefix("2.5 ÜST", "⚠️ Maç detayları başarısız, 2.5 üst atlandı", Fore.YELLOW)
     finally:
         remove_lock()
 
@@ -108,6 +113,24 @@ def run_score_analyzer():
         print_with_prefix("SCORE", f"Hata: {e}", Fore.RED)
 
 # ============================================================================
+# OVER 2.5 GOALS ANALYZER
+# ============================================================================
+def run_over_25_analyzer():
+    """2.5 Üst tahminlerini analiz et ve Supabase'e kaydet"""
+    try:
+        print_with_prefix("2.5 ÜST", "2.5 Üst tahminleri analiz ediliyor...", Fore.CYAN)
+        from over_25_analyzer import analyze_all_matches as analyze_over_25
+        result = analyze_over_25()
+        
+        if result.get('success'):
+            total = result.get('total_saved', 0)
+            print_with_prefix("2.5 ÜST", f"✅ {total} tahmin kaydedildi", Fore.GREEN)
+        else:
+            print_with_prefix("2.5 ÜST", f"⚠️ {result.get('message', 'Hata')}", Fore.YELLOW)
+    except Exception as e:
+        print_with_prefix("2.5 ÜST", f"Hata: {e}", Fore.RED)
+
+# ============================================================================
 # SCHEDULER
 # ============================================================================
 def run_unified_tracker():
@@ -118,6 +141,7 @@ def run_unified_tracker():
     print(f"{Fore.YELLOW}📊 Oran Takip:{Style.RESET_ALL} Her 20 dakikada bir")
     print(f"{Fore.YELLOW}📊 Maç Detay:{Style.RESET_ALL} Her 20 dakikada bir")
     print(f"{Fore.YELLOW}⚡ Skor Tahmin:{Style.RESET_ALL} Maç detayları tamamlandıktan sonra otomatik")
+    print(f"{Fore.YELLOW}⚡ 2.5 Üst:{Style.RESET_ALL} Maç detayları tamamlandıktan sonra otomatik")
     print()
     now = datetime.now()
     print(f"{Fore.GREEN}⏱️  Başlangıç:{Style.RESET_ALL} {now.strftime('%d.%m.%Y %H:%M:%S')}")
@@ -127,9 +151,9 @@ def run_unified_tracker():
     print("=" * 80)
     print()
     
-    # Schedule: Oran ve Detay 20dk (Skor tahmin detaylardan sonra otomatik)
+    # Schedule: Oran ve Detay 20dk (Skor + 2.5 Üst detaylardan sonra otomatik)
     schedule.every(20).minutes.do(check_odds_changes)
-    schedule.every(20).minutes.do(check_match_details)  # Bu içinde skor tahmin de çalışacak
+    schedule.every(20).minutes.do(check_match_details)  # Bu içinde skor + 2.5 üst de çalışacak
     
     # Sonsuz döngü
     try:

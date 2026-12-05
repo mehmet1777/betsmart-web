@@ -607,6 +607,45 @@ class TelegramBotManager:
                     traceback.print_exc()
                     score_pred_status = "⚠️ Skor tahmin hatası\n"
                 
+                # 2.5 Üst tahminlerini oluştur
+                over_25_status = ""
+                try:
+                    await status_msg.edit_text(
+                        f"✅ <b>İşlem Tamamlandı!</b>\n\n"
+                        f"{cleanup_msg}"
+                        f"📊 <b>{success_count}</b> maç kaydedildi\n"
+                        f"☁️ Supabase'e yüklendi\n"
+                        f"{details_status}"
+                        f"{score_pred_status}\n"
+                        f"🎯 2.5 Üst tahminleri oluşturuluyor...\n"
+                        f"⏳ Lütfen bekleyin...",
+                        parse_mode='HTML'
+                    )
+                    
+                    from over_25_analyzer import analyze_all_matches as analyze_over_25
+                    over_25_result = await loop.run_in_executor(None, analyze_over_25)
+                    
+                    if over_25_result.get('success'):
+                        total_saved = over_25_result.get('total_saved', 0)
+                        predictions = over_25_result.get('predictions', {})
+                        
+                        elmas_count = len(predictions.get('elmas', []))
+                        altin_count = len(predictions.get('altin', []))
+                        gumus_count = len(predictions.get('gumus', []))
+                        
+                        if total_saved > 0:
+                            over_25_status = f"🎯 <b>2.5 Üst:</b> {total_saved} tahmin (💎{elmas_count} 🥇{altin_count} 🥈{gumus_count})\n"
+                        else:
+                            over_25_status = f"💡 2.5 Üst: Kriterlere uygun maç yok\n"
+                    else:
+                        over_25_status = f"💡 2.5 Üst: {over_25_result.get('message', 'Maç yok')}\n"
+                        
+                except Exception as e:
+                    print(f"2.5 Üst hatası: {e}")
+                    import traceback
+                    traceback.print_exc()
+                    over_25_status = "⚠️ 2.5 Üst hatası\n"
+                
                 await status_msg.edit_text(
                     f"✅ <b>İşlem Tamamlandı!</b>\n\n"
                     f"{cleanup_msg}"
@@ -616,13 +655,15 @@ class TelegramBotManager:
                     f"{cache_status}\n"
                     f"{odds_status}\n"
                     f"{details_status}"
-                    f"{score_pred_status}\n"
+                    f"{score_pred_status}"
+                    f"{over_25_status}\n"
                     f"📅 <b>Tarih Dağılımı:</b>\n"
                     f"   • Bugün: {today_matches} maç\n"
                     f"   • Yarın: {tomorrow_matches} maç\n"
                     f"   • Diğer: {success_count - today_matches - tomorrow_matches} maç\n\n"
                     f"🔗 <a href='https://betsmart-web-snowy.vercel.app'>Web Sitesi</a>\n"
-                    f"⚡ <a href='https://betsmart-web-snowy.vercel.app/skor-tahmini'>Skor Tahminleri</a>",
+                    f"⚡ <a href='https://betsmart-web-snowy.vercel.app/skor-tahmini'>Skor Tahminleri</a>\n"
+                    f"🎯 <a href='https://betsmart-web-snowy.vercel.app/iki-bucut-ust'>2.5 Üst</a>",
                     parse_mode='HTML',
                     disable_web_page_preview=True
                 )
