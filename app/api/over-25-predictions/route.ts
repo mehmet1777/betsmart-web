@@ -40,17 +40,16 @@ export async function GET(request: Request) {
     }
     
     // Her maç için tüm modları kontrol et (badge için)
-    const allPredictions = await supabase
+    const allPredictionsResult = await supabase
       .from('over_25_predictions')
       .select('match_id, prediction_mode')
       .gte('match_datetime', `${todayStr}T00:00:00`)
-      .lt('match_datetime', `${tomorrowStr}T00:00:00`)
-      .execute();
+      .lt('match_datetime', `${tomorrowStr}T00:00:00`);
     
     // match_id'ye göre hangi modlarda olduğunu map'le
     const matchModes: Record<string, string[]> = {};
-    if (allPredictions.data) {
-      for (const pred of allPredictions.data) {
+    if (allPredictionsResult.data) {
+      for (const pred of allPredictionsResult.data) {
         const matchId = pred.match_id;
         if (!matchModes[matchId]) {
           matchModes[matchId] = [];
