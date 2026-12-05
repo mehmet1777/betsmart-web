@@ -54,6 +54,9 @@ export default function IkiBucutUst() {
     gumus: 0
   });
   
+  // 🆕 Sıralama state'i (badge'e göre filtre)
+  const [sortByBadge, setSortByBadge] = useState<'elmas' | 'altin' | 'gumus' | null>(null);
+  
   const CORRECT_PASSWORD = 'Bet17';
 
   useEffect(() => {
@@ -217,7 +220,25 @@ export default function IkiBucutUst() {
       }
     });
     
-    return { major, general };
+    // 🆕 Badge'e göre sıralama
+    const sortByBadgeFilter = (list: Match[]) => {
+      if (!sortByBadge) return list;
+      
+      return [...list].sort((a, b) => {
+        const aHasBadge = a.available_modes?.includes(sortByBadge) || false;
+        const bHasBadge = b.available_modes?.includes(sortByBadge) || false;
+        
+        // Badge olanlar üstte
+        if (aHasBadge && !bHasBadge) return -1;
+        if (!aHasBadge && bHasBadge) return 1;
+        return 0;
+      });
+    };
+    
+    return { 
+      major: sortByBadgeFilter(major), 
+      general: sortByBadgeFilter(general) 
+    };
   };
 
   if (!isAuthenticated) {
@@ -527,10 +548,49 @@ export default function IkiBucutUst() {
             {/* Major Leagues Section */}
             {major.length > 0 && (
               <div className="mb-8">
-                <h2 className="text-xl font-bold text-orange-300 mb-4 flex items-center gap-2 px-1">
-                  <span>⭐</span>
-                  <span>Majör Ligler ({major.length})</span>
-                </h2>
+                <div className="flex items-center justify-between mb-4 px-1">
+                  <h2 className="text-xl font-bold text-orange-300 flex items-center gap-2">
+                    <span>⭐</span>
+                    <span>Majör Ligler ({major.length})</span>
+                  </h2>
+                  
+                  {/* 🆕 Sıralama Butonları */}
+                  <div className="flex gap-1">
+                    <button
+                      onClick={() => setSortByBadge(sortByBadge === 'elmas' ? null : 'elmas')}
+                      className={`px-2 py-1 rounded-lg text-xs font-semibold transition-all ${
+                        sortByBadge === 'elmas'
+                          ? 'bg-cyan-500/30 text-cyan-300 border border-cyan-400/50'
+                          : 'bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10'
+                      }`}
+                      title="Elmas olanları üstte göster"
+                    >
+                      💎
+                    </button>
+                    <button
+                      onClick={() => setSortByBadge(sortByBadge === 'altin' ? null : 'altin')}
+                      className={`px-2 py-1 rounded-lg text-xs font-semibold transition-all ${
+                        sortByBadge === 'altin'
+                          ? 'bg-amber-500/30 text-amber-300 border border-amber-400/50'
+                          : 'bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10'
+                      }`}
+                      title="Altın olanları üstte göster"
+                    >
+                      🥇
+                    </button>
+                    <button
+                      onClick={() => setSortByBadge(sortByBadge === 'gumus' ? null : 'gumus')}
+                      className={`px-2 py-1 rounded-lg text-xs font-semibold transition-all ${
+                        sortByBadge === 'gumus'
+                          ? 'bg-gray-500/30 text-gray-300 border border-gray-400/50'
+                          : 'bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10'
+                      }`}
+                      title="Gümüş olanları üstte göster"
+                    >
+                      🥈
+                    </button>
+                  </div>
+                </div>
                 <div className="space-y-3">
                   {major.map((match) => {
                     const isExpanded = expandedMatch === match.id;
@@ -755,10 +815,49 @@ export default function IkiBucutUst() {
             {/* General Leagues Section */}
             {general.length > 0 && (
               <div>
-                <h2 className="text-xl font-bold text-blue-300 mb-4 flex items-center gap-2 px-1">
-                  <span>🌍</span>
-                  <span>Genel Ligler ({general.length})</span>
-                </h2>
+                <div className="flex items-center justify-between mb-4 px-1">
+                  <h2 className="text-xl font-bold text-blue-300 flex items-center gap-2">
+                    <span>🌍</span>
+                    <span>Genel Ligler ({general.length})</span>
+                  </h2>
+                  
+                  {/* 🆕 Sıralama Butonları */}
+                  <div className="flex gap-1">
+                    <button
+                      onClick={() => setSortByBadge(sortByBadge === 'elmas' ? null : 'elmas')}
+                      className={`px-2 py-1 rounded-lg text-xs font-semibold transition-all ${
+                        sortByBadge === 'elmas'
+                          ? 'bg-cyan-500/30 text-cyan-300 border border-cyan-400/50'
+                          : 'bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10'
+                      }`}
+                      title="Elmas olanları üstte göster"
+                    >
+                      💎
+                    </button>
+                    <button
+                      onClick={() => setSortByBadge(sortByBadge === 'altin' ? null : 'altin')}
+                      className={`px-2 py-1 rounded-lg text-xs font-semibold transition-all ${
+                        sortByBadge === 'altin'
+                          ? 'bg-amber-500/30 text-amber-300 border border-amber-400/50'
+                          : 'bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10'
+                      }`}
+                      title="Altın olanları üstte göster"
+                    >
+                      🥇
+                    </button>
+                    <button
+                      onClick={() => setSortByBadge(sortByBadge === 'gumus' ? null : 'gumus')}
+                      className={`px-2 py-1 rounded-lg text-xs font-semibold transition-all ${
+                        sortByBadge === 'gumus'
+                          ? 'bg-gray-500/30 text-gray-300 border border-gray-400/50'
+                          : 'bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10'
+                      }`}
+                      title="Gümüş olanları üstte göster"
+                    >
+                      🥈
+                    </button>
+                  </div>
+                </div>
                 <div className="space-y-3">
                   {general.map((match) => {
                     const isExpanded = expandedMatch === match.id;
