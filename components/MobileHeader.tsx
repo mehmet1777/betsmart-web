@@ -14,25 +14,31 @@ interface MobileHeaderProps {
 
 export default function MobileHeader({ onNotificationClick, onSearchClick, notificationCount = 0 }: MobileHeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isMenuMounted, setIsMenuMounted] = useState(false);
 
-  // Mount menu on first open and keep it mounted
-  useEffect(() => {
-    if (isMenuOpen && !isMenuMounted) {
-      setIsMenuMounted(true);
-    }
-  }, [isMenuOpen, isMenuMounted]);
-
-  // 🆕 Menü açıkken body scroll'u kilitle (sadece overflow kontrolü)
+  // Menü açıkken scroll'u kilitle VE pozisyonu koru
   useEffect(() => {
     if (isMenuOpen) {
-      // Sadece overflow'u gizle, position ile oynama
-      const originalOverflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
+      // Mevcut scroll pozisyonunu kaydet
+      const scrollY = window.scrollY;
+      
+      // Body'yi sabitle (scroll pozisyonunu koruyarak)
+      document.body.style.position = 'fixed';
+      document.body.style.top = `-${scrollY}px`;
+      document.body.style.left = '0';
+      document.body.style.right = '0';
+      document.body.style.width = '100%';
       
       return () => {
-        // Menü kapanınca overflow'u geri yükle
-        document.body.style.overflow = originalOverflow;
+        // Menü kapanınca geri yükle
+        const scrollY = document.body.style.top;
+        document.body.style.position = '';
+        document.body.style.top = '';
+        document.body.style.left = '';
+        document.body.style.right = '';
+        document.body.style.width = '';
+        
+        // Scroll pozisyonunu geri getir
+        window.scrollTo(0, parseInt(scrollY || '0') * -1);
       };
     }
   }, [isMenuOpen]);
@@ -85,23 +91,21 @@ export default function MobileHeader({ onNotificationClick, onSearchClick, notif
         </div>
       </header>
 
-      {/* Sidebar Menu - Keep mounted, control visibility */}
-      {isMenuMounted && (
-        <>
-          {/* Overlay */}
-          <div 
-            className={`fixed inset-0 bg-black/60 backdrop-blur-sm z-40 transition-opacity duration-300 ${
-              isMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+      {/* Sidebar Menu - Always mounted, visibility controlled by transform */}
+      <>
+        {/* Overlay */}
+        <div 
+          className={`fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-300 ${
+            isMenuOpen ? 'opacity-100 pointer-events-auto z-40' : 'opacity-0 pointer-events-none -z-10'
+          }`}
+          onClick={closeMenu}
+        />
+        
+        {/* Menu Panel */}
+        <div 
+          className={`fixed top-0 left-0 bottom-0 w-72 border-r border-border-color shadow-2xl overflow-hidden transition-transform duration-300 ease-out ${
+            isMenuOpen ? 'translate-x-0 z-50' : '-translate-x-full -z-10'
             }`}
-            onClick={closeMenu}
-          />
-          
-          {/* Menu Panel */}
-          <div 
-            className={`fixed top-0 left-0 w-72 border-r border-border-color z-50 shadow-2xl relative overflow-hidden transition-transform duration-300 ease-out ${
-              isMenuOpen ? 'translate-x-0' : '-translate-x-full'
-            }`}
-            style={{ height: '100dvh' }}
           >
             {/* Fallback gradient background - always visible */}
             <div className="absolute inset-0 z-0 bg-gradient-to-br from-emerald-900/40 via-teal-900/30 to-green-900/40"></div>
@@ -122,7 +126,7 @@ export default function MobileHeader({ onNotificationClick, onSearchClick, notif
             </div>
 
             {/* Content overlay */}
-            <div className="relative z-10 flex flex-col" style={{ height: '100dvh' }}>
+            <div className="relative z-10 flex flex-col h-full">
               {/* Menu Header */}
               <div className="flex items-center justify-between px-4 py-3 border-b border-border-color backdrop-blur-sm bg-black/20">
                 <BetSmartLogo variant="full" className="h-7" />
@@ -224,7 +228,6 @@ export default function MobileHeader({ onNotificationClick, onSearchClick, notif
             </div>
           </div>
         </>
-      )}
     </>
   );
 }
