@@ -13,10 +13,18 @@ interface Match {
   season_home_defense: number;
   season_away_attack: number;
   season_away_defense: number;
+  form_home_attack?: number;
+  form_home_defense?: number;
+  form_away_attack?: number;
+  form_away_defense?: number;
   home_btts: number;
   away_btts: number;
   home_over25: number;
   away_over25: number;
+  expected_goals?: number;
+  confidence_score?: number;
+  analysis_reasons?: any;
+  ai_commentary?: string;
 }
 
 interface APIResponse {
