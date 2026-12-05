@@ -135,6 +135,37 @@ export default function MobileHeader({ onNotificationClick, onSearchClick, notif
                   </svg>
                 </Link>
 
+                <Link 
+                  href="/iki-bucut-ust"
+                  onClick={closeMenu}
+                  className="flex items-center gap-4 mx-3 mt-2 px-4 py-4 rounded-xl bg-gradient-to-r from-[#F59E0B]/10 to-[#D97706]/10 border border-[#F59E0B]/20 hover:border-[#F59E0B]/40 transition-all group relative overflow-hidden"
+                >
+                  {/* Premium Badge - Sağ Üst Köşe */}
+                  <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-gradient-to-r from-[#FFD700] to-[#FFA500] text-[10px] font-bold text-black shadow-lg flex items-center gap-1">
+                    <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                    </svg>
+                    PRO
+                  </div>
+
+                  <div className="relative">
+                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#F59E0B] to-[#D97706] flex items-center justify-center shadow-lg shadow-orange-500/20">
+                      <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                      </svg>
+                    </div>
+                    <div className="absolute -top-1 -right-1 w-3 h-3 bg-orange-500 rounded-full animate-pulse"></div>
+                  </div>
+                  <div className="flex-1">
+                    <div className="font-semibold text-white group-hover:text-orange-400 transition-colors">
+                      2.5 Üst
+                    </div>
+                  </div>
+                  <svg className="w-5 h-5 text-text-secondary group-hover:text-orange-400 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
+                </Link>
+
                 {/* Divider */}
                 <div className="my-6 mx-3 border-t border-border-color"></div>
 
