@@ -548,31 +548,31 @@ export default function IkiBucutUst() {
                         key={match.id}
                         className="bg-gradient-to-br from-[#13111C] to-[#0D0B14] rounded-3xl overflow-hidden border border-[#F59E0B]/20 hover:border-[#F59E0B]/40 transition-all duration-300 relative"
                       >
-                        {/* 🆕 Mode Badges (sağ üst köşe) */}
-                        <div className="absolute top-2 right-2 flex gap-1 z-10">
-                          {hasElmas && (
-                            <div className="w-5 h-5 rounded-full bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center" title="Elmas modunda">
-                              <span className="text-[10px]">💎</span>
-                            </div>
-                          )}
-                          {hasAltin && (
-                            <div className="w-5 h-5 rounded-full bg-amber-500/20 border border-amber-400/50 flex items-center justify-center" title="Altın modunda">
-                              <span className="text-[10px]">🥇</span>
-                            </div>
-                          )}
-                          {hasGumus && (
-                            <div className="w-5 h-5 rounded-full bg-gray-500/20 border border-gray-400/50 flex items-center justify-center" title="Gümüş modunda">
-                              <span className="text-[10px]">🥈</span>
-                            </div>
-                          )}
-                        </div>
-                        
                         {/* Match Row */}
                         <div
                           onClick={() => toggleExpand(match.id)}
-                          className="p-3 cursor-pointer"
+                          className="p-3 cursor-pointer flex items-center gap-2"
                         >
-                          <div className="flex items-center justify-between">
+                          {/* 🆕 Sol Kenar Badge'ler */}
+                          <div className="flex flex-col gap-0.5 flex-shrink-0">
+                            {hasElmas && (
+                              <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-cyan-500/30 to-cyan-600/20 border border-cyan-400/60 flex items-center justify-center shadow-lg shadow-cyan-500/20" title="Elmas modunda">
+                                <span className="text-xs">💎</span>
+                              </div>
+                            )}
+                            {hasAltin && (
+                              <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-amber-500/30 to-amber-600/20 border border-amber-400/60 flex items-center justify-center shadow-lg shadow-amber-500/20" title="Altın modunda">
+                                <span className="text-xs">🥇</span>
+                              </div>
+                            )}
+                            {hasGumus && (
+                              <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-gray-500/30 to-gray-600/20 border border-gray-400/60 flex items-center justify-center shadow-lg shadow-gray-500/20" title="Gümüş modunda">
+                                <span className="text-xs">🥈</span>
+                              </div>
+                            )}
+                          </div>
+                          
+                          <div className="flex items-center justify-between flex-1 min-w-0">
                             <div className="flex flex-col items-center justify-center min-w-[48px]">
                               <Clock className="w-3 h-3 text-[#F59E0B] mb-0.5" strokeWidth={2} />
                               <div className="text-white font-bold text-xs leading-none">{time}</div>
@@ -776,30 +776,30 @@ export default function IkiBucutUst() {
                         key={match.id}
                         className="bg-gradient-to-br from-[#13111C] to-[#0D0B14] rounded-3xl overflow-hidden border border-blue-500/20 hover:border-blue-500/40 transition-all duration-300 relative"
                       >
-                        {/* 🆕 Mode Badges (sağ üst köşe) */}
-                        <div className="absolute top-2 right-2 flex gap-1 z-10">
-                          {hasElmas && (
-                            <div className="w-5 h-5 rounded-full bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center" title="Elmas modunda">
-                              <span className="text-[10px]">💎</span>
-                            </div>
-                          )}
-                          {hasAltin && (
-                            <div className="w-5 h-5 rounded-full bg-amber-500/20 border border-amber-400/50 flex items-center justify-center" title="Altın modunda">
-                              <span className="text-[10px]">🥇</span>
-                            </div>
-                          )}
-                          {hasGumus && (
-                            <div className="w-5 h-5 rounded-full bg-gray-500/20 border border-gray-400/50 flex items-center justify-center" title="Gümüş modunda">
-                              <span className="text-[10px]">🥈</span>
-                            </div>
-                          )}
-                        </div>
-                        
                         <div
                           onClick={() => toggleExpand(match.id)}
-                          className="p-3 cursor-pointer"
+                          className="p-3 cursor-pointer flex items-center gap-2"
                         >
-                          <div className="flex items-center justify-between">
+                          {/* 🆕 Sol Kenar Badge'ler */}
+                          <div className="flex flex-col gap-0.5 flex-shrink-0">
+                            {hasElmas && (
+                              <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-cyan-500/30 to-cyan-600/20 border border-cyan-400/60 flex items-center justify-center shadow-lg shadow-cyan-500/20" title="Elmas modunda">
+                                <span className="text-xs">💎</span>
+                              </div>
+                            )}
+                            {hasAltin && (
+                              <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-amber-500/30 to-amber-600/20 border border-amber-400/60 flex items-center justify-center shadow-lg shadow-amber-500/20" title="Altın modunda">
+                                <span className="text-xs">🥇</span>
+                              </div>
+                            )}
+                            {hasGumus && (
+                              <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-gray-500/30 to-gray-600/20 border border-gray-400/60 flex items-center justify-center shadow-lg shadow-gray-500/20" title="Gümüş modunda">
+                                <span className="text-xs">🥈</span>
+                              </div>
+                            )}
+                          </div>
+                          
+                          <div className="flex items-center justify-between flex-1 min-w-0">
                             <div className="flex flex-col items-center justify-center min-w-[48px]">
                               <Clock className="w-3 h-3 text-blue-500 mb-0.5" strokeWidth={2} />
                               <div className="text-white font-bold text-xs leading-none">{time}</div>
