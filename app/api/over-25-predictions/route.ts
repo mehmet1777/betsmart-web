@@ -39,6 +39,26 @@ export async function GET(request: Request) {
       return NextResponse.json({ matches: [], total: 0, mode });
     }
     
+    // Her maç için tüm modları kontrol et (badge için)
+    const allPredictions = await supabase
+      .from('over_25_predictions')
+      .select('match_id, prediction_mode')
+      .gte('match_datetime', `${todayStr}T00:00:00`)
+      .lt('match_datetime', `${tomorrowStr}T00:00:00`)
+      .execute();
+    
+    // match_id'ye göre hangi modlarda olduğunu map'le
+    const matchModes: Record<string, string[]> = {};
+    if (allPredictions.data) {
+      for (const pred of allPredictions.data) {
+        const matchId = pred.match_id;
+        if (!matchModes[matchId]) {
+          matchModes[matchId] = [];
+        }
+        matchModes[matchId].push(pred.prediction_mode);
+      }
+    }
+    
     // Sonuçları formatla
     const formattedMatches = predictions.map(pred => ({
       id: pred.match_id,
@@ -61,7 +81,8 @@ export async function GET(request: Request) {
       expected_goals: pred.expected_total_goals || 0,
       confidence_score: pred.confidence_score || 0,
       analysis_reasons: pred.analysis_reasons,
-      ai_commentary: pred.ai_commentary
+      ai_commentary: pred.ai_commentary,
+      available_modes: matchModes[pred.match_id] || [mode] // Hangi modlarda var
     }));
     
     return NextResponse.json({

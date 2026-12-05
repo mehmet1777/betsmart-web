@@ -25,6 +25,7 @@ interface Match {
   confidence_score?: number;
   analysis_reasons?: any;
   ai_commentary?: string;
+  available_modes?: string[]; // 🆕 Hangi modlarda var
 }
 
 interface APIResponse {
@@ -536,11 +537,36 @@ export default function IkiBucutUst() {
                     const time = formatTime(match.match_datetime);
                     const date = formatDate(match.match_datetime);
                     
+                    // 🆕 Mode badge'lerini hazırla
+                    const availableModes = match.available_modes || [mode];
+                    const hasElmas = availableModes.includes('elmas');
+                    const hasAltin = availableModes.includes('altin');
+                    const hasGumus = availableModes.includes('gumus');
+                    
                     return (
                       <div
                         key={match.id}
-                        className="bg-gradient-to-br from-[#13111C] to-[#0D0B14] rounded-3xl overflow-hidden border border-[#F59E0B]/20 hover:border-[#F59E0B]/40 transition-all duration-300"
+                        className="bg-gradient-to-br from-[#13111C] to-[#0D0B14] rounded-3xl overflow-hidden border border-[#F59E0B]/20 hover:border-[#F59E0B]/40 transition-all duration-300 relative"
                       >
+                        {/* 🆕 Mode Badges (sağ üst köşe) */}
+                        <div className="absolute top-2 right-2 flex gap-1 z-10">
+                          {hasElmas && (
+                            <div className="w-5 h-5 rounded-full bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center" title="Elmas modunda">
+                              <span className="text-[10px]">💎</span>
+                            </div>
+                          )}
+                          {hasAltin && (
+                            <div className="w-5 h-5 rounded-full bg-amber-500/20 border border-amber-400/50 flex items-center justify-center" title="Altın modunda">
+                              <span className="text-[10px]">🥇</span>
+                            </div>
+                          )}
+                          {hasGumus && (
+                            <div className="w-5 h-5 rounded-full bg-gray-500/20 border border-gray-400/50 flex items-center justify-center" title="Gümüş modunda">
+                              <span className="text-[10px]">🥈</span>
+                            </div>
+                          )}
+                        </div>
+                        
                         {/* Match Row */}
                         <div
                           onClick={() => toggleExpand(match.id)}
@@ -739,11 +765,36 @@ export default function IkiBucutUst() {
                     const time = formatTime(match.match_datetime);
                     const date = formatDate(match.match_datetime);
                     
+                    // 🆕 Mode badge'lerini hazırla
+                    const availableModes = match.available_modes || [mode];
+                    const hasElmas = availableModes.includes('elmas');
+                    const hasAltin = availableModes.includes('altin');
+                    const hasGumus = availableModes.includes('gumus');
+                    
                     return (
                       <div
                         key={match.id}
-                        className="bg-gradient-to-br from-[#13111C] to-[#0D0B14] rounded-3xl overflow-hidden border border-blue-500/20 hover:border-blue-500/40 transition-all duration-300"
+                        className="bg-gradient-to-br from-[#13111C] to-[#0D0B14] rounded-3xl overflow-hidden border border-blue-500/20 hover:border-blue-500/40 transition-all duration-300 relative"
                       >
+                        {/* 🆕 Mode Badges (sağ üst köşe) */}
+                        <div className="absolute top-2 right-2 flex gap-1 z-10">
+                          {hasElmas && (
+                            <div className="w-5 h-5 rounded-full bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center" title="Elmas modunda">
+                              <span className="text-[10px]">💎</span>
+                            </div>
+                          )}
+                          {hasAltin && (
+                            <div className="w-5 h-5 rounded-full bg-amber-500/20 border border-amber-400/50 flex items-center justify-center" title="Altın modunda">
+                              <span className="text-[10px]">🥇</span>
+                            </div>
+                          )}
+                          {hasGumus && (
+                            <div className="w-5 h-5 rounded-full bg-gray-500/20 border border-gray-400/50 flex items-center justify-center" title="Gümüş modunda">
+                              <span className="text-[10px]">🥈</span>
+                            </div>
+                          )}
+                        </div>
+                        
                         <div
                           onClick={() => toggleExpand(match.id)}
                           className="p-3 cursor-pointer"
