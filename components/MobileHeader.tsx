@@ -48,7 +48,7 @@ export default function MobileHeader({ onNotificationClick, onSearchClick, notif
       <link rel="preload" as="image" href="/menu-skor-tahmini.png" />
       <link rel="preload" as="image" href="/menu-25-ust.png" />
 
-      <header className="fixed top-0 left-0 right-0 z-50 bg-bg-app gradient-header border-b border-border-color safe-top">
+      <header className="fixed top-0 left-0 right-0 z-50 bg-bg-app gradient-header border-b border-border-color">
         <div className="flex items-center justify-between px-4 py-3">
           {/* Left: Hamburger Menu + Logo */}
           <div className="flex items-center gap-3">
@@ -90,7 +90,7 @@ export default function MobileHeader({ onNotificationClick, onSearchClick, notif
         <>
           {/* Overlay */}
           <div 
-            className={`fixed inset-0 bg-black/60 backdrop-blur-sm z-40 safe-top transition-opacity duration-300 ${
+            className={`fixed inset-0 bg-black/60 backdrop-blur-sm z-40 transition-opacity duration-300 ${
               isMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
             }`}
             onClick={closeMenu}
