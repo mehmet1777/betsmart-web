@@ -13,17 +13,21 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const mode = searchParams.get('mode') || 'altin'; // elmas, altin, gumus
     
-    // Bugünün tarihini al
+    // Bugün ve yarının tarihlerini al
     const today = new Date();
     const todayStr = today.toISOString().split('T')[0];
     
-    // Yeni over_25_predictions tablosundan çek
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 2); // Bugün + yarın (2 gün)
+    const tomorrowStr = tomorrow.toISOString().split('T')[0];
+    
+    // Yeni over_25_predictions tablosundan çek (BUGÜN + YARIN)
     const { data: predictions, error } = await supabase
       .from('over_25_predictions')
       .select('*')
       .eq('prediction_mode', mode)
       .gte('match_datetime', `${todayStr}T00:00:00`)
-      .lt('match_datetime', `${todayStr}T23:59:59`)
+      .lt('match_datetime', `${tomorrowStr}T00:00:00`)
       .order('match_datetime', { ascending: true });
     
     if (error) {
