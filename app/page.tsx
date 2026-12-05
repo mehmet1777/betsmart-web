@@ -615,29 +615,28 @@ export default function Home() {
       {/* PWA Install Prompt - Premium 2026 Experience */}
       <PWAInstallPrompt />
 
-      {/* Mobile Header */}
-      <div className="relative">
-        <MobileHeader 
-          onNotificationClick={() => setIsNotificationOpen(!isNotificationOpen)}
-          onSearchClick={() => setIsSearchModalOpen(true)}
-          notificationCount={smartRecommendations.length}
-        />
-        
-        {/* Subtle Loading Bar */}
-        {analyzing && (
-          <div className="fixed top-[60px] left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-[#8B5CF6] to-transparent z-50 animate-pulse">
-            <div className="h-full bg-[#8B5CF6] animate-[shimmer_1.5s_ease-in-out_infinite]" 
-                 style={{
-                   background: 'linear-gradient(90deg, transparent 0%, #8B5CF6 50%, transparent 100%)',
-                   backgroundSize: '200% 100%',
-                   animation: 'shimmer 1.5s ease-in-out infinite'
-                 }}
-            />
-          </div>
-        )}
-        
-        {/* Notification Dropdown */}
-        <div className="fixed top-14 right-4 z-50">
+      {/* Mobile Header - Direct child, no wrapper! */}
+      <MobileHeader 
+        onNotificationClick={() => setIsNotificationOpen(!isNotificationOpen)}
+        onSearchClick={() => setIsSearchModalOpen(true)}
+        notificationCount={smartRecommendations.length}
+      />
+      
+      {/* Subtle Loading Bar */}
+      {analyzing && (
+        <div className="fixed top-[60px] left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-[#8B5CF6] to-transparent z-50 animate-pulse">
+          <div className="h-full bg-[#8B5CF6] animate-[shimmer_1.5s_ease-in-out_infinite]" 
+               style={{
+                 background: 'linear-gradient(90deg, transparent 0%, #8B5CF6 50%, transparent 100%)',
+                 backgroundSize: '200% 100%',
+                 animation: 'shimmer 1.5s ease-in-out infinite'
+               }}
+          />
+        </div>
+      )}
+      
+      {/* Notification Dropdown */}
+      <div className="fixed top-14 right-4 z-50">
           <NotificationDropdown
             isOpen={isNotificationOpen}
             totalMatches={filteredMatches.length}
@@ -667,7 +666,6 @@ export default function Home() {
             />
           )}
         </div>
-      </div>
 
       {/* Sidebar - Kaldırıldı */}
 
