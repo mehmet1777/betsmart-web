@@ -220,17 +220,35 @@ export default function IkiBucutUst() {
       }
     });
     
-    // 🆕 Badge'e göre sıralama
+    // 🆕 Badge'e göre sıralama (EXCLUSIVE)
     const sortByBadgeFilter = (list: Match[]) => {
       if (!sortByBadge) return list;
       
       return [...list].sort((a, b) => {
-        const aHasBadge = a.available_modes?.includes(sortByBadge) || false;
-        const bHasBadge = b.available_modes?.includes(sortByBadge) || false;
+        const aModes = a.available_modes || [];
+        const bModes = b.available_modes || [];
         
-        // Badge olanlar üstte
-        if (aHasBadge && !bHasBadge) return -1;
-        if (!aHasBadge && bHasBadge) return 1;
+        // Exclusive: Sadece bu badge'de OLUP diğerlerinde OLMAYAN
+        let aIsExclusive = false;
+        let bIsExclusive = false;
+        
+        if (sortByBadge === 'elmas') {
+          // Elmas'ta var, ama Altın/Gümüş'te yok mu?
+          aIsExclusive = aModes.includes('elmas') && !aModes.includes('altin') && !aModes.includes('gumus');
+          bIsExclusive = bModes.includes('elmas') && !bModes.includes('altin') && !bModes.includes('gumus');
+        } else if (sortByBadge === 'altin') {
+          // Altın'da var, ama Elmas/Gümüş'te yok mu?
+          aIsExclusive = aModes.includes('altin') && !aModes.includes('elmas') && !aModes.includes('gumus');
+          bIsExclusive = bModes.includes('altin') && !bModes.includes('elmas') && !bModes.includes('gumus');
+        } else if (sortByBadge === 'gumus') {
+          // Gümüş'te var, ama Elmas/Altın'da yok mu?
+          aIsExclusive = aModes.includes('gumus') && !aModes.includes('elmas') && !aModes.includes('altin');
+          bIsExclusive = bModes.includes('gumus') && !bModes.includes('elmas') && !bModes.includes('altin');
+        }
+        
+        // Exclusive olanlar üstte
+        if (aIsExclusive && !bIsExclusive) return -1;
+        if (!aIsExclusive && bIsExclusive) return 1;
         return 0;
       });
     };
@@ -563,7 +581,7 @@ export default function IkiBucutUst() {
                           ? 'bg-cyan-500/30 text-cyan-300 border border-cyan-400/50'
                           : 'bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10'
                       }`}
-                      title="Elmas olanları üstte göster"
+                      title="Sadece Elmas olanları üstte göster"
                     >
                       💎
                     </button>
@@ -574,7 +592,7 @@ export default function IkiBucutUst() {
                           ? 'bg-amber-500/30 text-amber-300 border border-amber-400/50'
                           : 'bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10'
                       }`}
-                      title="Altın olanları üstte göster"
+                      title="Sadece Altın olanları üstte göster"
                     >
                       🥇
                     </button>
@@ -585,7 +603,7 @@ export default function IkiBucutUst() {
                           ? 'bg-gray-500/30 text-gray-300 border border-gray-400/50'
                           : 'bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10'
                       }`}
-                      title="Gümüş olanları üstte göster"
+                      title="Sadece Gümüş olanları üstte göster"
                     >
                       🥈
                     </button>
@@ -830,7 +848,7 @@ export default function IkiBucutUst() {
                           ? 'bg-cyan-500/30 text-cyan-300 border border-cyan-400/50'
                           : 'bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10'
                       }`}
-                      title="Elmas olanları üstte göster"
+                      title="Sadece Elmas olanları üstte göster"
                     >
                       💎
                     </button>
@@ -841,7 +859,7 @@ export default function IkiBucutUst() {
                           ? 'bg-amber-500/30 text-amber-300 border border-amber-400/50'
                           : 'bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10'
                       }`}
-                      title="Altın olanları üstte göster"
+                      title="Sadece Altın olanları üstte göster"
                     >
                       🥇
                     </button>
@@ -852,7 +870,7 @@ export default function IkiBucutUst() {
                           ? 'bg-gray-500/30 text-gray-300 border border-gray-400/50'
                           : 'bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10'
                       }`}
-                      title="Gümüş olanları üstte göster"
+                      title="Sadece Gümüş olanları üstte göster"
                     >
                       🥈
                     </button>
