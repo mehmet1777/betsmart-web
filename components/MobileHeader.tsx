@@ -23,30 +23,16 @@ export default function MobileHeader({ onNotificationClick, onSearchClick, notif
     }
   }, [isMenuOpen, isMenuMounted]);
 
-  // 🆕 Menü açıkken body scroll'u kilitle
+  // 🆕 Menü açıkken body scroll'u kilitle (sadece overflow kontrolü)
   useEffect(() => {
     if (isMenuOpen) {
-      // Scroll pozisyonunu kaydet
-      const scrollY = window.scrollY;
-      
-      // Body scroll'u kilitle
-      document.body.style.position = 'fixed';
-      document.body.style.top = `-${scrollY}px`;
-      document.body.style.width = '100%';
+      // Sadece overflow'u gizle, position ile oynama
+      const originalOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       
       return () => {
-        // Menü kapanınca scroll'u geri yükle
-        const bodyTop = document.body.style.top;
-        const scrollPosition = bodyTop ? parseInt(bodyTop) * -1 : scrollY;
-        
-        document.body.style.position = '';
-        document.body.style.top = '';
-        document.body.style.width = '';
-        document.body.style.overflow = '';
-        
-        // Scroll pozisyonunu geri getir
-        window.scrollTo(0, scrollPosition);
+        // Menü kapanınca overflow'u geri yükle
+        document.body.style.overflow = originalOverflow;
       };
     }
   }, [isMenuOpen]);
