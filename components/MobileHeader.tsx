@@ -23,6 +23,31 @@ export default function MobileHeader({ onNotificationClick, onSearchClick, notif
     }
   }, [isMenuOpen, isMenuMounted]);
 
+  // 🆕 Menü açıkken body scroll'u kilitle
+  useEffect(() => {
+    if (isMenuOpen) {
+      // Scroll pozisyonunu kaydet
+      const scrollY = window.scrollY;
+      
+      // Body scroll'u kilitle
+      document.body.style.position = 'fixed';
+      document.body.style.top = `-${scrollY}px`;
+      document.body.style.width = '100%';
+      document.body.style.overflow = 'hidden';
+      
+      return () => {
+        // Menü kapanınca scroll'u geri yükle
+        document.body.style.position = '';
+        document.body.style.top = '';
+        document.body.style.width = '';
+        document.body.style.overflow = '';
+        
+        // Scroll pozisyonunu geri getir
+        window.scrollTo(0, scrollY);
+      };
+    }
+  }, [isMenuOpen]);
+
   const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
   const closeMenu = () => setIsMenuOpen(false);
 
