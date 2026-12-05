@@ -125,22 +125,35 @@ export default function IkiBucutUst() {
   };
 
   const formatTime = (datetime: string) => {
-    // Supabase'den gelen format: "2026-12-05T18:15:00" veya "2026-12-05 18:15:00"
+    // Supabase'den gelen format: "2026-12-05T18:15:00+00:00" (UTC)
     if (!datetime) return '00:00';
     
-    // ISO formatı kontrolü
-    if (datetime.includes('T')) {
-      const timePart = datetime.split('T')[1];
-      return timePart ? timePart.substring(0, 5) : '00:00';
+    try {
+      // ISO formatı kontrolü
+      if (datetime.includes('T')) {
+        // Parse UTC datetime
+        const utcDate = new Date(datetime);
+        
+        // Türkiye saatine çevir (+3 saat)
+        const turkeyDate = new Date(utcDate.getTime() + (3 * 60 * 60 * 1000));
+        
+        // HH:MM formatında döndür
+        const hours = turkeyDate.getUTCHours().toString().padStart(2, '0');
+        const minutes = turkeyDate.getUTCMinutes().toString().padStart(2, '0');
+        
+        return `${hours}:${minutes}`;
+      }
+      
+      // Space formatı kontrolü (eski format)
+      if (datetime.includes(' ')) {
+        const parts = datetime.split(' ');
+        return parts[1] ? parts[1].substring(0, 5) : '00:00';
+      }
+      
+      return datetime;
+    } catch (e) {
+      return '00:00';
     }
-    
-    // Space formatı kontrolü
-    if (datetime.includes(' ')) {
-      const parts = datetime.split(' ');
-      return parts[1] ? parts[1].substring(0, 5) : '00:00';
-    }
-    
-    return datetime;
   };
 
   const formatDate = (datetime: string) => {
