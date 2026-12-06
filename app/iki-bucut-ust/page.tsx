@@ -76,7 +76,7 @@ export default function IkiBucutUst() {
       fetchAllModeCounts();
       fetchMatches();
     }
-  }, [isAuthenticated, mode]);
+  }, [isAuthenticated, mode, selectedFilterMode]); // 🆕 selectedFilterMode değişince yenile
 
   // 🆕 İlk yüklemede KATKI moduyla otomatik analiz
   useEffect(() => {
@@ -121,11 +121,11 @@ export default function IkiBucutUst() {
   };
 
   const fetchAllModeCounts = async () => {
-    // Her mod için paralel istek at
+    // Her mod için paralel istek at (mevcut filterMode ile)
     const modes: Mode[] = ['elmas', 'altin', 'gumus'];
     const timestamp = Date.now(); // Cache bypass
     const promises = modes.map(m => 
-      fetch(`/api/over-25-predictions?mode=${m}&_t=${timestamp}`, { cache: 'no-store' })
+      fetch(`/api/over-25-predictions?mode=${m}&filterMode=${selectedFilterMode}&_t=${timestamp}`, { cache: 'no-store' })
         .then(res => res.json())
         .then(data => ({ mode: m, count: data.total || 0 }))
         .catch(() => ({ mode: m, count: 0 }))
@@ -144,7 +144,7 @@ export default function IkiBucutUst() {
     setLoading(true);
     try {
       const timestamp = Date.now(); // Cache bypass
-      const response = await fetch(`/api/over-25-predictions?mode=${mode}&_t=${timestamp}`, {
+      const response = await fetch(`/api/over-25-predictions?mode=${mode}&filterMode=${selectedFilterMode}&_t=${timestamp}`, {
         cache: 'no-store'
       });
       const data: APIResponse = await response.json();
@@ -160,39 +160,7 @@ export default function IkiBucutUst() {
     }
   };
 
-  const applyFilterAndReanalyze = async () => {
-    setLoading(true);
-    setShowSettings(false);
-    
-    try {
-      // 1. Backend'e Python analizini tetikle
-      console.log(`🔄 Yeniden analiz başlatılıyor: filterMode=${selectedFilterMode}`);
-      
-      const response = await fetch('/api/over-25-predictions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ filterMode: selectedFilterMode })
-      });
-      
-      const result = await response.json();
-      
-      if (result.success) {
-        console.log('✅ Analiz tamamlandı, veriler çekiliyor...');
-        
-        // 2. Mod sayaçlarını ve maçları yenile
-        await fetchAllModeCounts();
-        await fetchMatches();
-      } else {
-        console.error('❌ Analiz hatası:', result.error);
-        alert('Analiz sırasında bir hata oluştu. Lütfen tekrar deneyin.');
-      }
-    } catch (error) {
-      console.error('❌ İstek hatası:', error);
-      alert('Bağlantı hatası. Lütfen tekrar deneyin.');
-    } finally {
-      setLoading(false);
-    }
-  };
+  
 
   const formatTime = (datetime: string) => {
     // Supabase'den gelen format: "2026-12-05T18:15:00+00:00" (UTC)
@@ -1320,10 +1288,10 @@ export default function IkiBucutUst() {
 
             {/* Apply Button */}
             <button
-              onClick={applyFilterAndReanalyze}
-              disabled={loading}
-              className="w-full py-3 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white font-bold rounded-xl transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
-              {loading ? 'Analiz Ediliyor...' : 'Uygula ve Yenile'}
+              onClick={() => setShowSettings(false)}
+              
+              className="w-full py-3 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white font-bold rounded-xl transition-all shadow-lg ">
+              Tamam
             </button>
           </div>
         </div>

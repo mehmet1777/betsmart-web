@@ -343,25 +343,26 @@ def analyze_all_matches(filter_mode='strict'):
     try:
         supabase = get_supabase_client()
         
-        # 🗑️ CLEANUP: Bugün+Yarın tüm tahminleri sil (yeniden oluşturacağız)
+        # 🗑️ CLEANUP: Bugün+Yarın bu filter_mode'daki tahminleri sil (yeniden oluşturacağız)
         try:
             from datetime import timedelta
             today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
             tomorrow = today + timedelta(days=1)
             day_after = today + timedelta(days=2)
             
-            print(f"🗑️  Bugün+Yarın tahminleri temizleniyor (yeniden oluşturulacak)...")
+            print(f"🗑️  Bugün+Yarın {filter_mode.upper()} tahminleri temizleniyor...")
             
-            # Bugün ve yarının tahminlerini tamamen sil
+            # Sadece bu filter_mode'daki bugün ve yarının tahminlerini sil
             delete_result = supabase.table('over_25_predictions')\
                 .delete()\
+                .eq('filter_mode', filter_mode)\
                 .gte('match_datetime', today.isoformat())\
                 .lt('match_datetime', day_after.isoformat())\
                 .execute()
             
-            print(f"   ✅ Bugün+Yarın tahminleri temizlendi")
+            print(f"   ✅ {filter_mode.upper()} modu için bugün+yarın tahminleri temizlendi")
             
-            # Eski tahminleri de sil (geçmiş tarihler)
+            # Eski tahminleri de sil (geçmiş tarihler - tüm modlar)
             old_delete = supabase.table('over_25_predictions')\
                 .delete()\
                 .lt('match_datetime', today.isoformat())\
@@ -493,6 +494,7 @@ def analyze_all_matches(filter_mode='strict'):
                     'league_name': league_name,
                     'match_datetime': match.get('match_datetime'),
                     'prediction_mode': mode,
+                    'filter_mode': filter_mode,  # 🆕 Hangi modla analiz edildi
                     'season_home_attack': match.get('season_home_attack', 0),
                     'season_home_defense': match.get('season_home_defense', 0),
                     'season_away_attack': match.get('season_away_attack', 0),
@@ -516,7 +518,7 @@ def analyze_all_matches(filter_mode='strict'):
                 # Upsert (insert or update)
                 try:
                     supabase.table('over_25_predictions')\
-                        .upsert(record, on_conflict='match_id,prediction_mode')\
+                        .upsert(record, on_conflict='match_id,prediction_mode,filter_mode')\
                         .execute()
                     total_saved += 1
                 except Exception as e:
