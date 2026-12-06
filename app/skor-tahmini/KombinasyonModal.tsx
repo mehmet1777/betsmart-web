@@ -40,6 +40,21 @@ interface KombinasyonModalProps {
   predictions: Prediction[];
 }
 
+// Majör ligler listesi (component dışında - sabit)
+const MAJOR_LEAGUES = [
+  'Premier Lig',
+  'La Liga',
+  'Bundesliga',
+  'Serie A',
+  'Ligue 1',
+  'Süper Lig',
+  'Şampiyonlar Ligi',
+  'Avrupa Ligi',
+  'Premier League',
+  'Primera Division',
+  'Turkish Super Lig'
+];
+
 export default function KombinasyonModal({ isOpen, onClose, predictions }: KombinasyonModalProps) {
   const [step, setStep] = useState<'select' | 'coupons'>('select');
   const [selectedMatches, setSelectedMatches] = useState<Prediction[]>([]);
@@ -51,23 +66,6 @@ export default function KombinasyonModal({ isOpen, onClose, predictions }: Kombi
   const [searchQuery, setSearchQuery] = useState('');
   const [leagueFilter, setLeagueFilter] = useState<'all' | 'major' | 'other'>('all');
 
-  if (!isOpen) return null;
-
-  // Majör ligler listesi
-  const majorLeagues = [
-    'Premier Lig',
-    'La Liga',
-    'Bundesliga',
-    'Serie A',
-    'Ligue 1',
-    'Süper Lig',
-    'Şampiyonlar Ligi',
-    'Avrupa Ligi',
-    'Premier League',
-    'Primera Division',
-    'Turkish Super Lig'
-  ];
-
   // Filtrelenmiş maçlar
   const filteredPredictions = useMemo(() => {
     let filtered = predictions;
@@ -75,11 +73,11 @@ export default function KombinasyonModal({ isOpen, onClose, predictions }: Kombi
     // Lig filtresi
     if (leagueFilter === 'major') {
       filtered = filtered.filter(p => 
-        majorLeagues.some(league => p.league.toLowerCase().includes(league.toLowerCase()))
+        MAJOR_LEAGUES.some(league => p.league.toLowerCase().includes(league.toLowerCase()))
       );
     } else if (leagueFilter === 'other') {
       filtered = filtered.filter(p => 
-        !majorLeagues.some(league => p.league.toLowerCase().includes(league.toLowerCase()))
+        !MAJOR_LEAGUES.some(league => p.league.toLowerCase().includes(league.toLowerCase()))
       );
     }
 
@@ -96,11 +94,16 @@ export default function KombinasyonModal({ isOpen, onClose, predictions }: Kombi
     return filtered;
   }, [predictions, leagueFilter, searchQuery]);
 
-  const majorCount = predictions.filter(p => 
-    majorLeagues.some(league => p.league.toLowerCase().includes(league.toLowerCase()))
-  ).length;
+  const majorCount = useMemo(() => 
+    predictions.filter(p => 
+      MAJOR_LEAGUES.some(league => p.league.toLowerCase().includes(league.toLowerCase()))
+    ).length,
+    [predictions]
+  );
   
   const otherCount = predictions.length - majorCount;
+
+  if (!isOpen) return null;
 
   const toggleMatchSelection = (match: Prediction) => {
     if (selectedMatches.find(m => m.match_uuid === match.match_uuid)) {
@@ -334,7 +337,7 @@ export default function KombinasyonModal({ isOpen, onClose, predictions }: Kombi
                   filteredPredictions.map((pred) => {
                     const isSelected = !!selectedMatches.find(m => m.match_uuid === pred.match_uuid);
                     const isDisabled = !isSelected && selectedMatches.length >= 2;
-                    const isMajor = majorLeagues.some(league => pred.league.toLowerCase().includes(league.toLowerCase()));
+                    const isMajor = MAJOR_LEAGUES.some(league => pred.league.toLowerCase().includes(league.toLowerCase()));
 
                     return (
                       <button
