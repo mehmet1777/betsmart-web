@@ -119,11 +119,11 @@ export default function KombinasyonModal({ isOpen, onClose, predictions }: Kombi
     const match1 = selectedMatches[0];
     const match2 = selectedMatches[1];
 
-    let text = `🎯 BetSmart İY/MS Kuponları\n\n`;
+    let text = `🎯 BetSmart İY/MS Skor Kuponları\n\n`;
     text += `📅 ${match1.home_team} - ${match1.away_team} (${formatTime(match1.datetime)})\n`;
     text += `📅 ${match2.home_team} - ${match2.away_team} (${formatTime(match2.datetime)})\n\n`;
 
-    coupons.forEach((coupon, idx) => {
+    coupons.forEach((coupon) => {
       text += `Kupon ${coupon.id}:\n`;
       text += `  Maç 1: İY ${coupon.match1.iy} / MS ${coupon.match1.ms}\n`;
       text += `  Maç 2: İY ${coupon.match2.iy} / MS ${coupon.match2.ms}\n`;
@@ -261,26 +261,24 @@ export default function KombinasyonModal({ isOpen, onClose, predictions }: Kombi
                       {/* Match 1 */}
                       <div className="text-sm">
                         <div className="text-gray-400 text-xs mb-1">{selectedMatches[0].home_team} - {selectedMatches[0].away_team}</div>
-                        <div className="flex items-center gap-2">
-                          <span className="px-2 py-1 bg-white/10 rounded text-xs font-semibold text-white">
-                            İY: {coupon.match1.iy}
-                          </span>
-                          <span className="px-2 py-1 bg-white/10 rounded text-xs font-semibold text-white">
-                            MS: {coupon.match1.ms}
-                          </span>
+                        <div className="flex items-center gap-2 text-white font-semibold">
+                          <span className="text-xs text-gray-500">İY:</span>
+                          <span>{coupon.match1.iy}</span>
+                          <span className="text-gray-600">/</span>
+                          <span className="text-xs text-gray-500">MS:</span>
+                          <span>{coupon.match1.ms}</span>
                         </div>
                       </div>
 
                       {/* Match 2 */}
                       <div className="text-sm">
                         <div className="text-gray-400 text-xs mb-1">{selectedMatches[1].home_team} - {selectedMatches[1].away_team}</div>
-                        <div className="flex items-center gap-2">
-                          <span className="px-2 py-1 bg-white/10 rounded text-xs font-semibold text-white">
-                            İY: {coupon.match2.iy}
-                          </span>
-                          <span className="px-2 py-1 bg-white/10 rounded text-xs font-semibold text-white">
-                            MS: {coupon.match2.ms}
-                          </span>
+                        <div className="flex items-center gap-2 text-white font-semibold">
+                          <span className="text-xs text-gray-500">İY:</span>
+                          <span>{coupon.match2.iy}</span>
+                          <span className="text-gray-600">/</span>
+                          <span className="text-xs text-gray-500">MS:</span>
+                          <span>{coupon.match2.ms}</span>
                         </div>
                       </div>
                     </div>

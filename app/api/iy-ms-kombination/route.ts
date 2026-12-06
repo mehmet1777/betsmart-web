@@ -12,14 +12,13 @@ interface Prediction {
   first_half_home_expected?: number;
   first_half_away_expected?: number;
   first_half_total_expected?: number;
+  predicted_scores?: string[]; // Mevcut sistemden gelen skor tahminleri
 }
 
-interface IYMSPrediction {
-  iy: '1' | 'X' | '2';
-  ms: '1' | 'X' | '2';
+interface ScoreCombination {
+  iy_score: string; // "1-0"
+  ms_score: string; // "2-1"
   probability: number;
-  iy_confidence: number;
-  ms_confidence: number;
 }
 
 export async function POST(request: Request) {
@@ -35,12 +34,12 @@ export async function POST(request: Request) {
 
     const [match1, match2] = matches as Prediction[];
 
-    // Her maç için İY/MS tahminleri üret
-    const match1Predictions = generateIYMSPredictions(match1);
-    const match2Predictions = generateIYMSPredictions(match2);
+    // Her maç için skor kombinasyonları üret
+    const match1Combos = generateScoreCombinations(match1);
+    const match2Combos = generateScoreCombinations(match2);
 
-    // 20 kupon oluştur (10 benim, 10 ortak)
-    const coupons = generateCoupons(match1, match2, match1Predictions, match2Predictions);
+    // 20 kupon oluştur
+    const coupons = createCoupons(match1, match2, match1Combos, match2Combos);
 
     return NextResponse.json({
       success: true,
@@ -67,187 +66,174 @@ export async function POST(request: Request) {
 }
 
 /**
- * İY/MS tahminlerini üret - Mevcut skor tahmin sisteminin verilerini kullan
+ * Bir maç için İY/MS skor kombinasyonları üret
+ * Öncelikli maç sonu skorları: 2-1, 1-2
  */
-function generateIYMSPredictions(match: Prediction): IYMSPrediction[] {
-  const predictions: IYMSPrediction[] = [];
+function generateScoreCombinations(match: Prediction): ScoreCombination[] {
+  const homeExpected = Math.round(match.home_expected_goal || 1);
+  const awayExpected = Math.round(match.away_expected_goal || 1);
+  const iyHomeExpected = Math.round(match.first_half_home_expected || 0.5);
+  const iyAwayExpected = Math.round(match.first_half_away_expected || 0.5);
   
-  // İlk Yarı tahmini
-  const iy = predictFirstHalf(match);
+  const combinations: ScoreCombination[] = [];
   
-  // Maç Sonucu tahmini
-  const ms = predictFullTime(match);
+  // Öncelikli maç sonu skorları
+  const priorityScores = ['2-1', '1-2'];
   
-  // Kombinasyonları oluştur ve olasılık hesapla
-  for (const iyPred of iy) {
-    for (const msPred of ms) {
-      // Ortak olasılık (bağımsız olaylar çarpımı)
-      const combinedProb = (iyPred.probability * msPred.probability) / 100;
+  // Diğer muhtemel skorlar (mevcut tahminlere göre)
+  const otherScores = [
+    `${homeExpected}-${awayExpected}`,
+    `${homeExpected + 1}-${awayExpected}`,
+    `${homeExpected}-${awayExpected + 1}`,
+    '1-0', '0-1', '2-0', '0-2', '1-1', '2-2', '3-1', '1-3'
+  ];
+  
+  // Önce öncelikli skorlar
+  for (const msScore of priorityScores) {
+    const combos = generateIYForMS(msScore, iyHomeExpected, iyAwayExpected);
+    combinations.push(...combos.map(c => ({ ...c, probability: c.probability * 1.2 }))); // Öncelikli olduğu için bonus
+  }
+  
+  // Sonra diğer skorlar
+  for (const msScore of otherScores) {
+    if (!priorityScores.includes(msScore)) {
+      const combos = generateIYForMS(msScore, iyHomeExpected, iyAwayExpected);
+      combinations.push(...combos);
+    }
+  }
+  
+  // Olasılığa göre sırala ve normalize et
+  combinations.sort((a, b) => b.probability - a.probability);
+  
+  // Tekrar edenleri temizle
+  const unique = Array.from(new Map(
+    combinations.map(c => [`${c.iy_score}-${c.ms_score}`, c])
+  ).values());
+  
+  return unique.slice(0, 15); // Her maç için en iyi 15 kombinasyon
+}
+
+/**
+ * Bir maç sonu skoru için uygun ilk yarı skorları üret
+ */
+function generateIYForMS(msScore: string, iyHomeExpected: number, iyAwayExpected: number): ScoreCombination[] {
+  const [msHome, msAway] = msScore.split('-').map(Number);
+  const combinations: ScoreCombination[] = [];
+  
+  // İlk yarı skoru maç sonundan büyük olamaz
+  for (let iyHome = 0; iyHome <= msHome; iyHome++) {
+    for (let iyAway = 0; iyAway <= msAway; iyAway++) {
+      const iyScore = `${iyHome}-${iyAway}`;
       
-      predictions.push({
-        iy: iyPred.result,
-        ms: msPred.result,
-        probability: Math.round(combinedProb * 100) / 100,
-        iy_confidence: iyPred.confidence,
-        ms_confidence: msPred.confidence
+      // Olasılık hesapla
+      let probability = 100;
+      
+      // İY skorunun beklenen değere yakınlığı
+      const iyHomeDiff = Math.abs(iyHome - iyHomeExpected);
+      const iyAwayDiff = Math.abs(iyAway - iyAwayExpected);
+      probability -= (iyHomeDiff + iyAwayDiff) * 10;
+      
+      // 0-0 ilk yarı her zaman olası
+      if (iyScore === '0-0') {
+        probability += 20;
+      }
+      
+      // İlk yarı skorunun maç sonuna oranı
+      const iyTotal = iyHome + iyAway;
+      const msTotal = msHome + msAway;
+      const ratio = msTotal > 0 ? iyTotal / msTotal : 0;
+      
+      // Mantıklı oran: 0.3-0.7 arası ideal
+      if (ratio >= 0.3 && ratio <= 0.7) {
+        probability += 20;
+      } else if (ratio < 0.3) {
+        probability += 10; // Düşük skorlu ilk yarı da olası
+      }
+      
+      // İlk yarı = Maç sonu (erken bitmiş gibi)
+      if (iyScore === msScore) {
+        probability -= 30; // Daha az olası
+      }
+      
+      combinations.push({
+        iy_score: iyScore,
+        ms_score: msScore,
+        probability: Math.max(probability, 10) // Minimum 10
       });
     }
   }
   
-  // Olasılığa göre sırala (yüksekten düşüğe)
-  return predictions.sort((a, b) => b.probability - a.probability);
+  return combinations.sort((a, b) => b.probability - a.probability);
 }
 
 /**
- * İlk Yarı tahmini üret
+ * 20 kupon oluştur
  */
-function predictFirstHalf(match: Prediction) {
-  const homeExpected = match.first_half_home_expected || 0;
-  const awayExpected = match.first_half_away_expected || 0;
-  const totalExpected = match.first_half_total_expected || 0;
-  
-  const diff = homeExpected - awayExpected;
-  
-  // Her zaman 3 sonuç üret (1, X, 2)
-  let prob1 = 33, probX = 34, prob2 = 33;
-  
-  // Ev sahibi favori
-  if (diff > 0.3) {
-    const strength = Math.min(diff / 0.8, 1); // 0-1 arası normalize
-    prob1 = 40 + strength * 30; // 40-70%
-    probX = 30 - strength * 10; // 30-20%
-    prob2 = 30 - strength * 20; // 30-10%
-  }
-  // Deplasman favori
-  else if (diff < -0.3) {
-    const strength = Math.min(Math.abs(diff) / 0.8, 1);
-    prob1 = 30 - strength * 20; // 30-10%
-    probX = 30 - strength * 10; // 30-20%
-    prob2 = 40 + strength * 30; // 40-70%
-  }
-  // Dengeli
-  else {
-    prob1 = 30;
-    probX = 40;
-    prob2 = 30;
-  }
-  
-  // Normalize (toplam 100 olsun)
-  const total = prob1 + probX + prob2;
-  prob1 = (prob1 / total) * 100;
-  probX = (probX / total) * 100;
-  prob2 = (prob2 / total) * 100;
-  
-  return [
-    { result: '1' as const, probability: Math.round(prob1 * 100) / 100, confidence: Math.round(prob1) },
-    { result: 'X' as const, probability: Math.round(probX * 100) / 100, confidence: Math.round(probX) },
-    { result: '2' as const, probability: Math.round(prob2 * 100) / 100, confidence: Math.round(prob2) }
-  ];
-}
-
-/**
- * Maç Sonucu tahmini üret
- */
-function predictFullTime(match: Prediction) {
-  const homeExpected = match.home_expected_goal || 0;
-  const awayExpected = match.away_expected_goal || 0;
-  const totalExpected = match.total_expected_goal || 0;
-  
-  const diff = homeExpected - awayExpected;
-  
-  // Her zaman 3 sonuç üret (1, X, 2)
-  let prob1 = 33, probX = 34, prob2 = 33;
-  
-  // Ev sahibi favori
-  if (diff > 0.4) {
-    const strength = Math.min(diff / 1.2, 1); // 0-1 arası normalize
-    prob1 = 35 + strength * 40; // 35-75%
-    probX = 30 - strength * 10; // 30-20%
-    prob2 = 35 - strength * 30; // 35-5%
-  }
-  // Deplasman favori
-  else if (diff < -0.4) {
-    const strength = Math.min(Math.abs(diff) / 1.2, 1);
-    prob1 = 35 - strength * 30; // 35-5%
-    probX = 30 - strength * 10; // 30-20%
-    prob2 = 35 + strength * 40; // 35-75%
-  }
-  // Dengeli
-  else {
-    prob1 = 35;
-    probX = 30;
-    prob2 = 35;
-  }
-  
-  // Normalize (toplam 100 olsun)
-  const total = prob1 + probX + prob2;
-  prob1 = (prob1 / total) * 100;
-  probX = (probX / total) * 100;
-  prob2 = (prob2 / total) * 100;
-  
-  return [
-    { result: '1' as const, probability: Math.round(prob1 * 100) / 100, confidence: Math.round(prob1) },
-    { result: 'X' as const, probability: Math.round(probX * 100) / 100, confidence: Math.round(probX) },
-    { result: '2' as const, probability: Math.round(prob2 * 100) / 100, confidence: Math.round(prob2) }
-  ];
-}
-
-/**
- * Mantıksal çelişki kontrolü
- */
-function isLogicalConflict(iy: any, ms: any): boolean {
-  // İY'de beraberse MS'de de beraberlik olasılığı daha yüksek (ama zorunlu değil)
-  // İY'de bir taraf kazanıyorsa, MS'de diğer tarafın kazanması çok düşük olasılıklı
-  
-  // Şu an çok katı kontrol yapmıyoruz, kombinasyon çeşitliliği için
-  return false;
-}
-
-/**
- * 20 kupon oluştur (10 benim, 10 ortak)
- */
-function generateCoupons(
+function createCoupons(
   match1: Prediction,
   match2: Prediction,
-  match1Preds: IYMSPrediction[],
-  match2Preds: IYMSPrediction[]
+  match1Combos: ScoreCombination[],
+  match2Combos: ScoreCombination[]
 ) {
-  const allCombinations: any[] = [];
+  const allCoupons: any[] = [];
   
-  // Tüm kombinasyonları üret ve olasılık hesapla
-  for (const m1Pred of match1Preds) {
-    for (const m2Pred of match2Preds) {
-      const combinedProb = m1Pred.probability * m2Pred.probability;
+  // Tüm kombinasyonları üret
+  for (const m1 of match1Combos) {
+    for (const m2 of match2Combos) {
+      const totalProb = (m1.probability * m2.probability) / 100;
       
-      allCombinations.push({
+      allCoupons.push({
         match1: {
-          iy: m1Pred.iy,
-          ms: m1Pred.ms,
-          probability: m1Pred.probability
+          iy: m1.iy_score,
+          ms: m1.ms_score,
+          probability: m1.probability
         },
         match2: {
-          iy: m2Pred.iy,
-          ms: m2Pred.ms,
-          probability: m2Pred.probability
+          iy: m2.iy_score,
+          ms: m2.ms_score,
+          probability: m2.probability
         },
-        totalProbability: Math.round(combinedProb * 100) / 100,
-        confidence: Math.round((m1Pred.iy_confidence + m1Pred.ms_confidence + m2Pred.iy_confidence + m2Pred.ms_confidence) / 4)
+        totalProbability: Math.round(totalProb * 100) / 100,
+        confidence: Math.round(totalProb)
       });
     }
   }
   
   // Olasılığa göre sırala
-  allCombinations.sort((a, b) => b.totalProbability - a.totalProbability);
+  allCoupons.sort((a, b) => b.totalProbability - a.totalProbability);
   
-  // En az 20 kombinasyon yoksa hata ver
-  if (allCombinations.length < 20) {
-    throw new Error(`Yeterli kombinasyon oluşturulamadı (${allCombinations.length}/20). Her maçta en az 3 farklı İY/MS tahmini olmalı.`);
+  // Çeşitlilik için: Aynı MS skorlu kuponları grupla
+  const diverseCoupons = [];
+  const used = new Set();
+  
+  // Önce en yüksek olasılıklıları al
+  for (const coupon of allCoupons) {
+    if (diverseCoupons.length >= 20) break;
+    
+    const key = `${coupon.match1.ms}_${coupon.match2.ms}`;
+    
+    // Aynı MS skor kombinasyonundan max 3 tane
+    const count = Array.from(used).filter(k => k === key).length;
+    if (count < 3) {
+      diverseCoupons.push(coupon);
+      used.add(key);
+    }
   }
   
-  // İlk 20'yi al ve dengeli dağıt
-  const top20 = allCombinations.slice(0, 20);
+  // Yeterli değilse kalan en iyilerden ekle
+  if (diverseCoupons.length < 20) {
+    for (const coupon of allCoupons) {
+      if (diverseCoupons.length >= 20) break;
+      if (!diverseCoupons.includes(coupon)) {
+        diverseCoupons.push(coupon);
+      }
+    }
+  }
   
-  // Dengeli dağıtım: Çift indexler bana, tek indexler ortağa
+  // En iyi 20'yi al
+  const top20 = diverseCoupons.slice(0, 20);
+  
+  // Dengeli dağıt
   const mine = [];
   const partner = [];
   
