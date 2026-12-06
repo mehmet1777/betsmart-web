@@ -341,12 +341,11 @@ def analyze_all_matches():
         except Exception as e:
             print(f"   ⚠️ Temizlik hatası: {e}")
         
-        # Bugünün maçlarını çek (match_details + future_matches JOIN)
+        # Bugünün maçlarını çek (match_details'ten)
         today = datetime.now().strftime('%Y-%m-%d')
         
-        # match_details'i çek
         response = supabase.table('match_details')\
-            .select('*')\
+            .select('*, match_uuid')\
             .gte('match_datetime', f'{today}T00:00:00')\
             .lt('match_datetime', f'{today}T23:59:59')\
             .execute()
@@ -359,7 +358,7 @@ def analyze_all_matches():
         
         # future_matches'ten league bilgilerini çek
         future_response = supabase.table('future_matches')\
-            .select('id, league')\
+            .select('match_uuid, league')\
             .gte('datetime', f'{today}T00:00:00')\
             .lt('datetime', f'{today}T23:59:59')\
             .execute()
@@ -368,7 +367,7 @@ def analyze_all_matches():
         league_map = {}
         if future_response.data:
             for fm in future_response.data:
-                league_map[str(fm['id'])] = fm.get('league', 'Bilinmeyen')
+                league_map[fm['match_uuid']] = fm.get('league', 'Bilinmeyen')
         
         print(f"📊 {len(matches)} maç analiz edilecek")
         print()
@@ -443,8 +442,8 @@ def analyze_all_matches():
                 away_avg = calculate_avg_goals(form_away.get('matches', [])[:5]) if form_away else {'for': 0, 'against': 0}
                 
                 # Kayıt verisi hazırla
-                # match_uuid'yi bul
-                match_uuid = str(match.get('match_uuid') or match.get('id'))
+                # match_uuid'yi bul ve league_map'ten lig adını al
+                match_uuid = match.get('match_uuid')
                 league_name = league_map.get(match_uuid, 'Bilinmeyen')
                 
                 record = {
