@@ -341,33 +341,44 @@ def analyze_all_matches():
         except Exception as e:
             print(f"   ⚠️ Temizlik hatası: {e}")
         
-        # Bugünün maçlarını çek (match_details'ten)
+        # Bugünün maçlarını çek (future_matches'ten başla - skor tahmini gibi)
         today = datetime.now().strftime('%Y-%m-%d')
         
-        response = supabase.table('match_details')\
-            .select('*, match_uuid')\
-            .gte('match_datetime', f'{today}T00:00:00')\
-            .lt('match_datetime', f'{today}T23:59:59')\
-            .execute()
-        
-        if not response.data:
-            print("⚠️ Bugün için maç detayı bulunamadı")
-            return {'success': False, 'message': 'Maç bulunamadı'}
-        
-        matches = response.data
-        
-        # future_matches'ten league bilgilerini çek
+        # 1. future_matches'ten bugünün maçlarını çek
         future_response = supabase.table('future_matches')\
-            .select('match_uuid, league')\
+            .select('match_uuid, home_team, away_team, league, datetime')\
             .gte('datetime', f'{today}T00:00:00')\
             .lt('datetime', f'{today}T23:59:59')\
             .execute()
         
-        # match_uuid ile league mapping oluştur
-        league_map = {}
-        if future_response.data:
-            for fm in future_response.data:
-                league_map[fm['match_uuid']] = fm.get('league', 'Bilinmeyen')
+        if not future_response.data:
+            print("⚠️ Bugün için maç bulunamadı")
+            return {'success': False, 'message': 'Maç bulunamadı'}
+        
+        # 2. match_details'ten detayları çek
+        response = supabase.table('match_details')\
+            .select('*')\
+            .gte('match_datetime', f'{today}T00:00:00')\
+            .lt('match_datetime', f'{today}T23:59:59')\
+            .execute()
+        
+        # match_uuid ile match_details mapping oluştur
+        details_map = {}
+        if response.data:
+            for detail in response.data:
+                match_uuid = detail.get('match_uuid')
+                if match_uuid:
+                    details_map[match_uuid] = detail
+        
+        # future_matches ile match_details'i birleştir
+        matches = []
+        for fm in future_response.data:
+            match_uuid = fm['match_uuid']
+            if match_uuid in details_map:
+                # match_details varsa, future_matches'ten league'i ekle
+                match_data = details_map[match_uuid].copy()
+                match_data['league'] = fm['league']  # League bilgisini future_matches'ten al
+                matches.append(match_data)
         
         print(f"📊 {len(matches)} maç analiz edilecek")
         print()
@@ -442,15 +453,15 @@ def analyze_all_matches():
                 away_avg = calculate_avg_goals(form_away.get('matches', [])[:5]) if form_away else {'for': 0, 'against': 0}
                 
                 # Kayıt verisi hazırla
-                # match_uuid'yi bul ve league_map'ten lig adını al
+                # match'ten direkt league al (future_matches'ten geldi)
                 match_uuid = match.get('match_uuid')
-                league_name = league_map.get(match_uuid, 'Bilinmeyen')
+                league_name = match.get('league', 'Bilinmeyen')
                 
                 record = {
                     'match_id': match_uuid,
                     'home_team': match.get('home_team'),
                     'away_team': match.get('away_team'),
-                    'league_name': league_name,  # future_matches'ten alınan lig adı
+                    'league_name': league_name,
                     'match_datetime': match.get('match_datetime'),
                     'prediction_mode': mode,
                     'season_home_attack': match.get('season_home_attack', 0),
