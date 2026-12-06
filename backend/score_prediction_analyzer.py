@@ -287,9 +287,11 @@ def generate_ai_commentary(stats):
     if season_note:
         commentary_parts.append(season_note)
     
-    # === İLK YARI + MAÇ SONU SKOR TAHMİNİ ===
+    # === İLK YARI + MAÇ SONU SKOR TAHMİNİ (UYUMLU KOMBİNASYONLAR) ===
     # 1. İlk Yarı tahmini
     first_half_scores = ""
+    
+    # İY verisi varsa kullan, yoksa fallback
     if first_half_home_expected > 0 and first_half_away_expected > 0:
         first_half_scores = generate_score_predictions(
             first_half_home_expected, 
@@ -297,19 +299,96 @@ def generate_ai_commentary(stats):
             first_half_total_expected, 
             away_team
         )
+    elif home_expected > 0 and away_expected > 0:
+        # Fallback: MS beklenen golün %42'si (ilk yarı genelde daha az gollü)
+        fallback_iy_home = home_expected * 0.42
+        fallback_iy_away = away_expected * 0.42
+        fallback_iy_total = fallback_iy_home + fallback_iy_away
+        
+        first_half_scores = generate_score_predictions(
+            fallback_iy_home,
+            fallback_iy_away,
+            fallback_iy_total,
+            away_team
+        )
     
     # 2. Maç Sonu tahmini
     match_end_scores = generate_score_predictions(home_expected, away_expected, total_expected, away_team)
     
-    # 3. İY ve MS skor beklentilerini ekle
-    if first_half_scores:
-        commentary_parts.append(f"**İlk Yarı Skor Beklentisi:** {first_half_scores}")
-        commentary_parts.append(f"**Maç Sonu Skor Beklentisi:** {match_end_scores}")
-    else:
-        # İlk yarı verisi yoksa sadece MS
+    # 3. Uyumlu kombinasyonları oluştur
+    if first_half_scores and match_end_scores:
+        iy_scores = parse_score_string(first_half_scores, away_team)
+        ms_scores = parse_score_string(match_end_scores, away_team)
+        
+        # En olası İY skorunu al
+        primary_iy = iy_scores[0] if iy_scores else (0, 0)
+        
+        # Bu İY skoru için uyumlu MS skorları
+        compatible_ms = [
+            ms for ms in ms_scores
+            if primary_iy[0] <= ms[0] and primary_iy[1] <= ms[1]
+        ]
+        
+        # Eğer uyumlu MS yoksa, bir sonraki İY'yi dene
+        if not compatible_ms and len(iy_scores) > 1:
+            primary_iy = iy_scores[1]
+            compatible_ms = [
+                ms for ms in ms_scores
+                if primary_iy[0] <= ms[0] and primary_iy[1] <= ms[1]
+            ]
+        
+        # Hala uyumlu yoksa fallback
+        if not compatible_ms:
+            primary_iy = (0, 0)
+            compatible_ms = ms_scores[:2]
+        
+        # Formatla
+        iy_str = f"{primary_iy[0]}-{primary_iy[1]}"
+        ms_str = format_scores_to_string(compatible_ms[:3], away_team)
+        
+        commentary_parts.append(f"**İlk Yarı Skor Beklentisi:** {iy_str}")
+        commentary_parts.append(f"**Maç Sonu Skor Beklentisi:** {ms_str}")
+    elif match_end_scores:
+        # İY üretilemedi, sadece MS göster
         commentary_parts.append(f"**Skor Beklentisi:** {match_end_scores}")
     
     return '\n\n'.join(commentary_parts)
+
+
+def parse_score_string(score_str, away_team=''):
+    """Skor string'ini parse et ve (home, away) tuple listesi döndür"""
+    scores = []
+    # Takım ismi ve uyarı işaretlerini temizle
+    cleaned = score_str.replace(away_team, '').replace('[!]', '').strip()
+    
+    # 'veya' ve ',' ile ayır
+    parts = cleaned.replace(' veya ', ',').split(',')
+    
+    for part in parts:
+        part = part.strip()
+        if '-' in part:
+            try:
+                h, a = part.split('-')
+                scores.append((int(h.strip()), int(a.strip())))
+            except:
+                pass
+    
+    return scores
+
+
+def format_scores_to_string(scores, away_team=''):
+    """(home, away) tuple listesini string'e çevir"""
+    if not scores:
+        return "0-0"
+    
+    score_strs = [f"{h}-{a}" for h, a in scores]
+    
+    if len(score_strs) == 1:
+        return score_strs[0]
+    elif len(score_strs) == 2:
+        return f"{score_strs[0]} veya {score_strs[1]}"
+    else:
+        return f"{score_strs[0]}, {score_strs[1]} veya {score_strs[2]}"
 
 
 

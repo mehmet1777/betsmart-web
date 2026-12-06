@@ -138,22 +138,22 @@ def run_unified_tracker():
     print("=" * 80)
     print(f"{Fore.CYAN}🚀 BetSmart Tracking System{Style.RESET_ALL}")
     print("=" * 80)
-    print(f"{Fore.YELLOW}📊 Oran Takip:{Style.RESET_ALL} Her 20 dakikada bir")
-    print(f"{Fore.YELLOW}📊 Maç Detay:{Style.RESET_ALL} Her 20 dakikada bir")
+    print(f"{Fore.YELLOW}📊 Oran Takip:{Style.RESET_ALL} Her 60 dakikada bir")
+    print(f"{Fore.YELLOW}📊 Maç Detay:{Style.RESET_ALL} Her 60 dakikada bir")
     print(f"{Fore.YELLOW}⚡ Skor Tahmin:{Style.RESET_ALL} Maç detayları tamamlandıktan sonra otomatik")
     print(f"{Fore.YELLOW}⚡ 2.5 Üst:{Style.RESET_ALL} Maç detayları tamamlandıktan sonra otomatik")
     print()
     now = datetime.now()
     print(f"{Fore.GREEN}⏱️  Başlangıç:{Style.RESET_ALL} {now.strftime('%d.%m.%Y %H:%M:%S')}")
-    print(f"{Fore.CYAN}🕐 İlk çalışma:{Style.RESET_ALL} {(now + timedelta(minutes=20)).strftime('%H:%M')}")
+    print(f"{Fore.CYAN}🕐 İlk çalışma:{Style.RESET_ALL} {(now + timedelta(minutes=60)).strftime('%H:%M')}")
     print()
     print(f"{Fore.RED}🛑 Durdurmak için Ctrl+C{Style.RESET_ALL}")
     print("=" * 80)
     print()
     
-    # Schedule: Oran ve Detay 20dk (Skor + 2.5 Üst detaylardan sonra otomatik)
-    schedule.every(20).minutes.do(check_odds_changes)
-    schedule.every(20).minutes.do(check_match_details)  # Bu içinde skor + 2.5 üst de çalışacak
+    # Schedule: Oran ve Detay 60dk (Skor + 2.5 Üst detaylardan sonra otomatik)
+    schedule.every(60).minutes.do(check_odds_changes)
+    schedule.every(60).minutes.do(check_match_details)  # Bu içinde skor + 2.5 üst de çalışacak
     
     # Sonsuz döngü
     try:

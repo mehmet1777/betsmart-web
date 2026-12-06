@@ -25,7 +25,7 @@ message = f"""══════════════════════
   • 86 yeni eklendi bu turda
   • 20 başarısız (tekrar denenecek)
 
-🌐 https://betsmart-web-snowy.vercel.app/
+🌐 https://betsmart-exm1w8p7p-kiro26.vercel.app/
 
 🕐 {now}
 ═══════════════════════════════"""

@@ -566,7 +566,7 @@ class TelegramBotManager:
                 
                 # Vercel cache'i temizle (yeni maçlar anında gözüksün)
                 try:
-                    revalidate_url = f"https://betsmart-web-snowy.vercel.app/api/revalidate?secret={os.getenv('REVALIDATE_SECRET', 'default-secret-123')}"
+                    revalidate_url = f"https://betsmart-exm1w8p7p-kiro26.vercel.app/api/revalidate?secret={os.getenv('REVALIDATE_SECRET', 'default-secret-123')}"
                     revalidate_response = requests.post(revalidate_url, timeout=10)
                     if revalidate_response.status_code == 200:
                         cache_status = "🔄 Cache temizlendi"
@@ -661,9 +661,9 @@ class TelegramBotManager:
                     f"   • Bugün: {today_matches} maç\n"
                     f"   • Yarın: {tomorrow_matches} maç\n"
                     f"   • Diğer: {success_count - today_matches - tomorrow_matches} maç\n\n"
-                    f"🔗 <a href='https://betsmart-web-snowy.vercel.app'>Web Sitesi</a>\n"
-                    f"⚡ <a href='https://betsmart-web-snowy.vercel.app/skor-tahmini'>Skor Tahminleri</a>\n"
-                    f"🎯 <a href='https://betsmart-web-snowy.vercel.app/iki-bucut-ust'>2.5 Üst</a>",
+                    f"🔗 <a href='https://betsmart-exm1w8p7p-kiro26.vercel.app'>Web Sitesi</a>\n"
+                    f"⚡ <a href='https://betsmart-exm1w8p7p-kiro26.vercel.app/skor-tahmini'>Skor Tahminleri</a>\n"
+                    f"🎯 <a href='https://betsmart-exm1w8p7p-kiro26.vercel.app/iki-bucut-ust'>2.5 Üst</a>",
                     parse_mode='HTML',
                     disable_web_page_preview=True
                 )
@@ -783,7 +783,7 @@ class TelegramBotManager:
                     f"📊 <b>{match_count}</b> maç işlendi\n"
                     f"☁️ Supabase'e kaydedildi\n"
                     f"🌐 Web sitesinde görünür\n\n"
-                    f"🔗 https://betsmart-web-snowy.vercel.app",
+                    f"🔗 https://betsmart-exm1w8p7p-kiro26.vercel.app",
                     parse_mode='HTML',
                     disable_web_page_preview=True
                 )
@@ -896,7 +896,7 @@ class TelegramBotManager:
                     f"📊 <b>{match_count}</b> maç kaydedildi\n"
                     f"☁️ Supabase'e yüklendi\n"
                     f"🌐 Web sitesinde görünür\n\n"
-                    f"🔗 https://betsmart-web-snowy.vercel.app",
+                    f"🔗 https://betsmart-exm1w8p7p-kiro26.vercel.app",
                     parse_mode='HTML',
                     disable_web_page_preview=True
                 )
@@ -1004,7 +1004,7 @@ class TelegramBotManager:
                     f"📊 <b>{match_count}</b> maç işlendi\n"
                     f"☁️ Supabase'e kaydedildi\n"
                     f"🌐 Web sitesinde görünür\n\n"
-                    f"🔗 https://betsmart-web-snowy.vercel.app",
+                    f"🔗 https://betsmart-exm1w8p7p-kiro26.vercel.app",
                     parse_mode='HTML',
                     disable_web_page_preview=True
                 )
