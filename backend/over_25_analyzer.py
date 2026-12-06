@@ -105,12 +105,25 @@ def analyze_gumus_mode(match_data):
     }
 
 
-def analyze_altin_mode(match_data):
+def analyze_altin_mode(match_data, filter_mode='strict'):
     """
-    ALTIN MOD (V3 - Orta)
+    ALTIN MOD (V3 - Orta) + YENİ FİLTRELER
     - E Kontrolü: Geçmeli
     - D Kontrolü: Geçmeli
     - Hibrit Beklenen: 3.0 - 7.0 (Sezon %60 + Form %40)
+    
+    YENİ FİLTRELER (2024):
+    filter_mode='strict' (KATKI - Sıkı):
+    1. Deplasman BTTS >= 3.5
+    2. Deplasman Form: Çok saldırgan + Az yiyen = ELE
+    3. Toplam Beklenen >= 6.20
+    4. İkisi de Aşırı Dengeli >= 0.15
+    
+    filter_mode='balanced' (DENGELI - Gevşek):
+    1. Deplasman BTTS >= 3.0 (gevşek)
+    2. Deplasman Form: Çok saldırgan + Az yiyen = ELE (aynı)
+    3. Toplam Beklenen >= 6.00 (gevşek)
+    4. İkisi de Aşırı Dengeli >= 0.10 (gevşek)
     """
     form_home = match_data.get('form_home')
     form_away = match_data.get('form_away')
@@ -137,10 +150,49 @@ def analyze_altin_mode(match_data):
                           season_home_attack, season_away_attack):
         return None
     
-    # Hibrit beklenen gol (Sezon %60 + Form %40)
+    # ============================================
+    # YENİ FİLTRE 1: Deplasman BTTS
+    # strict: >= 3.5, balanced: >= 3.0
+    # ============================================
+    btts_threshold = 3.5 if filter_mode == 'strict' else 3.0
+    if away_btts < btts_threshold:
+        return None
+    
+    # Form verileri
     home_avg = calculate_avg_goals(form_home.get('matches', [])[:5])
     away_avg = calculate_avg_goals(form_away.get('matches', [])[:5])
     
+    form_away_attack = away_avg['for']
+    form_away_defense = away_avg['against']
+    
+    # ============================================
+    # YENİ FİLTRE 2: Deplasman Form Kontrolü
+    # Çok saldırgan ama az yiyen takımlar riskli
+    # ============================================
+    if form_away_attack >= 2.0 and form_away_defense < 1.2:
+        return None
+    
+    # ============================================
+    # YENİ FİLTRE 3: Toplam Beklenen
+    # strict: >= 6.20, balanced: >= 6.00
+    # ============================================
+    total_expected_simple = season_home_attack + season_home_defense + season_away_attack + season_away_defense
+    expected_threshold = 6.20 if filter_mode == 'strict' else 6.00
+    if total_expected_simple < expected_threshold:
+        return None
+    
+    # ============================================
+    # YENİ FİLTRE 4: İkisi de Aşırı Dengeli mi?
+    # strict: < 0.15, balanced: < 0.10
+    # ============================================
+    home_balance = abs(season_home_attack - season_home_defense)
+    away_balance = abs(season_away_attack - season_away_defense)
+    
+    balance_threshold = 0.15 if filter_mode == 'strict' else 0.10
+    if home_balance < balance_threshold and away_balance < balance_threshold:
+        return None  # İkisi de çok dengeli = Tahmin edilemez
+    
+    # Hibrit beklenen gol (Sezon %60 + Form %40)
     home_attack_hybrid = (season_home_attack * 0.6) + (home_avg['for'] * 0.4)
     home_defense_hybrid = (season_home_defense * 0.6) + (home_avg['against'] * 0.4)
     away_attack_hybrid = (season_away_attack * 0.6) + (away_avg['for'] * 0.4)
@@ -163,6 +215,8 @@ def analyze_altin_mode(match_data):
         'reasons': [
             f"E: Sezon saldırı/savunma >= 1.2 ✓",
             f"D: BTTS >= 0.6, Sezon saldırı >= 1.5 ✓",
+            f"Depl BTTS: {away_btts:.1f} >= 3.5 ✓",
+            f"Toplam Beklenen: {total_expected_simple:.2f} >= 6.20 ✓",
             f"Hibrit Beklenen: {expected_total:.2f} (3.0-7.0 arası) ✓"
         ]
     }
@@ -276,9 +330,11 @@ def generate_ai_commentary(match_data, analysis):
     return commentary
 
 
-def analyze_all_matches():
+def analyze_all_matches(filter_mode='strict'):
     """
     Tüm maçları üç modda analiz et ve Supabase'e kaydet
+    
+    filter_mode: 'strict' (KATKI) veya 'balanced' (DENGELI)
     """
     print("\n" + "="*80)
     print("🎯 2.5 ÜST ANALİZİ BAŞLATILIYOR")
@@ -287,56 +343,31 @@ def analyze_all_matches():
     try:
         supabase = get_supabase_client()
         
-        # 🗑️ CLEANUP: Önce eski tahminleri temizle (bugün + yarın dışındakiler)
+        # 🗑️ CLEANUP: Bugün+Yarın tüm tahminleri sil (yeniden oluşturacağız)
         try:
             from datetime import timedelta
             today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
-            day_after = today + timedelta(days=2)  # Yarından sonrası
+            tomorrow = today + timedelta(days=1)
+            day_after = today + timedelta(days=2)
             
-            print(f"🗑️  Eski 2.5 üst tahminleri temizleniyor...")
+            print(f"🗑️  Bugün+Yarın tahminleri temizleniyor (yeniden oluşturulacak)...")
             
-            # Tüm tahminleri çek
-            all_predictions = supabase.table('over_25_predictions').select('id,match_datetime').execute()
+            # Bugün ve yarının tahminlerini tamamen sil
+            delete_result = supabase.table('over_25_predictions')\
+                .delete()\
+                .gte('match_datetime', today.isoformat())\
+                .lt('match_datetime', day_after.isoformat())\
+                .execute()
             
-            deleted_count = 0
-            for pred in all_predictions.data:
-                try:
-                    match_datetime_str = pred.get('match_datetime', '')
-                    if not match_datetime_str:
-                        continue
-                    
-                    # Supabase'den ISO format geliyor: "2026-11-27T18:00:00+00:00"
-                    if 'T' in match_datetime_str:
-                        match_datetime = datetime.fromisoformat(match_datetime_str.replace('+00:00', ''))
-                    else:
-                        # Parse datetime: "21.11.2026 04:00"
-                        parts = match_datetime_str.split(' ')
-                        if len(parts) != 2:
-                            continue
-                        
-                        date_part = parts[0]
-                        date_parts = date_part.split('.')
-                        if len(date_parts) != 3:
-                            continue
-                        
-                        day = int(date_parts[0])
-                        month = int(date_parts[1])
-                        year = int(date_parts[2])
-                        
-                        match_datetime = datetime(year, month, day)
-                    
-                    # Bugünden önceki veya yarından sonraki tahminleri sil
-                    if match_datetime < today or match_datetime >= day_after:
-                        supabase.table('over_25_predictions').delete().eq('id', pred['id']).execute()
-                        deleted_count += 1
-                        
-                except:
-                    pass
+            print(f"   ✅ Bugün+Yarın tahminleri temizlendi")
             
-            if deleted_count > 0:
-                print(f"   ✅ {deleted_count} eski tahmin temizlendi")
-            else:
-                print(f"   ✅ Temizlenecek tahmin yok")
+            # Eski tahminleri de sil (geçmiş tarihler)
+            old_delete = supabase.table('over_25_predictions')\
+                .delete()\
+                .lt('match_datetime', today.isoformat())\
+                .execute()
+            
+            print(f"   ✅ Eski tahminler temizlendi")
         
         except Exception as e:
             print(f"   ⚠️ Temizlik hatası: {e}")
@@ -405,7 +436,7 @@ def analyze_all_matches():
                 })
             
             # ALTIN modunu kontrol et
-            altin_result = analyze_altin_mode(match)
+            altin_result = analyze_altin_mode(match, filter_mode=filter_mode)
             if altin_result:
                 print(f"   🥇 ALTIN: {altin_result['confidence_score']}% güven")
                 predictions['altin'].append({
@@ -513,4 +544,21 @@ def analyze_all_matches():
 
 
 if __name__ == '__main__':
-    analyze_all_matches()
+    import sys
+    import io
+    
+    # Windows Unicode fix
+    if sys.platform == 'win32':
+        sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+        sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8')
+    
+    # Komut satırından filter_mode parametresini al
+    filter_mode = 'strict'  # Varsayılan
+    if len(sys.argv) > 1:
+        filter_mode = sys.argv[1]
+        if filter_mode not in ['strict', 'balanced']:
+            print(f"[WARNING] Gecersiz filter_mode: {filter_mode}, 'strict' kullanilacak")
+            filter_mode = 'strict'
+    
+    print(f"[INFO] Filter Mode: {filter_mode.upper()}")
+    analyze_all_matches(filter_mode=filter_mode)

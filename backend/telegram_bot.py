@@ -623,7 +623,8 @@ class TelegramBotManager:
                     )
                     
                     from over_25_analyzer import analyze_all_matches as analyze_over_25
-                    over_25_result = await loop.run_in_executor(None, analyze_over_25)
+                    # Varsayılan olarak KATI (strict) modu kullan
+                    over_25_result = await loop.run_in_executor(None, lambda: analyze_over_25(filter_mode='strict'))
                     
                     if over_25_result.get('success'):
                         total_saved = over_25_result.get('total_saved', 0)

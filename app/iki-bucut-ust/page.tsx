@@ -58,6 +58,10 @@ export default function IkiBucutUst() {
   // 🆕 Sıralama state'i (badge'e göre filtre)
   const [sortByBadge, setSortByBadge] = useState<'elmas' | 'altin' | 'gumus' | null>(null);
   
+  // 🆕 Ayarlar modal state
+  const [showSettings, setShowSettings] = useState(false);
+  const [selectedFilterMode, setSelectedFilterMode] = useState<'strict' | 'balanced'>('strict'); // Modal içinde seçim
+  
   const CORRECT_PASSWORD = 'Bet17';
 
   useEffect(() => {
@@ -73,6 +77,35 @@ export default function IkiBucutUst() {
       fetchMatches();
     }
   }, [isAuthenticated, mode]);
+
+  // 🆕 İlk yüklemede KATKI moduyla otomatik analiz
+  useEffect(() => {
+    const hasRunInitialAnalysis = sessionStorage.getItem('over25InitialAnalysisV2');
+    
+    if (isAuthenticated && !hasRunInitialAnalysis) {
+      console.log('🔄 İlk yükleme: KATI (strict) modu ile otomatik analiz yapılıyor...');
+      sessionStorage.setItem('over25InitialAnalysisV2', 'true');
+      
+      setLoading(true);
+      
+      fetch('/api/over-25-predictions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filterMode: 'strict' })
+      })
+        .then(res => res.json())
+        .then(() => {
+          return Promise.all([fetchAllModeCounts(), fetchMatches()]);
+        })
+        .finally(() => {
+          setLoading(false);
+        });
+    } else if (isAuthenticated) {
+      // Zaten analiz yapılmışsa sadece verileri çek
+      fetchAllModeCounts();
+      fetchMatches();
+    }
+  }, [isAuthenticated]);
 
   const handlePasswordSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,8 +123,9 @@ export default function IkiBucutUst() {
   const fetchAllModeCounts = async () => {
     // Her mod için paralel istek at
     const modes: Mode[] = ['elmas', 'altin', 'gumus'];
+    const timestamp = Date.now(); // Cache bypass
     const promises = modes.map(m => 
-      fetch(`/api/over-25-predictions?mode=${m}`, { cache: 'no-store' })
+      fetch(`/api/over-25-predictions?mode=${m}&_t=${timestamp}`, { cache: 'no-store' })
         .then(res => res.json())
         .then(data => ({ mode: m, count: data.total || 0 }))
         .catch(() => ({ mode: m, count: 0 }))
@@ -109,7 +143,8 @@ export default function IkiBucutUst() {
   const fetchMatches = async () => {
     setLoading(true);
     try {
-      const response = await fetch(`/api/over-25-predictions?mode=${mode}`, {
+      const timestamp = Date.now(); // Cache bypass
+      const response = await fetch(`/api/over-25-predictions?mode=${mode}&_t=${timestamp}`, {
         cache: 'no-store'
       });
       const data: APIResponse = await response.json();
@@ -120,6 +155,40 @@ export default function IkiBucutUst() {
       }
     } catch (error) {
       console.error('Veri çekme hatası:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const applyFilterAndReanalyze = async () => {
+    setLoading(true);
+    setShowSettings(false);
+    
+    try {
+      // 1. Backend'e Python analizini tetikle
+      console.log(`🔄 Yeniden analiz başlatılıyor: filterMode=${selectedFilterMode}`);
+      
+      const response = await fetch('/api/over-25-predictions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filterMode: selectedFilterMode })
+      });
+      
+      const result = await response.json();
+      
+      if (result.success) {
+        console.log('✅ Analiz tamamlandı, veriler çekiliyor...');
+        
+        // 2. Mod sayaçlarını ve maçları yenile
+        await fetchAllModeCounts();
+        await fetchMatches();
+      } else {
+        console.error('❌ Analiz hatası:', result.error);
+        alert('Analiz sırasında bir hata oluştu. Lütfen tekrar deneyin.');
+      }
+    } catch (error) {
+      console.error('❌ İstek hatası:', error);
+      alert('Bağlantı hatası. Lütfen tekrar deneyin.');
     } finally {
       setLoading(false);
     }
@@ -401,10 +470,25 @@ export default function IkiBucutUst() {
             </h1>
           </div>
 
-          <button className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-amber-500/10 to-amber-600/10 border border-amber-500/30 rounded-full">
-            <Crown className="w-3 h-3 text-amber-400" fill="currentColor" />
-            <span className="text-xs text-amber-400 font-semibold">PRO</span>
-          </button>
+          <div className="flex items-center gap-2">
+            {/* Ayarlar Butonu */}
+            <button 
+              onClick={() => setShowSettings(true)}
+              className="w-10 h-10 bg-white/5 hover:bg-white/10 rounded-xl flex items-center justify-center transition-colors border border-white/10"
+              title="Filtre Ayarları"
+            >
+              <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </button>
+
+            {/* PRO Badge */}
+            <button className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-amber-500/10 to-amber-600/10 border border-amber-500/30 rounded-full">
+              <Crown className="w-3 h-3 text-amber-400" fill="currentColor" />
+              <span className="text-xs text-amber-400 font-semibold">PRO</span>
+            </button>
+          </div>
         </div>
 
         {/* Hero Card - CSS Based Design */}
@@ -1114,6 +1198,133 @@ export default function IkiBucutUst() {
             <p className="text-gray-600 text-sm">
               {currentMode.emoji} {currentMode.name} modunda kriterlere uygun maç yok
             </p>
+          </div>
+        </div>
+      )}
+
+      {/* 🆕 Ayarlar Modal */}
+      {showSettings && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm"
+             onClick={() => setShowSettings(false)}>
+          <div className="bg-gradient-to-br from-[#1a1f2e] to-[#13111C] w-full max-w-md mx-4 rounded-t-3xl sm:rounded-3xl p-6 border-t-4 border-orange-500/50 shadow-2xl"
+               onClick={(e) => e.stopPropagation()}>
+            
+            {/* Header */}
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 bg-gradient-to-br from-orange-500 to-red-600 rounded-2xl flex items-center justify-center">
+                  <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="text-white font-bold text-lg">Filtre Ayarları</h3>
+                  <p className="text-gray-400 text-xs">Analiz seviyesini seçin</p>
+                </div>
+              </div>
+              <button 
+                onClick={() => setShowSettings(false)}
+                className="w-8 h-8 bg-white/5 hover:bg-white/10 rounded-lg flex items-center justify-center transition-colors">
+                <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Mode Options */}
+            <div className="space-y-3 mb-6">
+              {/* KATKI MOD */}
+              <button
+                onClick={() => setSelectedFilterMode('strict')}
+                className={`w-full p-4 rounded-2xl border-2 transition-all ${
+                  selectedFilterMode === 'strict' 
+                    ? 'bg-gradient-to-r from-orange-500/20 to-red-600/20 border-orange-500/60' 
+                    : 'bg-white/5 border-white/10 hover:border-white/20'
+                }`}>
+                <div className="flex items-start gap-3">
+                  <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center mt-0.5 ${
+                    selectedFilterMode === 'strict' ? 'border-orange-500 bg-orange-500' : 'border-gray-500'
+                  }`}>
+                    {selectedFilterMode === 'strict' && (
+                      <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                      </svg>
+                    )}
+                  </div>
+                  <div className="flex-1 text-left">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-white font-bold">KATI</span>
+                      <span className="px-2 py-0.5 bg-green-500/20 border border-green-500/40 rounded-full text-xs text-green-400 font-semibold">
+                        %86 Başarı
+                      </span>
+                    </div>
+                    <p className="text-gray-400 text-sm mb-2">Mevcut filtreler - En yüksek kalite</p>
+                    <div className="text-xs text-gray-500 space-y-0.5">
+                      <div>• Depl BTTS ≥ 3.5</div>
+                      <div>• Toplam Beklenen ≥ 6.20</div>
+                      <div>• Çok saldırgan takımlar elenir</div>
+                      <div>• Aşırı dengeli takımlar elenir</div>
+                    </div>
+                  </div>
+                </div>
+              </button>
+
+              {/* DENGELI MOD */}
+              <button
+                onClick={() => setSelectedFilterMode('balanced')}
+                className={`w-full p-4 rounded-2xl border-2 transition-all ${
+                  selectedFilterMode === 'balanced' 
+                    ? 'bg-gradient-to-r from-blue-500/20 to-cyan-600/20 border-blue-500/60' 
+                    : 'bg-white/5 border-white/10 hover:border-white/20'
+                }`}>
+                <div className="flex items-start gap-3">
+                  <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center mt-0.5 ${
+                    selectedFilterMode === 'balanced' ? 'border-blue-500 bg-blue-500' : 'border-gray-500'
+                  }`}>
+                    {selectedFilterMode === 'balanced' && (
+                      <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                      </svg>
+                    )}
+                  </div>
+                  <div className="flex-1 text-left">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-white font-bold">DENGELI</span>
+                      <span className="px-2 py-0.5 bg-blue-500/20 border border-blue-500/40 rounded-full text-xs text-blue-400 font-semibold">
+                        Daha Fazla Maç
+                      </span>
+                    </div>
+                    <p className="text-gray-400 text-sm mb-2">Daha gevşek filtreler - Daha çok seçenek</p>
+                    <div className="text-xs text-gray-500 space-y-0.5">
+                      <div>• Depl BTTS ≥ 3.0 <span className="text-blue-400">(gevşek)</span></div>
+                      <div>• Toplam Beklenen ≥ 6.00 <span className="text-blue-400">(gevşek)</span></div>
+                      <div>• Denge kontrolü ≥ 0.10 <span className="text-blue-400">(gevşek)</span></div>
+                    </div>
+                  </div>
+                </div>
+              </button>
+            </div>
+
+            {/* Info Box */}
+            <div className="bg-orange-500/10 border border-orange-500/30 rounded-xl p-3 mb-4">
+              <div className="flex gap-2">
+                <svg className="w-5 h-5 text-orange-400 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                </svg>
+                <div className="text-xs text-gray-300">
+                  <span className="font-semibold text-orange-400">KATI:</span> Tutmayan maçları %100 eler ama bazı iyi maçları kaçırabilir.<br/>
+                  <span className="font-semibold text-blue-400">DENGELI:</span> Daha fazla maç gösterir ama başarı oranı biraz düşebilir.
+                </div>
+              </div>
+            </div>
+
+            {/* Apply Button */}
+            <button
+              onClick={applyFilterAndReanalyze}
+              disabled={loading}
+              className="w-full py-3 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white font-bold rounded-xl transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
+              {loading ? 'Analiz Ediliyor...' : 'Uygula ve Yenile'}
+            </button>
           </div>
         </div>
       )}

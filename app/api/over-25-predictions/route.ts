@@ -1,17 +1,93 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { spawn } from 'child_process';
+import path from 'path';
 
-export const runtime = 'edge';
-export const revalidate = 3600; // 1 saat cache
+export const runtime = 'nodejs'; // Edge'den Node'a geçtik (Python için)
+export const dynamic = 'force-dynamic'; // Cache'i kapat
+export const revalidate = 0; // Her istekte yenile
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 const supabase = createClient(supabaseUrl, supabaseKey);
 
+/**
+ * Python analizini tetikle
+ */
+async function runPythonAnalysis(filterMode: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const backendPath = path.join(process.cwd(), 'backend');
+    const pythonScript = path.join(backendPath, 'over_25_analyzer.py');
+    
+    console.log(`🐍 Python analizi başlatılıyor: filter_mode=${filterMode}`);
+    console.log(`   Script: ${pythonScript}`);
+    
+    const pythonProcess = spawn('python', [pythonScript, filterMode], {
+      cwd: backendPath,
+      env: { ...process.env }
+    });
+    
+    pythonProcess.stdout.on('data', (data) => {
+      console.log(`[Python]: ${data.toString()}`);
+    });
+    
+    pythonProcess.stderr.on('data', (data) => {
+      console.error(`[Python Error]: ${data.toString()}`);
+    });
+    
+    pythonProcess.on('close', (code) => {
+      console.log(`✅ Python analizi tamamlandı (exit code: ${code})`);
+      resolve(code === 0);
+    });
+    
+    // Timeout: 2 dakika
+    setTimeout(() => {
+      pythonProcess.kill();
+      console.error('⏱️ Python analizi timeout (2dk)');
+      resolve(false);
+    }, 120000);
+  });
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const filterMode = body.filterMode || 'strict';
+    
+    console.log(`🔄 Analiz tetiklendi: filterMode=${filterMode}`);
+    
+    // Python analizini çalıştır
+    const success = await runPythonAnalysis(filterMode);
+    
+    if (!success) {
+      return NextResponse.json({ 
+        error: 'Python analizi başarısız',
+        success: false 
+      }, { status: 500 });
+    }
+    
+    return NextResponse.json({ 
+      success: true,
+      message: 'Analiz tamamlandı',
+      filterMode
+    });
+    
+  } catch (error) {
+    console.error('POST Error:', error);
+    return NextResponse.json({ 
+      error: 'Sunucu hatası',
+      success: false 
+    }, { status: 500 });
+  }
+}
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const mode = searchParams.get('mode') || 'altin'; // elmas, altin, gumus
+    const filterMode = searchParams.get('filterMode') || 'strict'; // strict, balanced
+    
+    console.log(`🔍 Over 2.5 Request: mode=${mode}, filterMode=${filterMode}`);
     
     // Bugün ve yarının tarihlerini al
     const today = new Date();
@@ -88,6 +164,7 @@ export async function GET(request: Request) {
       matches: formattedMatches,
       total: formattedMatches.length,
       mode,
+      filterMode, // 🆕 Frontend'e geri gönder
       success: true
     });
     
