@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { X, Check, Share2, Settings } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { X, Check, Share2, Settings, Search } from 'lucide-react';
 
 interface Prediction {
   match_uuid: string;
@@ -47,9 +47,60 @@ export default function KombinasyonModal({ isOpen, onClose, predictions }: Kombi
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<'mine' | 'partner'>('mine');
   const [showSettings, setShowSettings] = useState(false);
-  const [couponCount, setCouponCount] = useState<10 | 15 | 20>(10); // Her kişi için
+  const [couponCount, setCouponCount] = useState<10 | 15 | 20>(10);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [leagueFilter, setLeagueFilter] = useState<'all' | 'major' | 'other'>('all');
 
   if (!isOpen) return null;
+
+  // Majör ligler listesi
+  const majorLeagues = [
+    'Premier Lig',
+    'La Liga',
+    'Bundesliga',
+    'Serie A',
+    'Ligue 1',
+    'Süper Lig',
+    'Şampiyonlar Ligi',
+    'Avrupa Ligi',
+    'Premier League',
+    'Primera Division',
+    'Turkish Super Lig'
+  ];
+
+  // Filtrelenmiş maçlar
+  const filteredPredictions = useMemo(() => {
+    let filtered = predictions;
+
+    // Lig filtresi
+    if (leagueFilter === 'major') {
+      filtered = filtered.filter(p => 
+        majorLeagues.some(league => p.league.toLowerCase().includes(league.toLowerCase()))
+      );
+    } else if (leagueFilter === 'other') {
+      filtered = filtered.filter(p => 
+        !majorLeagues.some(league => p.league.toLowerCase().includes(league.toLowerCase()))
+      );
+    }
+
+    // Arama filtresi
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(p =>
+        p.home_team.toLowerCase().includes(query) ||
+        p.away_team.toLowerCase().includes(query) ||
+        p.league.toLowerCase().includes(query)
+      );
+    }
+
+    return filtered;
+  }, [predictions, leagueFilter, searchQuery]);
+
+  const majorCount = predictions.filter(p => 
+    majorLeagues.some(league => p.league.toLowerCase().includes(league.toLowerCase()))
+  ).length;
+  
+  const otherCount = predictions.length - majorCount;
 
   const toggleMatchSelection = (match: Prediction) => {
     if (selectedMatches.find(m => m.match_uuid === match.match_uuid)) {
@@ -148,6 +199,8 @@ export default function KombinasyonModal({ isOpen, onClose, predictions }: Kombi
     setSelectedMatches([]);
     setCoupons(null);
     setActiveTab('mine');
+    setSearchQuery('');
+    setLeagueFilter('all');
     onClose();
   };
 
@@ -223,43 +276,99 @@ export default function KombinasyonModal({ isOpen, onClose, predictions }: Kombi
                 </p>
               </div>
 
+              {/* Search Bar */}
+              <div className="mb-4">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <input
+                    type="text"
+                    placeholder="Takım veya lig ara..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-purple-500/50 transition-colors"
+                  />
+                </div>
+              </div>
+
+              {/* League Filter Tabs */}
+              <div className="flex gap-2 mb-4">
+                <button
+                  onClick={() => setLeagueFilter('all')}
+                  className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                    leagueFilter === 'all'
+                      ? 'bg-purple-600 text-white'
+                      : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                  }`}
+                >
+                  Tümü ({predictions.length})
+                </button>
+                <button
+                  onClick={() => setLeagueFilter('major')}
+                  className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                    leagueFilter === 'major'
+                      ? 'bg-purple-600 text-white'
+                      : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                  }`}
+                >
+                  ⭐ Majör Ligler ({majorCount})
+                </button>
+                <button
+                  onClick={() => setLeagueFilter('other')}
+                  className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                    leagueFilter === 'other'
+                      ? 'bg-purple-600 text-white'
+                      : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                  }`}
+                >
+                  Diğer Ligler ({otherCount})
+                </button>
+              </div>
+
               {/* Match List */}
               <div className="space-y-2">
-                {predictions.map((pred) => {
-                  const isSelected = !!selectedMatches.find(m => m.match_uuid === pred.match_uuid);
-                  const isDisabled = !isSelected && selectedMatches.length >= 2;
+                {filteredPredictions.length === 0 ? (
+                  <div className="text-center py-8 text-gray-400">
+                    <p className="text-sm">Maç bulunamadı</p>
+                  </div>
+                ) : (
+                  filteredPredictions.map((pred) => {
+                    const isSelected = !!selectedMatches.find(m => m.match_uuid === pred.match_uuid);
+                    const isDisabled = !isSelected && selectedMatches.length >= 2;
+                    const isMajor = majorLeagues.some(league => pred.league.toLowerCase().includes(league.toLowerCase()));
 
-                  return (
-                    <button
-                      key={pred.match_uuid}
-                      onClick={() => !isDisabled && toggleMatchSelection(pred)}
-                      disabled={isDisabled}
-                      className={`w-full p-3 rounded-xl border transition-all ${
-                        isSelected
-                          ? 'bg-purple-500/20 border-purple-500/50'
-                          : isDisabled
-                          ? 'bg-gray-800/20 border-gray-700/30 opacity-50 cursor-not-allowed'
-                          : 'bg-white/5 border-white/10 hover:border-purple-500/30'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex-1 text-left">
-                          <div className="text-sm font-semibold text-white">
-                            {pred.home_team} - {pred.away_team}
+                    return (
+                      <button
+                        key={pred.match_uuid}
+                        onClick={() => !isDisabled && toggleMatchSelection(pred)}
+                        disabled={isDisabled}
+                        className={`w-full p-3 rounded-xl border transition-all ${
+                          isSelected
+                            ? 'bg-purple-500/20 border-purple-500/50'
+                            : isDisabled
+                            ? 'bg-gray-800/20 border-gray-700/30 opacity-50 cursor-not-allowed'
+                            : 'bg-white/5 border-white/10 hover:border-purple-500/30'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex-1 text-left">
+                            <div className="text-sm font-semibold text-white flex items-center gap-2">
+                              {isMajor && <span className="text-yellow-400">⭐</span>}
+                              {pred.home_team} - {pred.away_team}
+                            </div>
+                            <div className="text-xs text-gray-400 mt-1">
+                              {pred.league} • {formatTime(pred.datetime)}
+                            </div>
                           </div>
-                          <div className="text-xs text-gray-400 mt-1">
-                            {pred.league} • {formatTime(pred.datetime)}
-                          </div>
+                          {isSelected && (
+                            <div className="ml-3 w-6 h-6 bg-purple-500 rounded-full flex items-center justify-center">
+                              <Check className="w-4 h-4 text-white" />
+                            </div>
+                          )}
                         </div>
-                        {isSelected && (
-                          <div className="ml-3 w-6 h-6 bg-purple-500 rounded-full flex items-center justify-center">
-                            <Check className="w-4 h-4 text-white" />
-                          </div>
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
+                      </button>
+                    );
+                  })
+                )}
               </div>
             </>
           ) : (
