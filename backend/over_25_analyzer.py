@@ -341,11 +341,10 @@ def analyze_all_matches():
         except Exception as e:
             print(f"   ⚠️ Temizlik hatası: {e}")
         
-        # Bugün + Yarının maçlarını çek (future_matches'ten başla)
-        today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
-        tomorrow = today + timedelta(days=2)  # Bugün + yarın (2 gün)
+        # Tüm gelecek maçları çek (tarih filtresi yok)
+        print("Tüm gelecek maçlar analiz edilecek (tarih filtresi yok)")
         
-        # 1. future_matches'ten tüm maçları çek (tarih formatı farklı olabilir)
+        # 1. future_matches'ten tüm maçları çek
         future_response = supabase.table('future_matches')\
             .select('match_uuid, home_team, away_team, league, datetime')\
             .execute()
@@ -354,28 +353,7 @@ def analyze_all_matches():
             print("⚠️ future_matches tablosu boş")
             return {'success': False, 'message': 'Maç bulunamadı'}
         
-        # Tarih filtrelemesi manuel yap (format farklı olabilir)
-        future_matches_filtered = []
-        for fm in future_response.data:
-            datetime_str = fm.get('datetime', '')
-            try:
-                # Farklı formatları dene
-                if 'T' in datetime_str:
-                    match_date = datetime.fromisoformat(datetime_str.replace('Z', '+00:00'))
-                else:
-                    # DD.MM.YYYY HH:MM formatı
-                    match_date = datetime.strptime(datetime_str, '%d.%m.%Y %H:%M')
-                
-                # Bugün veya yarın mı?
-                if today <= match_date < tomorrow:
-                    future_matches_filtered.append(fm)
-            except:
-                pass
-        
-        if not future_matches_filtered:
-            print(f"⚠️ Bugün+yarın ({today.strftime('%d.%m.%Y')} - {tomorrow.strftime('%d.%m.%Y')}) için maç bulunamadı")
-            print(f"   Toplam maç sayısı: {len(future_response.data)}")
-            return {'success': False, 'message': 'Maç bulunamadı'}
+        print(f"📊 Toplam {len(future_response.data)} gelecek maç bulundu")
         
         # 2. match_details'ten detayları çek (tüm maçlar)
         response = supabase.table('match_details')\
@@ -392,7 +370,7 @@ def analyze_all_matches():
         
         # future_matches ile match_details'i birleştir
         matches = []
-        for fm in future_matches_filtered:
+        for fm in future_response.data:  # future_matches_filtered yerine future_response.data
             match_uuid = fm['match_uuid']
             if match_uuid in details_map:
                 # match_details varsa, future_matches'ten league'i ekle
