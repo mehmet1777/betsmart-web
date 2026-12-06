@@ -122,9 +122,42 @@ export default function AIModal({ isOpen, onClose, commentary, homeTeam, awayTea
             {/* Commentary Text */}
             <div className="space-y-3 text-gray-300 text-xs leading-relaxed">
               {commentary.split('\n\n').map((paragraph, idx) => {
+                // İlk Yarı veya Maç Sonu Skor Beklentisi varsa özel stil
+                const isScorePrediction = paragraph.includes('İlk Yarı Skor Beklentisi') || 
+                                         paragraph.includes('Ilk Yari Skor Beklentisi') ||
+                                         paragraph.includes('Maç Sonu Skor Beklentisi') ||
+                                         paragraph.includes('Mac Sonu Skor Beklentisi');
+                
                 // **bold** markdown'ı işle
                 const parts = paragraph.split(/(\*\*.*?\*\*)/g);
                 
+                // Özel card'lar için
+                if (isScorePrediction) {
+                  const isFirstHalf = paragraph.includes('İlk Yarı') || paragraph.includes('Ilk Yari');
+                  return (
+                    <div key={idx} className={`p-3 rounded-xl border ${
+                      isFirstHalf 
+                        ? 'bg-blue-500/10 border-blue-500/30' 
+                        : 'bg-green-500/10 border-green-500/30'
+                    }`}>
+                      {parts.map((part, partIdx) => {
+                        if (part.startsWith('**') && part.endsWith('**')) {
+                          const boldText = part.slice(2, -2);
+                          return (
+                            <strong key={partIdx} className={`font-bold text-[13px] ${
+                              isFirstHalf ? 'text-blue-400' : 'text-green-400'
+                            }`}>
+                              {highlightTeamNames(boldText)}
+                            </strong>
+                          );
+                        }
+                        return <span key={partIdx} className="text-white">{highlightTeamNames(part)}</span>;
+                      })}
+                    </div>
+                  );
+                }
+                
+                // Normal paragraflar
                 return (
                   <p key={idx} className="text-left">
                     {parts.map((part, partIdx) => {

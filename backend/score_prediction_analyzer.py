@@ -93,7 +93,7 @@ def generate_score_predictions(home_expected, away_expected, total_expected, awa
             scores.append(f"{home_rounded}-{away_rounded+1}")
         
         # Risk uyarısı ekle
-        risk_warning = " ⚠️ Yüksek gol beklentisi - riskli maç"
+        risk_warning = " [!] Yuksek gol beklentisi - riskli mac"
     
     # Format scores naturally
     if total_expected > 3.0:
@@ -152,9 +152,9 @@ def generate_ai_commentary(stats):
             if total_expected < season_total_expected:
                 # Her iki takım da düşük
                 if season_diff < 0.8:
-                    season_note = f"\n\n⚠️ Not: Her iki takım da son maçlarda sezon ortalamasının altında performans gösteriyor ({total_expected:.2f} vs {season_total_expected:.2f})."
+                    season_note = f"\n\n[!] Not: Her iki takim da son maclarda sezon ortalamasinin altinda performans gosteriyor ({total_expected:.2f} vs {season_total_expected:.2f})."
                 else:
-                    season_note = f"\n\n⚠️ Dikkat: Her iki takım da son maçlarda sezon ortalamasından ciddi şekilde düşük performans gösteriyor ({total_expected:.2f} vs {season_total_expected:.2f}). Çekişmeli, düşük skorlu maç beklenebilir."
+                    season_note = f"\n\n[!] Dikkat: Her iki takim da son maclarda sezon ortalamisindan ciddi sekilde dusuk performans gosteriyor ({total_expected:.2f} vs {season_total_expected:.2f}). Cekismeli, dusuk skorlu mac beklenebilir."
             else:
                 # Yükseliş var
                 if season_diff < 0.8:
@@ -287,9 +287,27 @@ def generate_ai_commentary(stats):
     if season_note:
         commentary_parts.append(season_note)
     
-    # Score prediction
-    scores = generate_score_predictions(home_expected, away_expected, total_expected, away_team)
-    commentary_parts.append(f"**Skor beklentisi:** {scores}")
+    # === İLK YARI + MAÇ SONU SKOR TAHMİNİ ===
+    # 1. İlk Yarı tahmini
+    first_half_scores = ""
+    if first_half_home_expected > 0 and first_half_away_expected > 0:
+        first_half_scores = generate_score_predictions(
+            first_half_home_expected, 
+            first_half_away_expected, 
+            first_half_total_expected, 
+            away_team
+        )
+    
+    # 2. Maç Sonu tahmini
+    match_end_scores = generate_score_predictions(home_expected, away_expected, total_expected, away_team)
+    
+    # 3. İY ve MS skor beklentilerini ekle
+    if first_half_scores:
+        commentary_parts.append(f"**İlk Yarı Skor Beklentisi:** {first_half_scores}")
+        commentary_parts.append(f"**Maç Sonu Skor Beklentisi:** {match_end_scores}")
+    else:
+        # İlk yarı verisi yoksa sadece MS
+        commentary_parts.append(f"**Skor Beklentisi:** {match_end_scores}")
     
     return '\n\n'.join(commentary_parts)
 
@@ -652,6 +670,56 @@ def analyze_all_matches():
         
         # WRITE için service_role key (RLS bypass)
         client_admin = get_supabase_client(use_service_role=True)
+        
+        # CLEANUP: Once eski tahminleri temizle (bugun + yarin disindakiler)
+        try:
+            from datetime import timedelta
+            today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+            day_after = today + timedelta(days=2)  # Yarından sonrası
+            
+            print(f"Eski skor tahminleri temizleniyor...")
+            
+            # Tüm tahminleri çek
+            all_predictions = client.table('score_predictions').select('match_uuid,datetime').execute()
+            
+            deleted_count = 0
+            for pred in all_predictions.data:
+                try:
+                    datetime_str = pred.get('datetime', '')
+                    if not datetime_str:
+                        continue
+                    
+                    # Parse datetime: "21.11.2026 04:00"
+                    parts = datetime_str.split(' ')
+                    if len(parts) != 2:
+                        continue
+                    
+                    date_part = parts[0]
+                    date_parts = date_part.split('.')
+                    if len(date_parts) != 3:
+                        continue
+                    
+                    day = int(date_parts[0])
+                    month = int(date_parts[1])
+                    year = int(date_parts[2])
+                    
+                    match_date = datetime(year, month, day)
+                    
+                    # Bugünden önceki veya yarından sonraki tahminleri sil
+                    if match_date < today or match_date >= day_after:
+                        client_admin.table('score_predictions').delete().eq('match_uuid', pred['match_uuid']).execute()
+                        deleted_count += 1
+                        
+                except:
+                    pass
+            
+            if deleted_count > 0:
+                print(f"   [OK] {deleted_count} eski tahmin temizlendi")
+            else:
+                print(f"   [OK] Temizlenecek tahmin yok")
+        
+        except Exception as e:
+            print(f"   [UYARI] Temizlik hatasi: {e}")
         
         # 1. future_matches'ten tüm maçları çek
         matches_result = client.table('future_matches')\

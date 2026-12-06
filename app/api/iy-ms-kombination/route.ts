@@ -82,8 +82,13 @@ export async function POST(request: Request) {
 function generateScoreCombinations(match: Prediction): ScoreCombination[] {
   const homeExpected = Math.round(match.home_expected_goal || 1);
   const awayExpected = Math.round(match.away_expected_goal || 1);
-  const iyHomeExpected = Math.round(match.first_half_home_expected || 0.5);
-  const iyAwayExpected = Math.round(match.first_half_away_expected || 0.5);
+  
+  // İlk yarı beklenen goller (artık gerçek veriler geliyor)
+  const iyHomeExpected = match.first_half_home_expected || (homeExpected * 0.45); // Fallback: MS'nin %45'i
+  const iyAwayExpected = match.first_half_away_expected || (awayExpected * 0.45);
+  
+  const iyHomeRounded = Math.round(iyHomeExpected);
+  const iyAwayRounded = Math.round(iyAwayExpected);
   
   const combinations: ScoreCombination[] = [];
   
@@ -100,14 +105,14 @@ function generateScoreCombinations(match: Prediction): ScoreCombination[] {
   
   // Önce öncelikli skorlar
   for (const msScore of priorityScores) {
-    const combos = generateIYForMS(msScore, iyHomeExpected, iyAwayExpected);
+    const combos = generateIYForMS(msScore, iyHomeRounded, iyAwayRounded);
     combinations.push(...combos.map(c => ({ ...c, probability: c.probability * 1.2 }))); // Öncelikli olduğu için bonus
   }
   
   // Sonra diğer skorlar
   for (const msScore of otherScores) {
     if (!priorityScores.includes(msScore)) {
-      const combos = generateIYForMS(msScore, iyHomeExpected, iyAwayExpected);
+      const combos = generateIYForMS(msScore, iyHomeRounded, iyAwayRounded);
       combinations.push(...combos);
     }
   }
