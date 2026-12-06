@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Zap, ChevronRight, Crown, Clock, Lock } from 'lucide-react';
+import { Zap, ChevronRight, Crown, Clock, Lock, Layers } from 'lucide-react';
 import StatsCard from './StatsCard';
 import AIModal from './AIModal';
+import KombinasyonModal from './KombinasyonModal';
 import { generateAICommentary } from './aiCommentary';
 
 interface Prediction {
@@ -62,10 +63,14 @@ export default function SkorTahmini() {
   const [currentCommentary, setCurrentCommentary] = useState('');
   const [currentMatchTeams, setCurrentMatchTeams] = useState({ home: '', away: '' });
   
+  // Kombinasyon Modal state
+  const [isKombinasyonModalOpen, setIsKombinasyonModalOpen] = useState(false);
+  
   // Şifre koruması
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [passwordInput, setPasswordInput] = useState('');
   const [passwordError, setPasswordError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const CORRECT_PASSWORD = 'Bet17';
 
   useEffect(() => {
@@ -269,132 +274,180 @@ export default function SkorTahmini() {
       <div className="min-h-screen bg-black relative overflow-hidden">
         {/* Background Gradient & Glows */}
         <div className="absolute inset-0">
-          {/* Top left purple glow */}
-          <div className="absolute -top-32 -left-32 w-96 h-96 bg-purple-600 rounded-full opacity-40 blur-[120px]"></div>
-          {/* Bottom right purple glow */}
-          <div className="absolute -bottom-32 -right-32 w-96 h-96 bg-purple-600 rounded-full opacity-30 blur-[120px]"></div>
-          {/* Curved lines */}
-          <div className="absolute top-0 left-0 w-full h-full">
-            <div className="absolute top-20 left-0 w-[600px] h-[600px] border border-purple-500/10 rounded-[40%] -translate-x-1/2 -translate-y-1/2"></div>
-            <div className="absolute bottom-0 right-0 w-[500px] h-[500px] border border-purple-500/10 rounded-[40%] translate-x-1/3 translate-y-1/3"></div>
-          </div>
-        </div>
-
-        {/* iOS Status Bar */}
-        <div className="relative z-50 pt-3 px-6 flex justify-between items-center text-white text-sm">
-          <span className="font-semibold">9:41</span>
-          <div className="flex items-center gap-1">
-            <div className="flex gap-[2px]">
-              <div className="w-[3px] h-[10px] bg-white rounded-sm"></div>
-              <div className="w-[3px] h-[13px] bg-white rounded-sm"></div>
-              <div className="w-[3px] h-[16px] bg-white rounded-sm"></div>
-              <div className="w-[3px] h-[10px] bg-white/50 rounded-sm"></div>
-            </div>
-            <svg className="w-4 h-4" fill="white" viewBox="0 0 16 16">
-              <path d="M11.5 1a3.5 3.5 0 0 1 3.5 3.5v7a3.5 3.5 0 0 1-3.5 3.5h-7A3.5 3.5 0 0 1 1 11.5v-7A3.5 3.5 0 0 1 4.5 1h7zm0 1h-7A2.5 2.5 0 0 0 2 4.5v7A2.5 2.5 0 0 0 4.5 14h7a2.5 2.5 0 0 0 2.5-2.5v-7A2.5 2.5 0 0 0 11.5 2z"/>
-              <path d="M4.5 7a.5.5 0 0 1 .5.5v3a.5.5 0 0 1-1 0v-3a.5.5 0 0 1 .5-.5zm7 0a.5.5 0 0 1 .5.5v3a.5.5 0 0 1-1 0v-3a.5.5 0 0 1 .5-.5z"/>
-            </svg>
-            <div className="w-6 h-3 border-2 border-white rounded-sm relative">
-              <div className="absolute right-[-3px] top-1/2 -translate-y-1/2 w-[2px] h-[6px] bg-white rounded-r-sm"></div>
-              <div className="absolute inset-[1px] bg-white rounded-[1px]"></div>
-            </div>
-          </div>
+          {/* Top purple glow */}
+          <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-96 h-96 bg-purple-600/40 rounded-full blur-[120px]"></div>
+          {/* Middle purple glow */}
+          <div className="absolute top-1/2 -translate-y-1/2 left-0 w-80 h-80 bg-purple-700/30 rounded-full blur-[100px]"></div>
+          {/* Bottom purple glow */}
+          <div className="absolute -bottom-32 right-0 w-96 h-96 bg-purple-800/30 rounded-full blur-[120px]"></div>
+          {/* Subtle grid pattern */}
+          <div className="absolute inset-0 opacity-5" style={{
+            backgroundImage: `radial-gradient(circle at 1px 1px, rgba(139, 92, 246, 0.3) 1px, transparent 0)`,
+            backgroundSize: '40px 40px'
+          }}></div>
         </div>
 
         {/* Main Content */}
-        <div className="relative z-10 flex flex-col items-center justify-center min-h-screen px-6 pb-20">
-          {/* Lock Icon */}
-          <div className="mb-12 relative">
-            <div className="absolute inset-0 bg-purple-600/30 rounded-[32px] blur-2xl scale-110"></div>
-            <div className="relative w-28 h-28 bg-gradient-to-br from-purple-600 to-purple-800 rounded-[32px] flex items-center justify-center shadow-2xl shadow-purple-900/50">
-              <Lock className="w-14 h-14 text-white" strokeWidth={2.5} />
+        <div className="relative z-10 flex flex-col items-center justify-center min-h-screen px-6 py-12">
+          {/* Lock Icon with Crown */}
+          <div className="mb-8 relative">
+            {/* Crown */}
+            <div className="absolute -top-8 left-1/2 -translate-x-1/2 z-20">
+              <Crown className="w-10 h-10 text-amber-400 fill-amber-400 drop-shadow-[0_0_12px_rgba(251,191,36,0.6)]" />
+            </div>
+            
+            {/* Glow effect */}
+            <div className="absolute inset-0 bg-purple-600/30 rounded-full blur-3xl scale-125"></div>
+            
+            {/* Lock container */}
+            <div className="relative w-24 h-24 bg-gradient-to-br from-purple-600 via-purple-700 to-purple-900 rounded-3xl flex items-center justify-center shadow-2xl shadow-purple-900/60 border border-purple-500/30">
+              {/* Inner glow */}
+              <div className="absolute inset-2 bg-purple-500/20 rounded-2xl blur-sm"></div>
+              <Lock className="w-12 h-12 text-white relative z-10" strokeWidth={2.5} />
+              
+              {/* PRO Badge */}
+              <div className="absolute -bottom-2 -right-2 px-2 py-0.5 bg-gradient-to-r from-amber-400 to-amber-500 rounded-full text-black text-[10px] font-bold shadow-lg flex items-center gap-1">
+                <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
+                PRO
+              </div>
             </div>
           </div>
 
           {/* Title */}
-          <h1 className="text-5xl font-bold text-center mb-3 tracking-tight">
+          <h1 className="text-5xl sm:text-6xl font-bold text-center mb-2 tracking-tight">
             <span className="text-white">Skor</span>
-            <span className="text-purple-500">Tahmin</span>
+            <span className="bg-gradient-to-r from-purple-400 via-purple-500 to-purple-600 bg-clip-text text-transparent">Tahmin</span>
           </h1>
 
           {/* Subtitle */}
-          <p className="text-gray-400 text-base mb-12">
+          <p className="text-gray-400 text-base sm:text-lg mb-10">
             Premium içeriğe giriş yapın
           </p>
 
-          {/* Password Input */}
+          {/* Password Input Form */}
           <form onSubmit={handlePasswordSubmit} className="w-full max-w-sm space-y-5">
-            <div className="relative">
-              <div className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
+            {/* Glass morphism input */}
+            <div className="relative group">
+              {/* Glow effect on focus */}
+              <div className="absolute -inset-0.5 bg-gradient-to-r from-purple-600 to-purple-700 rounded-[22px] opacity-0 group-focus-within:opacity-30 blur transition-opacity"></div>
+              
+              <div className="relative">
+                {/* User icon */}
+                <div className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-purple-400 transition-colors">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                  </svg>
+                </div>
+                
+                {/* Input */}
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
+                  placeholder="Şifre girin"
+                  className="w-full h-16 pl-14 pr-14 bg-white/5 backdrop-blur-xl border border-white/10 rounded-[20px] text-white placeholder-gray-500 focus:outline-none focus:border-purple-500/50 focus:bg-white/10 transition-all"
+                  autoFocus
+                />
+                
+                {/* Eye icon */}
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-purple-400 transition-colors"
+                >
+                  {showPassword ? (
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                    </svg>
+                  ) : (
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                  )}
+                </button>
               </div>
-              <input
-                type={passwordInput ? "text" : "password"}
-                value={passwordInput}
-                onChange={(e) => setPasswordInput(e.target.value)}
-                placeholder="Şifre girin"
-                className="w-full h-14 pl-14 pr-14 bg-white/5 backdrop-blur-xl border border-white/10 rounded-[20px] text-white placeholder-gray-500 focus:outline-none focus:border-purple-500/50 transition-all"
-                autoFocus
-              />
-              <button
-                type="button"
-                onClick={() => {/* Toggle visibility */}}
-                className="absolute right-5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-300 transition-colors"
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                </svg>
-              </button>
             </div>
 
+            {/* Error Message */}
             {passwordError && (
-              <p className="text-red-400 text-sm text-center">{passwordError}</p>
+              <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-3 backdrop-blur-sm animate-shake">
+                <p className="text-red-400 text-sm text-center">{passwordError}</p>
+              </div>
             )}
 
             {/* Login Button */}
             <button
               type="submit"
-              className="w-full h-16 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-500 hover:to-purple-600 text-white text-lg font-semibold rounded-[20px] shadow-lg shadow-purple-900/50 transition-all flex items-center justify-center gap-2"
+              className="relative w-full h-16 bg-gradient-to-r from-purple-600 via-purple-700 to-purple-600 hover:from-purple-500 hover:via-purple-600 hover:to-purple-500 text-white text-lg font-semibold rounded-[20px] shadow-lg shadow-purple-900/50 transition-all group overflow-hidden"
             >
-              <span>Giriş Yap</span>
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-              </svg>
+              {/* Shine effect */}
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-1000"></div>
+              
+              <div className="relative flex items-center justify-center gap-2">
+                <span>Giriş Yap</span>
+                <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                </svg>
+              </div>
             </button>
 
             {/* Divider */}
             <div className="flex items-center gap-4 py-2">
-              <div className="flex-1 h-[1px] bg-white/10"></div>
+              <div className="flex-1 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
               <span className="text-gray-500 text-sm">veya</span>
-              <div className="flex-1 h-[1px] bg-white/10"></div>
+              <div className="flex-1 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
             </div>
 
             {/* Premium Button */}
             <button
               type="button"
-              className="w-full h-14 bg-transparent border-2 border-amber-500/60 hover:border-amber-500 text-amber-500 text-base font-semibold rounded-[20px] transition-all flex items-center justify-center gap-2"
+              onClick={() => window.location.href = '/premium'}
+              className="relative w-full h-14 bg-gradient-to-r from-amber-500/10 to-amber-600/10 border-2 border-amber-500/60 hover:border-amber-400 hover:from-amber-500/20 hover:to-amber-600/20 text-amber-400 text-base font-semibold rounded-[20px] transition-all group overflow-hidden"
             >
-              <Crown className="w-5 h-5" fill="currentColor" />
-              <span>Premium'a Yükselt</span>
+              {/* Shine effect */}
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-amber-400/20 to-transparent translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-1000"></div>
+              
+              <div className="relative flex items-center justify-center gap-2">
+                <Crown className="w-5 h-5" fill="currentColor" />
+                <span>Premium'a Yükselt</span>
+              </div>
             </button>
           </form>
 
           {/* Security Badge */}
-          <div className="mt-16 flex items-center gap-2 text-sm text-gray-500">
-            <svg className="w-5 h-5 text-purple-500" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-            </svg>
-            <span>Güvenli giriş</span>
-            <span className="text-gray-600">•</span>
-            <span>Hızlı erişim</span>
+          <div className="mt-12 flex items-center gap-3 text-sm text-gray-500">
+            <div className="flex items-center gap-1.5">
+              <svg className="w-4 h-4 text-purple-400" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+              </svg>
+              <span>Güvenli giriş</span>
+            </div>
+            <span className="text-gray-700">•</span>
+            <div className="flex items-center gap-1.5">
+              <svg className="w-4 h-4 text-purple-400" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
+              </svg>
+              <span>Hızlı erişim</span>
+            </div>
           </div>
         </div>
 
         {/* iOS Home Indicator */}
         <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-32 h-1 bg-white/30 rounded-full"></div>
+
+        <style jsx>{`
+          @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+          }
+          .animate-shake {
+            animation: shake 0.4s ease-in-out;
+          }
+        `}</style>
       </div>
     );
   }
@@ -429,6 +482,19 @@ export default function SkorTahmini() {
             <span className="text-xs text-amber-400 font-semibold">PRO</span>
           </button>
         </div>
+
+        {/* Kombinasyon Butonu */}
+        {predictions.length >= 2 && (
+          <div className="mt-4">
+            <button
+              onClick={() => setIsKombinasyonModalOpen(true)}
+              className="w-full py-3 px-4 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-500 hover:to-purple-600 rounded-xl font-semibold text-white transition-all flex items-center justify-center gap-2 shadow-lg shadow-purple-900/30"
+            >
+              <Layers className="w-5 h-5" />
+              <span>İY/MS Kombinasyon Oluştur</span>
+            </button>
+          </div>
+        )}
 
         {/* Hero Card */}
         <div className="relative bg-gradient-to-br from-[#0B0B16] to-[#0A0A14] rounded-[20px] p-5 border border-[#8B5CF6]/20 overflow-hidden">
@@ -761,6 +827,13 @@ export default function SkorTahmini() {
         awayTeam={currentMatchTeams.away}
         homeColor="#2563EB"
         awayColor="#9333EA"
+      />
+
+      {/* Kombinasyon Modal */}
+      <KombinasyonModal
+        isOpen={isKombinasyonModalOpen}
+        onClose={() => setIsKombinasyonModalOpen(false)}
+        predictions={predictions}
       />
     </div>
   );
