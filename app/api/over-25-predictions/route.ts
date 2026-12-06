@@ -24,10 +24,7 @@ export async function GET(request: Request) {
     // Yeni over_25_predictions tablosundan çek (BUGÜN + YARIN)
     const { data: predictions, error } = await supabase
       .from('over_25_predictions')
-      .select(`
-        *,
-        future_matches!inner(league)
-      `)
+      .select('*')
       .eq('prediction_mode', mode)
       .gte('match_datetime', `${todayStr}T00:00:00`)
       .lt('match_datetime', `${tomorrowStr}T00:00:00`)
@@ -67,7 +64,7 @@ export async function GET(request: Request) {
       home_team: pred.home_team,
       away_team: pred.away_team,
       match_datetime: pred.match_datetime,
-      league: pred.league_name || (pred.future_matches as any)?.league || 'Bilinmeyen',
+      league: pred.league_name || 'Lig Bilgisi Yok',
       season_home_attack: pred.season_home_attack || 0,
       season_home_defense: pred.season_home_defense || 0,
       season_away_attack: pred.season_away_attack || 0,
