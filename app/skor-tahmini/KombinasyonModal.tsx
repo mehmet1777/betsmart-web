@@ -186,7 +186,10 @@ export default function KombinasyonModal({ isOpen, onClose, predictions }: Kombi
               {[10, 15, 20].map((count) => (
                 <button
                   key={count}
-                  onClick={() => setCouponCount(count as 10 | 15 | 20)}
+                  onClick={() => {
+                    setCouponCount(count as 10 | 15 | 20);
+                    setShowSettings(false); // Otomatik kapat
+                  }}
                   className={`py-2 px-3 rounded-lg text-sm font-semibold transition-all ${
                     couponCount === count
                       ? 'bg-purple-600 text-white'
