@@ -6,6 +6,7 @@ import StatsCard from './StatsCard';
 import AIModal from './AIModal';
 import KombinasyonModal from './KombinasyonModal';
 import { generateAICommentary } from './aiCommentary';
+import { MAJOR_LEAGUES, isMajorLeague } from './constants';
 
 interface Prediction {
   match_uuid: string;
@@ -132,28 +133,6 @@ export default function SkorTahmini() {
 
   const formatDate = (datetime: string) => {
     return 'Bugün';
-  };
-
-  // Majör ligler listesi
-  const majorLeagues = [
-    'Türkiye Süper Lig', 'Türkiye 1. Lig',
-    'Almanya Bundesliga', 'Almanya 2. Bundesliga',
-    'İspanya LaLiga', 'İspanya LaLiga 2',
-    'İtalya Serie A', 'İtalya Serie B',
-    'İngiltere Premier Lig', 'İngiltere Championship',
-    'Belçika Pro Lig', 'Belçika 1. Lig B',
-    'Portekiz Premier Lig', 'Portekiz 2. Lig',
-    'Brezilya Serie A', 'Brezilya Serie B',
-    'Fransa Ligue 1', 'Fransa Ligue 2',
-    'Hollanda Eredivisie', 'Hollanda Eerste Divisie',
-    'Norveç Eliteserien', 'Norveç 1. Lig',
-    'Meksika Liga MX', 'Meksika Liga de Expansión MX',
-    'Arjantin Premier Lig',
-    'Rusya Premier Lig'
-  ];
-
-  const isMajorLeague = (league: string): boolean => {
-    return majorLeagues.includes(league);
   };
 
   const separatePredictions = () => {

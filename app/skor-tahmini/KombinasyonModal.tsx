@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { X, Check, Share2, Settings, Search } from 'lucide-react';
+import { MAJOR_LEAGUES, isMajorLeague } from './constants';
 
 interface Prediction {
   match_uuid: string;
@@ -40,21 +41,6 @@ interface KombinasyonModalProps {
   predictions: Prediction[];
 }
 
-// Majör ligler listesi (component dışında - sabit)
-const MAJOR_LEAGUES = [
-  'Premier Lig',
-  'La Liga',
-  'Bundesliga',
-  'Serie A',
-  'Ligue 1',
-  'Süper Lig',
-  'Şampiyonlar Ligi',
-  'Avrupa Ligi',
-  'Premier League',
-  'Primera Division',
-  'Turkish Super Lig'
-];
-
 export default function KombinasyonModal({ isOpen, onClose, predictions }: KombinasyonModalProps) {
   const [step, setStep] = useState<'select' | 'coupons'>('select');
   const [selectedMatches, setSelectedMatches] = useState<Prediction[]>([]);
@@ -72,13 +58,9 @@ export default function KombinasyonModal({ isOpen, onClose, predictions }: Kombi
 
     // Lig filtresi
     if (leagueFilter === 'major') {
-      filtered = filtered.filter(p => 
-        MAJOR_LEAGUES.some(league => p.league.toLowerCase().includes(league.toLowerCase()))
-      );
+      filtered = filtered.filter(p => isMajorLeague(p.league));
     } else if (leagueFilter === 'other') {
-      filtered = filtered.filter(p => 
-        !MAJOR_LEAGUES.some(league => p.league.toLowerCase().includes(league.toLowerCase()))
-      );
+      filtered = filtered.filter(p => !isMajorLeague(p.league));
     }
 
     // Arama filtresi
@@ -95,9 +77,7 @@ export default function KombinasyonModal({ isOpen, onClose, predictions }: Kombi
   }, [predictions, leagueFilter, searchQuery]);
 
   const majorCount = useMemo(() => 
-    predictions.filter(p => 
-      MAJOR_LEAGUES.some(league => p.league.toLowerCase().includes(league.toLowerCase()))
-    ).length,
+    predictions.filter(p => isMajorLeague(p.league)).length,
     [predictions]
   );
   
@@ -337,7 +317,7 @@ export default function KombinasyonModal({ isOpen, onClose, predictions }: Kombi
                   filteredPredictions.map((pred) => {
                     const isSelected = !!selectedMatches.find(m => m.match_uuid === pred.match_uuid);
                     const isDisabled = !isSelected && selectedMatches.length >= 2;
-                    const isMajor = MAJOR_LEAGUES.some(league => pred.league.toLowerCase().includes(league.toLowerCase()));
+                    const isMajor = isMajorLeague(pred.league);
 
                     return (
                       <button
