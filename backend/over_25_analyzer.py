@@ -341,25 +341,30 @@ def analyze_all_matches():
         except Exception as e:
             print(f"   ⚠️ Temizlik hatası: {e}")
         
-        # Bugünün maçlarını çek (future_matches'ten başla - skor tahmini gibi)
-        today = datetime.now().strftime('%Y-%m-%d')
+        # Bugün + Yarının maçlarını çek (future_matches'ten başla - skor tahmini gibi)
+        from datetime import timedelta
+        today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        tomorrow = today + timedelta(days=2)  # Bugün + yarın (2 gün)
         
-        # 1. future_matches'ten bugünün maçlarını çek
+        today_str = today.strftime('%Y-%m-%d')
+        tomorrow_str = tomorrow.strftime('%Y-%m-%d')
+        
+        # 1. future_matches'ten bugün+yarının maçlarını çek
         future_response = supabase.table('future_matches')\
             .select('match_uuid, home_team, away_team, league, datetime')\
-            .gte('datetime', f'{today}T00:00:00')\
-            .lt('datetime', f'{today}T23:59:59')\
+            .gte('datetime', f'{today_str}T00:00:00')\
+            .lt('datetime', f'{tomorrow_str}T00:00:00')\
             .execute()
         
         if not future_response.data:
-            print("⚠️ Bugün için maç bulunamadı")
+            print("⚠️ Bugün+yarın için maç bulunamadı")
             return {'success': False, 'message': 'Maç bulunamadı'}
         
         # 2. match_details'ten detayları çek
         response = supabase.table('match_details')\
             .select('*')\
-            .gte('match_datetime', f'{today}T00:00:00')\
-            .lt('match_datetime', f'{today}T23:59:59')\
+            .gte('match_datetime', f'{today_str}T00:00:00')\
+            .lt('match_datetime', f'{tomorrow_str}T00:00:00')\
             .execute()
         
         # match_uuid ile match_details mapping oluştur
