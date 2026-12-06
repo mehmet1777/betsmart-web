@@ -6,7 +6,7 @@ import StatsCard from './StatsCard';
 import AIModal from './AIModal';
 import KombinasyonModal from './KombinasyonModal';
 import { generateAICommentary } from './aiCommentary';
-import { MAJOR_LEAGUES, isMajorLeague } from './constants';
+import { MAJOR_LEAGUES, isMajorLeague } from '@/lib/constants';
 
 interface Prediction {
   match_uuid: string;

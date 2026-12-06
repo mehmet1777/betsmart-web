@@ -1,5 +1,5 @@
 /**
- * Skor Tahmini - Sabitler
+ * BetSmart - Ortak Sabitler
  */
 
 // Majör ligler listesi

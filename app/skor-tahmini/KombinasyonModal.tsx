@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { X, Check, Share2, Settings, Search } from 'lucide-react';
-import { MAJOR_LEAGUES, isMajorLeague } from './constants';
+import { MAJOR_LEAGUES, isMajorLeague } from '@/lib/constants';
 
 interface Prediction {
   match_uuid: string;
