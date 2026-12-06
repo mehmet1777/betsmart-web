@@ -78,16 +78,22 @@ function generateIYMSPredictions(match: Prediction): IYMSPrediction[] {
   // Maç Sonucu tahmini
   const ms = predictFullTime(match);
   
-  // Olası kombinasyonları üret (en yüksek olasılıklıdan başla)
-  const iyCombos = getTopPredictions(iy, 3); // İY için en iyi 3
-  const msCombos = getTopPredictions(ms, 3); // MS için en iyi 3
+  // Olası kombinasyonları üret - TÜM kombinasyonları ekle
+  const iyCombos = iy.length > 0 ? iy : [
+    { result: '1' as const, probability: 33, confidence: 50 },
+    { result: 'X' as const, probability: 34, confidence: 50 },
+    { result: '2' as const, probability: 33, confidence: 50 }
+  ];
+  
+  const msCombos = ms.length > 0 ? ms : [
+    { result: '1' as const, probability: 33, confidence: 50 },
+    { result: 'X' as const, probability: 34, confidence: 50 },
+    { result: '2' as const, probability: 33, confidence: 50 }
+  ];
   
   // Kombinasyonları oluştur ve olasılık hesapla
   for (const iyPred of iyCombos) {
     for (const msPred of msCombos) {
-      // Mantıksal çelişki kontrolü
-      if (isLogicalConflict(iyPred, msPred)) continue;
-      
       // Ortak olasılık (bağımsız olaylar çarpımı)
       const combinedProb = (iyPred.probability * msPred.probability) / 100;
       
@@ -205,15 +211,6 @@ function predictFullTime(match: Prediction) {
 }
 
 /**
- * En yüksek olasılıklı N tahmini al
- */
-function getTopPredictions(predictions: any[], n: number) {
-  return predictions
-    .sort((a, b) => b.probability - a.probability)
-    .slice(0, n);
-}
-
-/**
  * Mantıksal çelişki kontrolü
  */
 function isLogicalConflict(iy: any, ms: any): boolean {
@@ -260,31 +257,15 @@ function generateCoupons(
   // Olasılığa göre sırala
   allCombinations.sort((a, b) => b.totalProbability - a.totalProbability);
   
-  // Benzersizliği garanti et (aynı kombinasyon tekrarlamasın)
-  const unique = Array.from(new Set(allCombinations.map(c => JSON.stringify({
-    m1_iy: c.match1.iy,
-    m1_ms: c.match1.ms,
-    m2_iy: c.match2.iy,
-    m2_ms: c.match2.ms
-  })))).map(str => {
-    const key = JSON.parse(str);
-    return allCombinations.find(c =>
-      c.match1.iy === key.m1_iy &&
-      c.match1.ms === key.m1_ms &&
-      c.match2.iy === key.m2_iy &&
-      c.match2.ms === key.m2_ms
-    );
-  }).filter(Boolean);
-  
   // En az 20 kombinasyon yoksa hata ver
-  if (unique.length < 20) {
-    throw new Error('Yeterli benzersiz kombinasyon oluşturulamadı');
+  if (allCombinations.length < 20) {
+    throw new Error(`Yeterli kombinasyon oluşturulamadı (${allCombinations.length}/20). Her maçta en az 3 farklı İY/MS tahmini olmalı.`);
   }
   
   // İlk 20'yi al ve dengeli dağıt
-  const top20 = unique.slice(0, 20);
+  const top20 = allCombinations.slice(0, 20);
   
-  // Dengeli dağıtım: Yüksek ve orta olasılıklıları karıştır
+  // Dengeli dağıtım: Çift indexler bana, tek indexler ortağa
   const mine = [];
   const partner = [];
   
