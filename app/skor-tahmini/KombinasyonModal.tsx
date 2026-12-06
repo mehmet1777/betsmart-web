@@ -9,12 +9,12 @@ interface Prediction {
   away_team: string;
   league: string;
   datetime: string;
-  home_expected_goal: number;
-  away_expected_goal: number;
-  total_expected_goal: number;
-  first_half_home_expected: number;
-  first_half_away_expected: number;
-  first_half_total_expected: number;
+  home_expected_goal?: number;
+  away_expected_goal?: number;
+  total_expected_goal?: number;
+  first_half_home_expected?: number;
+  first_half_away_expected?: number;
+  first_half_total_expected?: number;
 }
 
 interface Coupon {

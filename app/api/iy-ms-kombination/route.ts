@@ -6,12 +6,12 @@ interface Prediction {
   away_team: string;
   league: string;
   datetime: string;
-  home_expected_goal: number;
-  away_expected_goal: number;
-  total_expected_goal: number;
-  first_half_home_expected: number;
-  first_half_away_expected: number;
-  first_half_total_expected: number;
+  home_expected_goal?: number;
+  away_expected_goal?: number;
+  total_expected_goal?: number;
+  first_half_home_expected?: number;
+  first_half_away_expected?: number;
+  first_half_total_expected?: number;
 }
 
 interface IYMSPrediction {
@@ -109,9 +109,9 @@ function generateIYMSPredictions(match: Prediction): IYMSPrediction[] {
  * İlk Yarı tahmini üret
  */
 function predictFirstHalf(match: Prediction) {
-  const homeExpected = match.first_half_home_expected;
-  const awayExpected = match.first_half_away_expected;
-  const totalExpected = match.first_half_total_expected;
+  const homeExpected = match.first_half_home_expected || 0;
+  const awayExpected = match.first_half_away_expected || 0;
+  const totalExpected = match.first_half_total_expected || 0;
   
   const predictions: { result: '1' | 'X' | '2', probability: number, confidence: number }[] = [];
   
@@ -159,9 +159,9 @@ function predictFirstHalf(match: Prediction) {
  * Maç Sonucu tahmini üret
  */
 function predictFullTime(match: Prediction) {
-  const homeExpected = match.home_expected_goal;
-  const awayExpected = match.away_expected_goal;
-  const totalExpected = match.total_expected_goal;
+  const homeExpected = match.home_expected_goal || 0;
+  const awayExpected = match.away_expected_goal || 0;
+  const totalExpected = match.total_expected_goal || 0;
   
   const predictions: { result: '1' | 'X' | '2', probability: number, confidence: number }[] = [];
   
