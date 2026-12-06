@@ -96,7 +96,7 @@ export default function MobileHeader({ onNotificationClick, onSearchClick, notif
         {/* Overlay */}
         <div 
           className={`fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-300 ${
-            isMenuOpen ? 'opacity-100 pointer-events-auto z-40' : 'opacity-0 pointer-events-none -z-10'
+            isMenuOpen ? 'opacity-100 pointer-events-auto z-[110]' : 'opacity-0 pointer-events-none -z-10'
           }`}
           onClick={closeMenu}
         />
@@ -104,7 +104,7 @@ export default function MobileHeader({ onNotificationClick, onSearchClick, notif
         {/* Menu Panel */}
         <div 
           className={`fixed top-0 left-0 bottom-0 w-72 border-r border-border-color shadow-2xl overflow-hidden transition-transform duration-300 ease-out ${
-            isMenuOpen ? 'translate-x-0 z-50 pointer-events-auto' : '-translate-x-full -z-10 pointer-events-none'
+            isMenuOpen ? 'translate-x-0 z-[120] pointer-events-auto' : '-translate-x-full -z-10 pointer-events-none'
             }`}
           >
             {/* Fallback gradient background - always visible */}
