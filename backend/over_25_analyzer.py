@@ -13,7 +13,7 @@ Kriterler:
 - Beklenen gol: Hibrit hesaplama (Sezon %60 + Form %40)
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from supabase_sync import get_supabase_client
 
 
@@ -342,7 +342,6 @@ def analyze_all_matches():
             print(f"   ⚠️ Temizlik hatası: {e}")
         
         # Bugün + Yarının maçlarını çek (future_matches'ten başla - skor tahmini gibi)
-        from datetime import timedelta
         today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
         tomorrow = today + timedelta(days=2)  # Bugün + yarın (2 gün)
         
