@@ -23,7 +23,7 @@ interface ScoreCombination {
 
 export async function POST(request: Request) {
   try {
-    const { matches } = await request.json();
+    const { matches, couponCount = 10 } = await request.json();
     
     if (!matches || matches.length !== 2) {
       return NextResponse.json(
@@ -32,14 +32,24 @@ export async function POST(request: Request) {
       );
     }
 
+    // Kupon sayısı kontrolü
+    if (![10, 15, 20].includes(couponCount)) {
+      return NextResponse.json(
+        { error: 'Geçersiz kupon sayısı' },
+        { status: 400 }
+      );
+    }
+
+    const totalCoupons = couponCount * 2; // Her kişi için eşit
+
     const [match1, match2] = matches as Prediction[];
 
     // Her maç için skor kombinasyonları üret
     const match1Combos = generateScoreCombinations(match1);
     const match2Combos = generateScoreCombinations(match2);
 
-    // 20 kupon oluştur
-    const coupons = createCoupons(match1, match2, match1Combos, match2Combos);
+    // Kuponları oluştur
+    const coupons = createCoupons(match1, match2, match1Combos, match2Combos, totalCoupons);
 
     return NextResponse.json({
       success: true,
@@ -167,13 +177,14 @@ function generateIYForMS(msScore: string, iyHomeExpected: number, iyAwayExpected
 }
 
 /**
- * 20 kupon oluştur
+ * Kupon oluştur (10+10, 15+15, veya 20+20)
  */
 function createCoupons(
   match1: Prediction,
   match2: Prediction,
   match1Combos: ScoreCombination[],
-  match2Combos: ScoreCombination[]
+  match2Combos: ScoreCombination[],
+  totalCoupons: number
 ) {
   const allCoupons: any[] = [];
   
@@ -208,7 +219,7 @@ function createCoupons(
   
   // Önce en yüksek olasılıklıları al
   for (const coupon of allCoupons) {
-    if (diverseCoupons.length >= 20) break;
+    if (diverseCoupons.length >= totalCoupons) break;
     
     const key = `${coupon.match1.ms}_${coupon.match2.ms}`;
     
@@ -221,27 +232,34 @@ function createCoupons(
   }
   
   // Yeterli değilse kalan en iyilerden ekle
-  if (diverseCoupons.length < 20) {
+  if (diverseCoupons.length < totalCoupons) {
     for (const coupon of allCoupons) {
-      if (diverseCoupons.length >= 20) break;
+      if (diverseCoupons.length >= totalCoupons) break;
       if (!diverseCoupons.includes(coupon)) {
         diverseCoupons.push(coupon);
       }
     }
   }
   
-  // En iyi 20'yi al
-  const top20 = diverseCoupons.slice(0, 20);
+  // İstenen sayıyı al (quality threshold: en az 10 confidence gerekli)
+  const qualityCoupons = diverseCoupons.filter(c => c.confidence >= 10);
+  const topCoupons = qualityCoupons.slice(0, totalCoupons);
   
-  // Dengeli dağıt
+  // Yeterli kaliteli kupon bulunamadıysa hata
+  if (topCoupons.length < totalCoupons) {
+    throw new Error(`Yeterli kaliteli kombinasyon oluşturulamadı. Sadece ${topCoupons.length} kaliteli kupon bulundu.`);
+  }
+  
+  // Dengeli dağıt (her kişiye eşit)
   const mine = [];
   const partner = [];
+  const perPerson = totalCoupons / 2;
   
-  for (let i = 0; i < 20; i++) {
-    if (i % 2 === 0) {
-      mine.push({ ...top20[i], id: i + 1, owner: 'mine' });
+  for (let i = 0; i < totalCoupons; i++) {
+    if (i < perPerson) {
+      mine.push({ ...topCoupons[i], id: i + 1, owner: 'mine' });
     } else {
-      partner.push({ ...top20[i], id: i + 1, owner: 'partner' });
+      partner.push({ ...topCoupons[i], id: i + 1, owner: 'partner' });
     }
   }
   

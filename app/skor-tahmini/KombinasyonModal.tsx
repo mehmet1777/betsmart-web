@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { X, Check, Share2, Download } from 'lucide-react';
+import { X, Check, Share2, Settings } from 'lucide-react';
 
 interface Prediction {
   match_uuid: string;
@@ -46,6 +46,8 @@ export default function KombinasyonModal({ isOpen, onClose, predictions }: Kombi
   const [coupons, setCoupons] = useState<{ mine: Coupon[], partner: Coupon[] } | null>(null);
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<'mine' | 'partner'>('mine');
+  const [showSettings, setShowSettings] = useState(false);
+  const [couponCount, setCouponCount] = useState<10 | 15 | 20>(10); // Her kişi için
 
   if (!isOpen) return null;
 
@@ -67,7 +69,10 @@ export default function KombinasyonModal({ isOpen, onClose, predictions }: Kombi
       const response = await fetch('/api/iy-ms-kombination', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ matches: selectedMatches })
+        body: JSON.stringify({ 
+          matches: selectedMatches,
+          couponCount: couponCount // Ayarlardan gelen sayı
+        })
       });
 
       const data = await response.json();
@@ -154,13 +159,52 @@ export default function KombinasyonModal({ isOpen, onClose, predictions }: Kombi
           <h2 className="text-xl font-bold text-white">
             {step === 'select' ? '🎯 İY/MS Kombinasyon' : '📋 Kuponlarınız'}
           </h2>
-          <button
-            onClick={handleClose}
-            className="w-8 h-8 bg-white/5 hover:bg-white/10 rounded-lg flex items-center justify-center transition-colors"
-          >
-            <X className="w-5 h-5 text-white" />
-          </button>
+          <div className="flex items-center gap-2">
+            {step === 'select' && (
+              <button
+                onClick={() => setShowSettings(!showSettings)}
+                className="w-8 h-8 bg-white/5 hover:bg-white/10 rounded-lg flex items-center justify-center transition-colors"
+                title="Ayarlar"
+              >
+                <Settings className="w-5 h-5 text-white" />
+              </button>
+            )}
+            <button
+              onClick={handleClose}
+              className="w-8 h-8 bg-white/5 hover:bg-white/10 rounded-lg flex items-center justify-center transition-colors"
+            >
+              <X className="w-5 h-5 text-white" />
+            </button>
+          </div>
         </div>
+
+        {/* Settings Dropdown */}
+        {showSettings && step === 'select' && (
+          <div className="p-4 bg-purple-500/10 border-b border-purple-500/20">
+            <h3 className="text-sm font-semibold text-white mb-3">⚙️ Kupon Sayısı Ayarları</h3>
+            <div className="grid grid-cols-3 gap-2">
+              {[10, 15, 20].map((count) => (
+                <button
+                  key={count}
+                  onClick={() => setCouponCount(count as 10 | 15 | 20)}
+                  className={`py-2 px-3 rounded-lg text-sm font-semibold transition-all ${
+                    couponCount === count
+                      ? 'bg-purple-600 text-white'
+                      : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                  }`}
+                >
+                  {count}+{count}
+                  <div className="text-[10px] text-gray-400 mt-0.5">
+                    {count * 2} kupon
+                  </div>
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-gray-400 mt-3">
+              Her kişiye {couponCount} kupon düşecek şekilde toplam {couponCount * 2} kupon oluşturulur.
+            </p>
+          </div>
+        )}
 
         {/* Body */}
         <div className="overflow-y-auto max-h-[calc(90vh-180px)] p-5">
@@ -169,7 +213,7 @@ export default function KombinasyonModal({ isOpen, onClose, predictions }: Kombi
               {/* Instructions */}
               <div className="mb-4 p-4 bg-purple-500/10 border border-purple-500/20 rounded-xl">
                 <p className="text-sm text-gray-300">
-                  2 maç seçin, sistem otomatik olarak 20 İY/MS kombinasyonu oluştursun.
+                  2 maç seçin, sistem otomatik olarak {couponCount * 2} İY/MS kombinasyonu oluştursun.
                   <span className="block mt-1 text-purple-300">
                     {selectedMatches.length}/2 maç seçildi
                   </span>
@@ -227,7 +271,7 @@ export default function KombinasyonModal({ isOpen, onClose, predictions }: Kombi
                       : 'bg-white/5 text-gray-400 hover:bg-white/10'
                   }`}
                 >
-                  Benim Kuponlarım (10)
+                  Benim Kuponlarım ({coupons?.mine.length || 0})
                 </button>
                 <button
                   onClick={() => setActiveTab('partner')}
@@ -237,7 +281,7 @@ export default function KombinasyonModal({ isOpen, onClose, predictions }: Kombi
                       : 'bg-white/5 text-gray-400 hover:bg-white/10'
                   }`}
                 >
-                  Ortağımın Kuponları (10)
+                  Ortağımın Kuponları ({coupons?.partner.length || 0})
                 </button>
               </div>
 
