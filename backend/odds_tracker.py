@@ -313,7 +313,7 @@ def check_odds_changes():
 
 🔄 Oran Değişiklikleri: {len(changes_detected)} maç
 {match_details_section}
-🌐 https://betsmart-exm1w8p7p-kiro26.vercel.app/
+🌐 https://betsmart-web.vercel.app/
 
 🕐 {now}
 ═══════════════════════════════"""
