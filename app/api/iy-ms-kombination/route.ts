@@ -78,22 +78,9 @@ function generateIYMSPredictions(match: Prediction): IYMSPrediction[] {
   // Maç Sonucu tahmini
   const ms = predictFullTime(match);
   
-  // Olası kombinasyonları üret - TÜM kombinasyonları ekle
-  const iyCombos = iy.length > 0 ? iy : [
-    { result: '1' as const, probability: 33, confidence: 50 },
-    { result: 'X' as const, probability: 34, confidence: 50 },
-    { result: '2' as const, probability: 33, confidence: 50 }
-  ];
-  
-  const msCombos = ms.length > 0 ? ms : [
-    { result: '1' as const, probability: 33, confidence: 50 },
-    { result: 'X' as const, probability: 34, confidence: 50 },
-    { result: '2' as const, probability: 33, confidence: 50 }
-  ];
-  
   // Kombinasyonları oluştur ve olasılık hesapla
-  for (const iyPred of iyCombos) {
-    for (const msPred of msCombos) {
+  for (const iyPred of iy) {
+    for (const msPred of ms) {
       // Ortak olasılık (bağımsız olaylar çarpımı)
       const combinedProb = (iyPred.probability * msPred.probability) / 100;
       
@@ -119,46 +106,43 @@ function predictFirstHalf(match: Prediction) {
   const awayExpected = match.first_half_away_expected || 0;
   const totalExpected = match.first_half_total_expected || 0;
   
-  const predictions: { result: '1' | 'X' | '2', probability: number, confidence: number }[] = [];
-  
-  // Fark hesapla
   const diff = homeExpected - awayExpected;
   
-  // Ev sahibi favori (İY 1)
+  // Her zaman 3 sonuç üret (1, X, 2)
+  let prob1 = 33, probX = 34, prob2 = 33;
+  
+  // Ev sahibi favori
   if (diff > 0.3) {
-    const confidence = Math.min(diff / 0.8, 1) * 100; // 0.3-1.1 arası normalize
-    predictions.push({
-      result: '1',
-      probability: 40 + confidence * 0.3, // 40-70%
-      confidence: Math.round(confidence)
-    });
+    const strength = Math.min(diff / 0.8, 1); // 0-1 arası normalize
+    prob1 = 40 + strength * 30; // 40-70%
+    probX = 30 - strength * 10; // 30-20%
+    prob2 = 30 - strength * 20; // 30-10%
+  }
+  // Deplasman favori
+  else if (diff < -0.3) {
+    const strength = Math.min(Math.abs(diff) / 0.8, 1);
+    prob1 = 30 - strength * 20; // 30-10%
+    probX = 30 - strength * 10; // 30-20%
+    prob2 = 40 + strength * 30; // 40-70%
+  }
+  // Dengeli
+  else {
+    prob1 = 30;
+    probX = 40;
+    prob2 = 30;
   }
   
-  // Beraberlik (İY X)
-  if (Math.abs(diff) < 0.5 || totalExpected < 1.5) {
-    const confidence = totalExpected < 1.5 ? 80 : 60 - Math.abs(diff) * 40;
-    predictions.push({
-      result: 'X',
-      probability: 25 + (1 - Math.abs(diff)) * 20, // 25-45%
-      confidence: Math.round(confidence)
-    });
-  }
+  // Normalize (toplam 100 olsun)
+  const total = prob1 + probX + prob2;
+  prob1 = (prob1 / total) * 100;
+  probX = (probX / total) * 100;
+  prob2 = (prob2 / total) * 100;
   
-  // Deplasman favori (İY 2)
-  if (diff < -0.3) {
-    const confidence = Math.min(Math.abs(diff) / 0.8, 1) * 100;
-    predictions.push({
-      result: '2',
-      probability: 40 + confidence * 0.3, // 40-70%
-      confidence: Math.round(confidence)
-    });
-  }
-  
-  // Normalize et (toplam ~100 olsun)
-  const total = predictions.reduce((sum, p) => sum + p.probability, 0);
-  predictions.forEach(p => p.probability = (p.probability / total) * 100);
-  
-  return predictions;
+  return [
+    { result: '1' as const, probability: Math.round(prob1 * 100) / 100, confidence: Math.round(prob1) },
+    { result: 'X' as const, probability: Math.round(probX * 100) / 100, confidence: Math.round(probX) },
+    { result: '2' as const, probability: Math.round(prob2 * 100) / 100, confidence: Math.round(prob2) }
+  ];
 }
 
 /**
@@ -169,45 +153,43 @@ function predictFullTime(match: Prediction) {
   const awayExpected = match.away_expected_goal || 0;
   const totalExpected = match.total_expected_goal || 0;
   
-  const predictions: { result: '1' | 'X' | '2', probability: number, confidence: number }[] = [];
-  
   const diff = homeExpected - awayExpected;
   
-  // Ev sahibi galibiyeti (MS 1)
+  // Her zaman 3 sonuç üret (1, X, 2)
+  let prob1 = 33, probX = 34, prob2 = 33;
+  
+  // Ev sahibi favori
   if (diff > 0.4) {
-    const confidence = Math.min(diff / 1.2, 1) * 100;
-    predictions.push({
-      result: '1',
-      probability: 35 + confidence * 0.4, // 35-75%
-      confidence: Math.round(confidence)
-    });
+    const strength = Math.min(diff / 1.2, 1); // 0-1 arası normalize
+    prob1 = 35 + strength * 40; // 35-75%
+    probX = 30 - strength * 10; // 30-20%
+    prob2 = 35 - strength * 30; // 35-5%
+  }
+  // Deplasman favori
+  else if (diff < -0.4) {
+    const strength = Math.min(Math.abs(diff) / 1.2, 1);
+    prob1 = 35 - strength * 30; // 35-5%
+    probX = 30 - strength * 10; // 30-20%
+    prob2 = 35 + strength * 40; // 35-75%
+  }
+  // Dengeli
+  else {
+    prob1 = 35;
+    probX = 30;
+    prob2 = 35;
   }
   
-  // Beraberlik (MS X)
-  if (Math.abs(diff) < 0.6 || totalExpected <= 2.5) {
-    const confidence = totalExpected <= 2.5 ? 70 : 50 - Math.abs(diff) * 30;
-    predictions.push({
-      result: 'X',
-      probability: 20 + (1 - Math.abs(diff)) * 15, // 20-35%
-      confidence: Math.round(confidence)
-    });
-  }
+  // Normalize (toplam 100 olsun)
+  const total = prob1 + probX + prob2;
+  prob1 = (prob1 / total) * 100;
+  probX = (probX / total) * 100;
+  prob2 = (prob2 / total) * 100;
   
-  // Deplasman galibiyeti (MS 2)
-  if (diff < -0.4) {
-    const confidence = Math.min(Math.abs(diff) / 1.2, 1) * 100;
-    predictions.push({
-      result: '2',
-      probability: 35 + confidence * 0.4, // 35-75%
-      confidence: Math.round(confidence)
-    });
-  }
-  
-  // Normalize
-  const total = predictions.reduce((sum, p) => sum + p.probability, 0);
-  predictions.forEach(p => p.probability = (p.probability / total) * 100);
-  
-  return predictions;
+  return [
+    { result: '1' as const, probability: Math.round(prob1 * 100) / 100, confidence: Math.round(prob1) },
+    { result: 'X' as const, probability: Math.round(probX * 100) / 100, confidence: Math.round(probX) },
+    { result: '2' as const, probability: Math.round(prob2 * 100) / 100, confidence: Math.round(prob2) }
+  ];
 }
 
 /**
