@@ -923,14 +923,21 @@ export default function IkiBucutUst() {
                               <div className="text-gray-500 text-[8px] leading-tight mt-0.5">{date}</div>
                             </div>
 
-                            <div className="flex-1 flex items-center justify-center gap-3 mx-3 min-w-0">
-                              <span className={`text-white font-semibold text-right truncate max-w-[40%] ${getTeamNameSize(match.home_team)}`}>
-                                {match.home_team}
-                              </span>
-                              <span className="text-gray-500 text-xs font-medium flex-shrink-0">-</span>
-                              <span className={`text-white font-semibold text-left truncate max-w-[40%] ${getTeamNameSize(match.away_team)}`}>
-                                {match.away_team}
-                              </span>
+                            <div className="flex-1 flex flex-col items-center justify-center mx-3 min-w-0">
+                              {/* Takım İsimleri */}
+                              <div className="flex items-center justify-center gap-3 w-full min-w-0">
+                                <span className={`text-white font-semibold text-right truncate max-w-[40%] ${getTeamNameSize(match.home_team)}`}>
+                                  {match.home_team}
+                                </span>
+                                <span className="text-gray-500 text-xs font-medium flex-shrink-0">-</span>
+                                <span className={`text-white font-semibold text-left truncate max-w-[40%] ${getTeamNameSize(match.away_team)}`}>
+                                  {match.away_team}
+                                </span>
+                              </div>
+                              {/* Lig Bilgisi */}
+                              <div className="text-gray-400 text-[10px] mt-1 truncate max-w-full text-center">
+                                {match.league}
+                              </div>
                             </div>
 
                             <div className="w-6 h-6 bg-blue-500/10 rounded-full flex items-center justify-center flex-shrink-0">
