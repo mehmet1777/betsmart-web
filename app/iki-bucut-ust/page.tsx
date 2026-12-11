@@ -58,10 +58,6 @@ export default function IkiBucutUst() {
   // 🆕 Sıralama state'i (badge'e göre filtre)
   const [sortByBadge, setSortByBadge] = useState<'elmas' | 'altin' | 'gumus' | null>(null);
   
-  // 🆕 Ayarlar modal state
-  const [showSettings, setShowSettings] = useState(false);
-  const [selectedFilterMode, setSelectedFilterMode] = useState<'strict' | 'balanced'>('strict'); // Modal içinde seçim
-  
   const CORRECT_PASSWORD = 'Bet17';
 
   useEffect(() => {
@@ -76,30 +72,18 @@ export default function IkiBucutUst() {
       fetchAllModeCounts();
       fetchMatches();
     }
-  }, [isAuthenticated, mode, selectedFilterMode]); // 🆕 selectedFilterMode değişince yenile
+  }, [isAuthenticated, mode]); // filterMode kaldırıldı
 
-  // 🆕 İlk yüklemede KATKI moduyla otomatik analiz
+  // İlk yüklemede otomatik veri çek
   useEffect(() => {
-    const hasRunInitialAnalysis = sessionStorage.getItem('over25InitialAnalysisV2');
+    const hasRunInitialAnalysis = sessionStorage.getItem('over25InitialAnalysis');
     
     if (isAuthenticated && !hasRunInitialAnalysis) {
-      console.log('🔄 İlk yükleme: KATI (strict) modu ile otomatik analiz yapılıyor...');
-      sessionStorage.setItem('over25InitialAnalysisV2', 'true');
+      console.log('🔄 İlk yükleme: Veriler çekiliyor...');
+      sessionStorage.setItem('over25InitialAnalysis', 'true');
       
-      setLoading(true);
-      
-      fetch('/api/over-25-predictions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ filterMode: 'strict' })
-      })
-        .then(res => res.json())
-        .then(() => {
-          return Promise.all([fetchAllModeCounts(), fetchMatches()]);
-        })
-        .finally(() => {
-          setLoading(false);
-        });
+      fetchAllModeCounts();
+      fetchMatches();
     } else if (isAuthenticated) {
       // Zaten analiz yapılmışsa sadece verileri çek
       fetchAllModeCounts();
@@ -121,11 +105,11 @@ export default function IkiBucutUst() {
   };
 
   const fetchAllModeCounts = async () => {
-    // Her mod için paralel istek at (mevcut filterMode ile)
+    // Her mod için paralel istek at
     const modes: Mode[] = ['elmas', 'altin', 'gumus'];
     const timestamp = Date.now(); // Cache bypass
     const promises = modes.map(m => 
-      fetch(`/api/over-25-predictions?mode=${m}&filterMode=${selectedFilterMode}&_t=${timestamp}`, { cache: 'no-store' })
+      fetch(`/api/over-25-predictions?mode=${m}&_t=${timestamp}`, { cache: 'no-store' })
         .then(res => res.json())
         .then(data => ({ mode: m, count: data.total || 0 }))
         .catch(() => ({ mode: m, count: 0 }))
@@ -144,7 +128,7 @@ export default function IkiBucutUst() {
     setLoading(true);
     try {
       const timestamp = Date.now(); // Cache bypass
-      const response = await fetch(`/api/over-25-predictions?mode=${mode}&filterMode=${selectedFilterMode}&_t=${timestamp}`, {
+      const response = await fetch(`/api/over-25-predictions?mode=${mode}&_t=${timestamp}`, {
         cache: 'no-store'
       });
       const data: APIResponse = await response.json();
@@ -1170,8 +1154,8 @@ export default function IkiBucutUst() {
         </div>
       )}
 
-      {/* 🆕 Ayarlar Modal */}
-      {showSettings && (
+      {/* Ayarlar Modal - KALDIRILDI (KATI/DENGELI artık yok) */}
+      {false && showSettings && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm"
              onClick={() => setShowSettings(false)}>
           <div className="bg-gradient-to-br from-[#1a1f2e] to-[#13111C] w-full max-w-md mx-4 rounded-t-3xl sm:rounded-3xl p-6 border-t-4 border-orange-500/50 shadow-2xl"

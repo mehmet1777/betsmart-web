@@ -12,9 +12,8 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const mode = searchParams.get('mode') || 'altin'; // elmas, altin, gumus
-    const filterMode = searchParams.get('filterMode') || 'strict'; // strict, balanced
     
-    console.log(`🔍 Over 2.5 Request: mode=${mode}, filterMode=${filterMode}`);
+    console.log(`🔍 Over 2.5 Request: mode=${mode}`);
     
     // Bugün ve yarının tarihlerini al
     const today = new Date();
@@ -24,12 +23,11 @@ export async function GET(request: Request) {
     tomorrow.setDate(tomorrow.getDate() + 2); // Bugün + yarın (2 gün)
     const tomorrowStr = tomorrow.toISOString().split('T')[0];
     
-    // Yeni over_25_predictions tablosundan çek (BUGÜN + YARIN + filterMode)
+    // Yeni over_25_predictions tablosundan çek (BUGÜN + YARIN - basit sistem)
     const { data: predictions, error } = await supabase
       .from('over_25_predictions')
       .select('*')
       .eq('prediction_mode', mode)
-      .eq('filter_mode', filterMode) // 🆕 Filter mode'a göre filtrele
       .gte('match_datetime', `${todayStr}T00:00:00`)
       .lt('match_datetime', `${tomorrowStr}T00:00:00`)
       .order('match_datetime', { ascending: true });
@@ -92,7 +90,6 @@ export async function GET(request: Request) {
       matches: formattedMatches,
       total: formattedMatches.length,
       mode,
-      filterMode, // 🆕 Frontend'e geri gönder
       success: true
     });
     

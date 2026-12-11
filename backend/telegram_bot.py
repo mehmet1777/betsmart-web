@@ -624,43 +624,25 @@ class TelegramBotManager:
                     
                     from over_25_analyzer import analyze_all_matches as analyze_over_25
                     
-                    # Hem KATI hem DENGELI modu çalıştır
-                    print("🔄 2.5 Üst: KATI modu analiz ediliyor...")
-                    strict_result = await loop.run_in_executor(None, lambda: analyze_over_25(filter_mode='strict'))
-                    
-                    print("🔄 2.5 Üst: DENGELI modu analiz ediliyor...")
-                    balanced_result = await loop.run_in_executor(None, lambda: analyze_over_25(filter_mode='balanced'))
-                    
-                    # Toplam sonuçları birleştir
-                    over_25_result = {
-                        'success': strict_result.get('success') and balanced_result.get('success'),
-                        'total_saved': strict_result.get('total_saved', 0) + balanced_result.get('total_saved', 0),
-                        'predictions': {
-                            'strict': strict_result.get('predictions', {}),
-                            'balanced': balanced_result.get('predictions', {})
-                        }
-                    }
+                    # Basit sistem - tek analiz (KATI/DENGELI yok artık)
+                    print("🔄 2.5 Üst: Basit sistem analiz ediliyor...")
+                    over_25_result = await loop.run_in_executor(None, analyze_over_25)
                     
                     if over_25_result.get('success'):
                         total_saved = over_25_result.get('total_saved', 0)
-                        predictions_strict = over_25_result.get('predictions', {}).get('strict', {})
-                        predictions_balanced = over_25_result.get('predictions', {}).get('balanced', {})
+                        predictions = over_25_result.get('predictions', {})
                         
-                        # KATI modu sayıları
-                        strict_elmas = len(predictions_strict.get('elmas', []))
-                        strict_altin = len(predictions_strict.get('altin', []))
-                        strict_gumus = len(predictions_strict.get('gumus', []))
-                        
-                        # DENGELI modu sayıları
-                        balanced_elmas = len(predictions_balanced.get('elmas', []))
-                        balanced_altin = len(predictions_balanced.get('altin', []))
-                        balanced_gumus = len(predictions_balanced.get('gumus', []))
+                        # Kategori sayıları
+                        elmas_count = len(predictions.get('elmas', []))
+                        altin_count = len(predictions.get('altin', []))
+                        gumus_count = len(predictions.get('gumus', []))
                         
                         if total_saved > 0:
                             over_25_status = (
                                 f"🎯 <b>2.5 Üst:</b> {total_saved} tahmin\n"
-                                f"   🔸 <b>KATI:</b> 💎{strict_elmas} 🥇{strict_altin} 🥈{strict_gumus}\n"
-                                f"   🔹 <b>DENGELI:</b> 💎{balanced_elmas} 🥇{balanced_altin} 🥈{balanced_gumus}\n"
+                                f"   💎 ELMAS: {elmas_count} maç\n"
+                                f"   🥇 ALTIN: {altin_count} maç\n"
+                                f"   🥈 GÜMÜŞ: {gumus_count} maç\n"
                             )
                         else:
                             over_25_status = f"💡 2.5 Üst: Kriterlere uygun maç yok\n"
