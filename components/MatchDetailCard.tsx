@@ -1,11 +1,11 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { Home, Plane, TrendingUp, TrendingDown, Target, CheckCircle2, Clipboard } from 'lucide-react';
+import { Home, Plane, BarChart3, Target, CheckCircle2, TrendingUp } from 'lucide-react';
 
 /**
- * Match Detail Card - Premium Glassmorphism Design
- * Koyu mor/lacivert tema, neon efektler, modern animasyonlar
+ * Match Detail Card - Referans Görsele Göre Premium Design
+ * Siyah/lacivert arka plan, mor/mavi neon kenarlar, güçlü glow efektler
  */
 
 interface MatchDetailCardProps {
@@ -36,155 +36,235 @@ export default function MatchDetailCard({ match }: MatchDetailCardProps) {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
-      className="space-y-2.5"
+      className="space-y-3"
     >
-      {/* 1. Takım Kartları - Yan Yana, Glassmorphism */}
-      <div className="grid grid-cols-2 gap-2.5">
-        {/* Ev Sahibi - Bordo/Kırmızı */}
+      {/* 1. Takım Kartları - Referans Görsel Stili */}
+      <div className="grid grid-cols-2 gap-3">
+        {/* Ev Sahibi - Koyu Kırmızı/Bordo + Neon */}
         <motion.div
           whileHover={{ scale: 1.02 }}
-          className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-red-950/40 via-red-900/30 to-red-950/40 backdrop-blur-xl border border-red-500/20 p-3.5 shadow-lg shadow-red-900/20"
+          className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-red-950/90 via-red-900/80 to-black p-4 shadow-2xl"
+          style={{
+            boxShadow: '0 0 30px rgba(220, 38, 38, 0.3), inset 0 0 30px rgba(220, 38, 38, 0.1)',
+            border: '2px solid rgba(220, 38, 38, 0.4)',
+          }}
         >
-          {/* Neon glow effect */}
-          <div className="absolute inset-0 bg-gradient-to-br from-red-500/5 via-transparent to-transparent pointer-events-none" />
-          <div className="absolute -top-10 -right-10 w-32 h-32 bg-red-500/10 rounded-full blur-2xl" />
+          {/* Arka plan glow katmanları */}
+          <div className="absolute -top-20 -left-20 w-40 h-40 bg-red-600/30 rounded-full blur-3xl" />
+          <div className="absolute -bottom-10 -right-10 w-32 h-32 bg-red-500/20 rounded-full blur-3xl" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
           
           <div className="relative z-10">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="w-6 h-6 bg-red-500/20 backdrop-blur-sm rounded-lg flex items-center justify-center border border-red-400/30">
-                <Home className="w-3.5 h-3.5 text-red-400" strokeWidth={2.5} />
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-7 h-7 bg-red-500/20 backdrop-blur-sm rounded-lg flex items-center justify-center border border-red-400/40">
+                <Home className="w-4 h-4 text-red-400" strokeWidth={2.5} />
               </div>
-              <span className="text-white font-bold text-xs truncate">{match.home_team}</span>
+              <span className="text-white font-bold text-sm truncate">{match.home_team}</span>
             </div>
             
-            <div className="space-y-2.5">
-              <div>
+            <div className="space-y-3">
+              {/* Attığı Gol - Güçlü Yeşil Neon */}
+              <div className="bg-black/40 backdrop-blur-sm rounded-xl p-2.5 border border-green-500/30"
+                style={{ boxShadow: '0 0 20px rgba(34, 197, 94, 0.2)' }}
+              >
                 <div className="flex items-center gap-2 mb-1">
-                  <div className="w-4 h-4 bg-green-500/20 rounded-md flex items-center justify-center">
-                    <div className="w-2 h-2 rounded-full bg-green-400 shadow-lg shadow-green-400/50"></div>
+                  <div className="w-5 h-5 bg-green-500/30 rounded-full flex items-center justify-center">
+                    <div className="w-2.5 h-2.5 rounded-full bg-green-400"
+                      style={{ boxShadow: '0 0 10px rgba(74, 222, 128, 0.8)' }}
+                    />
                   </div>
-                  <span className="text-green-400 text-2xl font-black tracking-tight drop-shadow-[0_0_8px_rgba(74,222,128,0.5)]">
+                  <span 
+                    className="text-green-400 text-3xl font-black tracking-tight"
+                    style={{ 
+                      textShadow: '0 0 20px rgba(74, 222, 128, 0.8), 0 0 40px rgba(74, 222, 128, 0.4)'
+                    }}
+                  >
                     {match.season_home_attack.toFixed(2)}
                   </span>
                 </div>
-                <div className="text-[9px] text-gray-400 leading-tight pl-6">Maç Başı<br/>Attığı Gol</div>
+                <div className="text-[10px] text-gray-400 leading-tight">Maç Başı Attığı Gol</div>
               </div>
               
-              <div className="border-t border-white/10 pt-2.5">
+              {/* Yediği Gol - Güçlü Kırmızı Neon */}
+              <div className="bg-black/40 backdrop-blur-sm rounded-xl p-2.5 border border-red-500/30"
+                style={{ boxShadow: '0 0 20px rgba(239, 68, 68, 0.2)' }}
+              >
                 <div className="flex items-center gap-2 mb-1">
-                  <div className="w-4 h-4 bg-red-500/20 rounded-md flex items-center justify-center">
-                    <div className="w-2 h-2 rounded-full bg-red-400 shadow-lg shadow-red-400/50"></div>
+                  <div className="w-5 h-5 bg-red-500/30 rounded-full flex items-center justify-center">
+                    <div className="w-2.5 h-2.5 rounded-full bg-red-400"
+                      style={{ boxShadow: '0 0 10px rgba(248, 113, 113, 0.8)' }}
+                    />
                   </div>
-                  <span className="text-red-400 text-2xl font-black tracking-tight drop-shadow-[0_0_8px_rgba(248,113,113,0.5)]">
+                  <span 
+                    className="text-red-400 text-3xl font-black tracking-tight"
+                    style={{ 
+                      textShadow: '0 0 20px rgba(248, 113, 113, 0.8), 0 0 40px rgba(248, 113, 113, 0.4)'
+                    }}
+                  >
                     {match.season_home_defense.toFixed(2)}
                   </span>
                 </div>
-                <div className="text-[9px] text-gray-400 leading-tight pl-6">Maç Başı<br/>Yediği Gol</div>
+                <div className="text-[10px] text-gray-400 leading-tight">Maç Başı Yediği Gol</div>
               </div>
             </div>
           </div>
         </motion.div>
 
-        {/* Deplasman - Lacivert/Mavi */}
+        {/* Deplasman - Koyu Mavi + Neon */}
         <motion.div
           whileHover={{ scale: 1.02 }}
-          className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-950/40 via-blue-900/30 to-indigo-950/40 backdrop-blur-xl border border-blue-500/20 p-3.5 shadow-lg shadow-blue-900/20"
+          className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-950/90 via-blue-900/80 to-black p-4 shadow-2xl"
+          style={{
+            boxShadow: '0 0 30px rgba(37, 99, 235, 0.3), inset 0 0 30px rgba(37, 99, 235, 0.1)',
+            border: '2px solid rgba(59, 130, 246, 0.4)',
+          }}
         >
-          {/* Neon glow effect */}
-          <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 via-transparent to-transparent pointer-events-none" />
-          <div className="absolute -top-10 -right-10 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl" />
+          {/* Arka plan glow katmanları */}
+          <div className="absolute -top-20 -right-20 w-40 h-40 bg-blue-600/30 rounded-full blur-3xl" />
+          <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-blue-500/20 rounded-full blur-3xl" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
           
           <div className="relative z-10">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="w-6 h-6 bg-blue-500/20 backdrop-blur-sm rounded-lg flex items-center justify-center border border-blue-400/30">
-                <Plane className="w-3.5 h-3.5 text-blue-400" strokeWidth={2.5} />
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-7 h-7 bg-blue-500/20 backdrop-blur-sm rounded-lg flex items-center justify-center border border-blue-400/40">
+                <Plane className="w-4 h-4 text-blue-400" strokeWidth={2.5} />
               </div>
-              <span className="text-white font-bold text-xs truncate">{match.away_team}</span>
+              <span className="text-white font-bold text-sm truncate">{match.away_team}</span>
             </div>
             
-            <div className="space-y-2.5">
-              <div>
+            <div className="space-y-3">
+              {/* Attığı Gol - Güçlü Yeşil Neon */}
+              <div className="bg-black/40 backdrop-blur-sm rounded-xl p-2.5 border border-green-500/30"
+                style={{ boxShadow: '0 0 20px rgba(34, 197, 94, 0.2)' }}
+              >
                 <div className="flex items-center gap-2 mb-1">
-                  <div className="w-4 h-4 bg-green-500/20 rounded-md flex items-center justify-center">
-                    <div className="w-2 h-2 rounded-full bg-green-400 shadow-lg shadow-green-400/50"></div>
+                  <div className="w-5 h-5 bg-green-500/30 rounded-full flex items-center justify-center">
+                    <div className="w-2.5 h-2.5 rounded-full bg-green-400"
+                      style={{ boxShadow: '0 0 10px rgba(74, 222, 128, 0.8)' }}
+                    />
                   </div>
-                  <span className="text-green-400 text-2xl font-black tracking-tight drop-shadow-[0_0_8px_rgba(74,222,128,0.5)]">
+                  <span 
+                    className="text-green-400 text-3xl font-black tracking-tight"
+                    style={{ 
+                      textShadow: '0 0 20px rgba(74, 222, 128, 0.8), 0 0 40px rgba(74, 222, 128, 0.4)'
+                    }}
+                  >
                     {match.season_away_attack.toFixed(2)}
                   </span>
                 </div>
-                <div className="text-[9px] text-gray-400 leading-tight pl-6">Maç Başı<br/>Attığı Gol</div>
+                <div className="text-[10px] text-gray-400 leading-tight">Maç Başı Attığı Gol</div>
               </div>
               
-              <div className="border-t border-white/10 pt-2.5">
+              {/* Yediği Gol - Güçlü Kırmızı Neon */}
+              <div className="bg-black/40 backdrop-blur-sm rounded-xl p-2.5 border border-red-500/30"
+                style={{ boxShadow: '0 0 20px rgba(239, 68, 68, 0.2)' }}
+              >
                 <div className="flex items-center gap-2 mb-1">
-                  <div className="w-4 h-4 bg-red-500/20 rounded-md flex items-center justify-center">
-                    <div className="w-2 h-2 rounded-full bg-red-400 shadow-lg shadow-red-400/50"></div>
+                  <div className="w-5 h-5 bg-red-500/30 rounded-full flex items-center justify-center">
+                    <div className="w-2.5 h-2.5 rounded-full bg-red-400"
+                      style={{ boxShadow: '0 0 10px rgba(248, 113, 113, 0.8)' }}
+                    />
                   </div>
-                  <span className="text-red-400 text-2xl font-black tracking-tight drop-shadow-[0_0_8px_rgba(248,113,113,0.5)]">
+                  <span 
+                    className="text-red-400 text-3xl font-black tracking-tight"
+                    style={{ 
+                      textShadow: '0 0 20px rgba(248, 113, 113, 0.8), 0 0 40px rgba(248, 113, 113, 0.4)'
+                    }}
+                  >
                     {match.season_away_defense.toFixed(2)}
                   </span>
                 </div>
-                <div className="text-[9px] text-gray-400 leading-tight pl-6">Maç Başı<br/>Yediği Gol</div>
+                <div className="text-[10px] text-gray-400 leading-tight">Maç Başı Yediği Gol</div>
               </div>
             </div>
           </div>
         </motion.div>
       </div>
 
-      {/* 2. Verilerin Özeti + Toplam Beklenti - Mor Glassmorphism */}
+      {/* 2. Verilerin Özeti - Mor Neon Kartı */}
       <motion.div
         whileHover={{ scale: 1.01 }}
-        className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-purple-950/40 via-purple-900/30 to-indigo-950/40 backdrop-blur-xl border border-purple-500/20 p-3.5 shadow-lg shadow-purple-900/20"
+        className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-purple-950/90 via-purple-900/80 to-black p-4 shadow-2xl"
+        style={{
+          boxShadow: '0 0 40px rgba(168, 85, 247, 0.4), inset 0 0 40px rgba(168, 85, 247, 0.1)',
+          border: '2px solid rgba(168, 85, 247, 0.5)',
+        }}
       >
-        {/* Neon glow */}
-        <div className="absolute -top-10 -left-10 w-40 h-40 bg-purple-500/10 rounded-full blur-3xl" />
-        <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-indigo-500/10 rounded-full blur-3xl" />
+        {/* Arka plan glow - çok güçlü */}
+        <div className="absolute -top-20 -left-20 w-60 h-60 bg-purple-600/40 rounded-full blur-3xl" />
+        <div className="absolute -bottom-20 -right-20 w-60 h-60 bg-fuchsia-600/30 rounded-full blur-3xl" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
         
-        <div className="relative z-10 flex items-start gap-3">
+        <div className="relative z-10 flex items-start gap-4">
           {/* Sol: Veriler */}
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-2.5">
-              <Clipboard className="w-4 h-4 text-purple-400" strokeWidth={2.5} />
-              <span className="text-white font-bold text-xs">Verilerin Özeti</span>
+            <div className="flex items-center gap-2 mb-3">
+              <BarChart3 className="w-5 h-5 text-purple-400" strokeWidth={2.5} 
+                style={{ filter: 'drop-shadow(0 0 8px rgba(168, 85, 247, 0.6))' }}
+              />
+              <span className="text-white font-bold text-sm">Verilerin Özeti</span>
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <div className="flex items-start gap-2">
-                <CheckCircle2 className="w-3.5 h-3.5 text-green-400 flex-shrink-0 mt-0.5" strokeWidth={2.5} />
-                <span className="text-gray-300 text-[10px] leading-tight">
+                <CheckCircle2 className="w-4 h-4 text-green-400 flex-shrink-0 mt-0.5" strokeWidth={2.5}
+                  style={{ filter: 'drop-shadow(0 0 6px rgba(74, 222, 128, 0.6))' }}
+                />
+                <span className="text-gray-300 text-[11px] leading-tight">
                   Toplam Beklenen: <span className="text-white font-bold">{match.expected_goals?.toFixed(2) || '0.00'}</span>
                 </span>
               </div>
               <div className="flex items-start gap-2">
-                <div className="w-3.5 h-3.5 bg-amber-500/20 rounded flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <div className="w-1.5 h-1.5 rounded-full bg-amber-400"></div>
+                <div className="w-4 h-4 bg-amber-500/30 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <div className="w-2 h-2 rounded-full bg-amber-400"
+                    style={{ boxShadow: '0 0 8px rgba(251, 191, 36, 0.8)' }}
+                  />
                 </div>
-                <span className="text-gray-300 text-[10px] leading-tight">
+                <span className="text-gray-300 text-[11px] leading-tight">
                   Kategori: <span className="text-amber-400 font-bold">ALTIN</span> <span className="text-gray-500">(75% güven)</span>
                 </span>
               </div>
               <div className="flex items-start gap-2">
-                <div className="w-3.5 h-3.5 bg-cyan-500/20 rounded flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <div className="w-1.5 h-1.5 rounded-full bg-cyan-400"></div>
+                <div className="w-4 h-4 bg-cyan-500/30 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <div className="w-2 h-2 rounded-full bg-cyan-400"
+                    style={{ boxShadow: '0 0 8px rgba(34, 211, 238, 0.8)' }}
+                  />
                 </div>
-                <span className="text-gray-300 text-[10px] leading-tight">
+                <span className="text-gray-300 text-[11px] leading-tight">
                   📊 DENGELI <span className="text-gray-500">(Ev:1.75 × Dep:1.62)</span>
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Sağ: Toplam Gol - Yeşil Neon */}
+          {/* Sağ: Toplam Gol - ÇOK Güçlü Yeşil Neon */}
           <motion.div
             whileHover={{ scale: 1.05 }}
-            className="relative bg-gradient-to-br from-green-900/40 to-emerald-900/40 backdrop-blur-sm border border-green-500/40 rounded-xl px-4 py-3 text-center shadow-lg shadow-green-900/30"
+            className="relative bg-gradient-to-br from-green-900/60 to-emerald-900/60 backdrop-blur-sm rounded-2xl px-5 py-4 text-center shadow-2xl"
+            style={{
+              boxShadow: '0 0 40px rgba(34, 197, 94, 0.5), inset 0 0 30px rgba(34, 197, 94, 0.2)',
+              border: '3px solid rgba(74, 222, 128, 0.6)',
+            }}
           >
-            <div className="absolute inset-0 bg-green-500/5 rounded-xl" />
+            <div className="absolute inset-0 bg-green-500/10 rounded-2xl" />
+            <div className="absolute -top-10 -right-10 w-32 h-32 bg-green-500/40 rounded-full blur-3xl" />
+            
             <div className="relative z-10">
-              <div className="w-9 h-9 mx-auto mb-1.5 bg-green-500/20 rounded-full flex items-center justify-center backdrop-blur-sm border border-green-400/30">
-                <Target className="w-5 h-5 text-green-400" strokeWidth={2.5} />
+              <div className="w-10 h-10 mx-auto mb-2 bg-green-500/30 rounded-full flex items-center justify-center backdrop-blur-sm border-2 border-green-400/50">
+                <Target className="w-6 h-6 text-green-400" strokeWidth={2.5}
+                  style={{ filter: 'drop-shadow(0 0 8px rgba(74, 222, 128, 0.8))' }}
+                />
               </div>
-              <div className="text-[9px] text-green-300 font-bold mb-1">Toplam Gol Beklentisi</div>
-              <div className="text-green-400 text-3xl font-black leading-none drop-shadow-[0_0_12px_rgba(74,222,128,0.6)]">
+              <div className="text-[10px] text-green-300 font-bold mb-1.5"
+                style={{ textShadow: '0 0 10px rgba(134, 239, 172, 0.6)' }}
+              >
+                Toplam Gol Beklentisi
+              </div>
+              <div 
+                className="text-green-400 text-4xl font-black leading-none"
+                style={{ 
+                  textShadow: '0 0 30px rgba(74, 222, 128, 1), 0 0 60px rgba(74, 222, 128, 0.6), 0 0 90px rgba(74, 222, 128, 0.3)'
+                }}
+              >
                 {match.expected_goals?.toFixed(2) || '0.00'}
               </div>
             </div>
@@ -192,81 +272,105 @@ export default function MatchDetailCard({ match }: MatchDetailCardProps) {
         </div>
       </motion.div>
 
-      {/* 3. Son 5 Maç Performansı - Turuncu/Kahverengi Glassmorphism */}
+      {/* 3. Son 5 Maç Performansı - Koyu Mor + Neon */}
       {(match.form_home_attack || match.form_away_attack) && (
         <motion.div
           whileHover={{ scale: 1.01 }}
-          className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-orange-950/40 via-amber-900/30 to-orange-950/40 backdrop-blur-xl border border-orange-500/20 p-3.5 shadow-lg shadow-orange-900/20"
+          className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-purple-950/90 via-purple-900/80 to-black p-4 shadow-2xl"
+          style={{
+            boxShadow: '0 0 35px rgba(192, 132, 252, 0.3), inset 0 0 35px rgba(192, 132, 252, 0.1)',
+            border: '2px solid rgba(192, 132, 252, 0.4)',
+          }}
         >
-          {/* Neon glow */}
-          <div className="absolute -top-10 -right-10 w-40 h-40 bg-orange-500/10 rounded-full blur-3xl" />
+          {/* Arka plan glow */}
+          <div className="absolute -top-20 -left-20 w-60 h-60 bg-purple-600/30 rounded-full blur-3xl" />
+          <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-orange-600/20 rounded-full blur-3xl" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
           
           <div className="relative z-10">
-            <div className="flex items-center gap-2 mb-2.5">
-              <TrendingUp className="w-4 h-4 text-orange-400" strokeWidth={2.5} />
-              <span className="text-white font-bold text-xs">Son 5 Maç Performansı</span>
+            <div className="flex items-center gap-2 mb-3">
+              <TrendingUp className="w-5 h-5 text-purple-400" strokeWidth={2.5}
+                style={{ filter: 'drop-shadow(0 0 8px rgba(192, 132, 252, 0.6))' }}
+              />
+              <span className="text-white font-bold text-sm">Son 5 Maç Performansı</span>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               {/* Ev Sahibi */}
-              <div className="flex items-center gap-2.5">
-                <div className="w-6 h-6 bg-red-500/20 backdrop-blur-sm rounded-lg flex items-center justify-center flex-shrink-0 border border-red-400/30">
-                  <Home className="w-3.5 h-3.5 text-red-400" strokeWidth={2.5} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-[9px] text-gray-400 mb-0.5">Son 5 Maç</div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-green-400 text-sm font-bold drop-shadow-[0_0_6px_rgba(74,222,128,0.4)]">
-                      {match.form_home_attack?.toFixed(2) || '0.00'}
-                    </span>
-                    <span className="text-[9px] text-gray-500">Maç Başı Attığı Gol</span>
+              <div className="bg-black/40 backdrop-blur-sm rounded-xl p-3 border border-white/10">
+                <div className="flex items-center gap-3">
+                  <div className="w-7 h-7 bg-red-500/20 backdrop-blur-sm rounded-lg flex items-center justify-center flex-shrink-0 border border-red-400/30">
+                    <Home className="w-4 h-4 text-red-400" strokeWidth={2.5} />
                   </div>
-                </div>
-                <div className="flex gap-1">
-                  {homeFormDots.map((isGood, idx) => (
-                    <motion.div
-                      key={idx}
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      transition={{ delay: idx * 0.05 }}
-                      className={`w-2 h-2 rounded-full ${
-                        isGood 
-                          ? 'bg-green-500 shadow-[0_0_6px_rgba(74,222,128,0.6)]' 
-                          : 'bg-red-500 shadow-[0_0_6px_rgba(248,113,113,0.6)]'
-                      }`}
-                    />
-                  ))}
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[10px] text-gray-400 mb-1">Son 5 Maç</div>
+                    <div className="flex items-center gap-3">
+                      <span 
+                        className="text-green-400 text-lg font-bold"
+                        style={{ textShadow: '0 0 15px rgba(74, 222, 128, 0.7)' }}
+                      >
+                        {match.form_home_attack?.toFixed(2) || '0.00'}
+                      </span>
+                      <span className="text-[10px] text-gray-500">Maç Başı Attığı Gol</span>
+                    </div>
+                  </div>
+                  <div className="flex gap-1">
+                    {homeFormDots.map((isGood, idx) => (
+                      <motion.div
+                        key={idx}
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1 }}
+                        transition={{ delay: idx * 0.05 }}
+                        className={`w-2.5 h-2.5 rounded-full ${
+                          isGood ? 'bg-green-500' : 'bg-red-500'
+                        }`}
+                        style={{
+                          boxShadow: isGood 
+                            ? '0 0 12px rgba(74, 222, 128, 0.9)' 
+                            : '0 0 12px rgba(248, 113, 113, 0.9)'
+                        }}
+                      />
+                    ))}
+                  </div>
                 </div>
               </div>
 
               {/* Deplasman */}
-              <div className="flex items-center gap-2.5">
-                <div className="w-6 h-6 bg-blue-500/20 backdrop-blur-sm rounded-lg flex items-center justify-center flex-shrink-0 border border-blue-400/30">
-                  <Plane className="w-3.5 h-3.5 text-blue-400" strokeWidth={2.5} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-[9px] text-gray-400 mb-0.5">Son 5 Maç</div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-green-400 text-sm font-bold drop-shadow-[0_0_6px_rgba(74,222,128,0.4)]">
-                      {match.form_away_attack?.toFixed(2) || '0.00'}
-                    </span>
-                    <span className="text-[9px] text-gray-500">Maç Başı Attığı Gol</span>
+              <div className="bg-black/40 backdrop-blur-sm rounded-xl p-3 border border-white/10">
+                <div className="flex items-center gap-3">
+                  <div className="w-7 h-7 bg-blue-500/20 backdrop-blur-sm rounded-lg flex items-center justify-center flex-shrink-0 border border-blue-400/30">
+                    <Plane className="w-4 h-4 text-blue-400" strokeWidth={2.5} />
                   </div>
-                </div>
-                <div className="flex gap-1">
-                  {awayFormDots.map((isGood, idx) => (
-                    <motion.div
-                      key={idx}
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      transition={{ delay: idx * 0.05 }}
-                      className={`w-2 h-2 rounded-full ${
-                        isGood 
-                          ? 'bg-green-500 shadow-[0_0_6px_rgba(74,222,128,0.6)]' 
-                          : 'bg-red-500 shadow-[0_0_6px_rgba(248,113,113,0.6)]'
-                      }`}
-                    />
-                  ))}
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[10px] text-gray-400 mb-1">Son 5 Maç</div>
+                    <div className="flex items-center gap-3">
+                      <span 
+                        className="text-green-400 text-lg font-bold"
+                        style={{ textShadow: '0 0 15px rgba(74, 222, 128, 0.7)' }}
+                      >
+                        {match.form_away_attack?.toFixed(2) || '0.00'}
+                      </span>
+                      <span className="text-[10px] text-gray-500">Maç Başı Attığı Gol</span>
+                    </div>
+                  </div>
+                  <div className="flex gap-1">
+                    {awayFormDots.map((isGood, idx) => (
+                      <motion.div
+                        key={idx}
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1 }}
+                        transition={{ delay: idx * 0.05 }}
+                        className={`w-2.5 h-2.5 rounded-full ${
+                          isGood ? 'bg-green-500' : 'bg-red-500'
+                        }`}
+                        style={{
+                          boxShadow: isGood 
+                            ? '0 0 12px rgba(74, 222, 128, 0.9)' 
+                            : '0 0 12px rgba(248, 113, 113, 0.9)'
+                        }}
+                      />
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
@@ -274,25 +378,42 @@ export default function MatchDetailCard({ match }: MatchDetailCardProps) {
         </motion.div>
       )}
 
-      {/* 4. Analiz Sonucu - Yeşil Glassmorphism */}
+      {/* 4. Analiz Sonucu - Güçlü Yeşil Neon */}
       <motion.div
         whileHover={{ scale: 1.02 }}
-        className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-green-950/40 via-emerald-900/30 to-green-950/40 backdrop-blur-xl border border-green-500/30 p-3.5 shadow-lg shadow-green-900/30"
+        className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-green-950/90 via-green-900/80 to-black p-4 shadow-2xl"
+        style={{
+          boxShadow: '0 0 50px rgba(34, 197, 94, 0.5), inset 0 0 40px rgba(34, 197, 94, 0.15)',
+          border: '3px solid rgba(74, 222, 128, 0.6)',
+        }}
       >
-        {/* Neon glow */}
-        <div className="absolute inset-0 bg-gradient-to-br from-green-500/10 via-transparent to-transparent" />
-        <div className="absolute -top-10 -left-10 w-40 h-40 bg-green-500/10 rounded-full blur-3xl" />
+        {/* Arka plan glow - çok güçlü */}
+        <div className="absolute -top-20 -left-20 w-60 h-60 bg-green-600/50 rounded-full blur-3xl" />
+        <div className="absolute -bottom-20 -right-20 w-60 h-60 bg-emerald-600/40 rounded-full blur-3xl" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
         
         <div className="relative z-10 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 bg-green-500/20 backdrop-blur-sm rounded-full flex items-center justify-center border border-green-400/40">
-              <CheckCircle2 className="w-5 h-5 text-green-400" strokeWidth={2.5} />
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-green-500/30 backdrop-blur-sm rounded-full flex items-center justify-center border-2 border-green-400/50">
+              <CheckCircle2 className="w-6 h-6 text-green-400" strokeWidth={2.5}
+                style={{ filter: 'drop-shadow(0 0 10px rgba(74, 222, 128, 0.8))' }}
+              />
             </div>
-            <span className="text-white font-bold text-xs">Analiz Sonucu</span>
+            <span className="text-white font-bold text-sm">Analiz Sonucu</span>
           </div>
           <div className="text-right">
-            <div className="text-green-400 text-xs font-bold drop-shadow-[0_0_8px_rgba(74,222,128,0.4)]">Gollü Maç</div>
-            <div className="text-green-300 text-lg font-black leading-none drop-shadow-[0_0_12px_rgba(134,239,172,0.5)]">
+            <div 
+              className="text-green-400 text-sm font-bold mb-0.5"
+              style={{ textShadow: '0 0 15px rgba(74, 222, 128, 0.6)' }}
+            >
+              Gollü Maç
+            </div>
+            <div 
+              className="text-green-300 text-xl font-black leading-none"
+              style={{ 
+                textShadow: '0 0 25px rgba(134, 239, 172, 0.8), 0 0 50px rgba(134, 239, 172, 0.4)'
+              }}
+            >
               Potansiyeli YÜKSEK
             </div>
           </div>
