@@ -165,7 +165,7 @@ export default function MatchDetailCard({ match }: MatchDetailCardProps) {
         </motion.div>
       </div>
 
-      {/* 2. Verilerin Özeti - Kompakt */}
+      {/* 2. Verilerin Özeti - Referans Görsel Tarzı */}
       <motion.div
         whileHover={{ scale: 1.005 }}
         className="relative overflow-hidden rounded-xl bg-gradient-to-br from-purple-950/90 via-purple-900/80 to-black p-2.5 shadow-xl"
@@ -186,23 +186,40 @@ export default function MatchDetailCard({ match }: MatchDetailCardProps) {
               />
               <span className="text-white font-bold text-xs">Verilerin Özeti</span>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1.5">
+              {/* Yeşil onay - İki takım da gol üretme formu güçlü */}
               <div className="flex items-start gap-1.5">
-                <CheckCircle2 className="w-3 h-3 text-green-400 flex-shrink-0 mt-0.5" strokeWidth={2.5}
-                  style={{ filter: 'drop-shadow(0 0 4px rgba(74, 222, 128, 0.6))' }}
-                />
-                <span className="text-gray-300 text-[10px] leading-tight">
-                  Toplam: <span className="text-white font-bold">{match.expected_goals?.toFixed(2)}</span>
-                </span>
-              </div>
-              <div className="flex items-start gap-1.5">
-                <div className="w-3 h-3 bg-amber-500/30 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <div className="w-1.5 h-1.5 rounded-full bg-amber-400"
-                    style={{ boxShadow: '0 0 6px rgba(251, 191, 36, 0.8)' }}
+                <div className="w-4 h-4 bg-green-500/30 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <CheckCircle2 className="w-3 h-3 text-green-400" strokeWidth={3}
+                    style={{ filter: 'drop-shadow(0 0 6px rgba(74, 222, 128, 0.8))' }}
                   />
                 </div>
-                <span className="text-gray-300 text-[10px] leading-tight">
-                  <span className="text-amber-400 font-bold">ALTIN</span> <span className="text-gray-500">(75%)</span>
+                <span className="text-gray-200 text-[10px] leading-tight">
+                  İki takımın da gol üretme formu güçlü.
+                </span>
+              </div>
+              
+              {/* Sarı uyarı - Kategori */}
+              <div className="flex items-start gap-1.5">
+                <div className="w-4 h-4 bg-amber-500/30 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <div className="w-2 h-2 rounded-full bg-amber-400"
+                    style={{ boxShadow: '0 0 8px rgba(251, 191, 36, 0.9)' }}
+                  />
+                </div>
+                <span className="text-gray-200 text-[10px] leading-tight">
+                  Kategori: <span className="text-amber-400 font-bold">ALTIN</span> <span className="text-gray-400">(75% güven)</span>
+                </span>
+              </div>
+              
+              {/* Yeşil onay - Beklenti */}
+              <div className="flex items-start gap-1.5">
+                <div className="w-4 h-4 bg-green-500/30 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <CheckCircle2 className="w-3 h-3 text-green-400" strokeWidth={3}
+                    style={{ filter: 'drop-shadow(0 0 6px rgba(74, 222, 128, 0.8))' }}
+                  />
+                </div>
+                <span className="text-gray-200 text-[10px] leading-tight">
+                  📊 DENGELI <span className="text-gray-400">(Ev:1.75 × Dep:1.62)</span>
                 </span>
               </div>
             </div>
@@ -227,7 +244,7 @@ export default function MatchDetailCard({ match }: MatchDetailCardProps) {
               <div className="text-[8px] text-green-300 font-bold mb-1"
                 style={{ textShadow: '0 0 8px rgba(134, 239, 172, 0.6)' }}
               >
-                Toplam Gol
+                Toplam Gol Beklentisi
               </div>
               <div 
                 className="text-green-400 text-3xl font-black leading-none"
