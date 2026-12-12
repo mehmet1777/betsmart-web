@@ -403,39 +403,33 @@ export default function MatchDetailCard({ match }: MatchDetailCardProps) {
         </motion.div>
       )}
 
-      {/* 4. Analiz Sonucu - Kompakt */}
+      {/* 4. Analiz Sonucu - Daha Kompakt */}
       <motion.div
         whileHover={{ scale: 1.01 }}
-        className="relative overflow-hidden rounded-xl bg-gradient-to-br from-green-950/90 via-green-900/80 to-black p-2.5 shadow-xl"
+        className="relative overflow-hidden rounded-xl bg-gradient-to-br from-green-950/90 via-green-900/80 to-black p-2 shadow-xl"
         style={{
-          boxShadow: '0 0 30px rgba(34, 197, 94, 0.4)',
+          boxShadow: '0 0 25px rgba(34, 197, 94, 0.4)',
           border: '2px solid rgba(74, 222, 128, 0.5)',
         }}
       >
-        <div className="absolute -top-16 -left-16 w-40 h-40 bg-green-600/40 rounded-full blur-3xl" />
+        <div className="absolute -top-12 -left-12 w-32 h-32 bg-green-600/40 rounded-full blur-3xl" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
         
-        <div className="relative z-10 flex items-center justify-between">
+        <div className="relative z-10 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 bg-green-500/30 rounded-full flex items-center justify-center border border-green-400/40">
-              <CheckCircle2 className="w-4 h-4 text-green-400" strokeWidth={2.5}
-                style={{ filter: 'drop-shadow(0 0 8px rgba(74, 222, 128, 0.8))' }}
+            <div className="w-6 h-6 bg-green-500/30 rounded-full flex items-center justify-center border border-green-400/40">
+              <CheckCircle2 className="w-3.5 h-3.5 text-green-400" strokeWidth={2.5}
+                style={{ filter: 'drop-shadow(0 0 6px rgba(74, 222, 128, 0.8))' }}
               />
             </div>
-            <span className="text-white font-bold text-xs">Analiz Sonucu</span>
+            <span className="text-white font-bold text-[11px]">Analiz Sonucu</span>
           </div>
           <div className="text-right">
             <div 
-              className="text-green-400 text-xs font-bold"
-              style={{ textShadow: '0 0 10px rgba(74, 222, 128, 0.6)' }}
+              className="text-green-300 text-sm font-black leading-none"
+              style={{ textShadow: '0 0 12px rgba(134, 239, 172, 0.7)' }}
             >
-              Gollü Maç
-            </div>
-            <div 
-              className="text-green-300 text-base font-black leading-none"
-              style={{ textShadow: '0 0 15px rgba(134, 239, 172, 0.7)' }}
-            >
-              Potansiyeli YÜKSEK
+              Gollü Maç Potansiyeli YÜKSEK
             </div>
           </div>
         </div>
