@@ -165,7 +165,7 @@ export default function MatchDetailCard({ match }: MatchDetailCardProps) {
         </motion.div>
       </div>
 
-      {/* 2. Verilerin Özeti - Referans Görsel Tarzı */}
+      {/* 2. Verilerin Özeti - Dinamik Analiz */}
       <motion.div
         whileHover={{ scale: 1.005 }}
         className="relative overflow-hidden rounded-xl bg-gradient-to-br from-purple-950/90 via-purple-900/80 to-black p-2.5 shadow-xl"
@@ -187,58 +187,108 @@ export default function MatchDetailCard({ match }: MatchDetailCardProps) {
               <span className="text-white font-bold text-xs">Verilerin Özeti</span>
             </div>
             <div className="space-y-1.5">
-              {/* Yeşil onay - İki takım da gol üretme formu güçlü */}
-              <div className="flex items-start gap-1.5">
-                <div className="w-4 h-4 bg-green-500/30 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <CheckCircle2 className="w-3 h-3 text-green-400" strokeWidth={3}
-                    style={{ filter: 'drop-shadow(0 0 6px rgba(74, 222, 128, 0.8))' }}
-                  />
+              {/* Dinamik Analiz 1 - Her iki takım attack kontrolü */}
+              {match.season_home_attack >= 1.3 && match.season_away_attack >= 1.3 ? (
+                <div className="flex items-start gap-1.5">
+                  <div className="w-4 h-4 bg-green-500/30 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <CheckCircle2 className="w-3 h-3 text-green-400" strokeWidth={3}
+                      style={{ filter: 'drop-shadow(0 0 6px rgba(74, 222, 128, 0.8))' }}
+                    />
+                  </div>
+                  <span className="text-gray-200 text-[10px] leading-tight">
+                    İki takımın da gol üretme formu güçlü.
+                  </span>
                 </div>
-                <span className="text-gray-200 text-[10px] leading-tight">
-                  İki takımın da gol üretme formu güçlü.
-                </span>
-              </div>
+              ) : (
+                <div className="flex items-start gap-1.5">
+                  <div className="w-4 h-4 bg-amber-500/30 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <div className="w-2 h-2 rounded-full bg-amber-400"
+                      style={{ boxShadow: '0 0 8px rgba(251, 191, 36, 0.9)' }}
+                    />
+                  </div>
+                  <span className="text-gray-200 text-[10px] leading-tight">
+                    Takımların ofansif performansı orta düzeyde.
+                  </span>
+                </div>
+              )}
               
-              {/* Sarı uyarı - Kategori */}
-              <div className="flex items-start gap-1.5">
-                <div className="w-4 h-4 bg-amber-500/30 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <div className="w-2 h-2 rounded-full bg-amber-400"
-                    style={{ boxShadow: '0 0 8px rgba(251, 191, 36, 0.9)' }}
-                  />
+              {/* Dinamik Analiz 2 - Ev sahibi defense kontrolü */}
+              {match.season_home_defense >= 1.3 ? (
+                <div className="flex items-start gap-1.5">
+                  <div className="w-4 h-4 bg-amber-500/30 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <div className="w-2 h-2 rounded-full bg-amber-400"
+                      style={{ boxShadow: '0 0 8px rgba(251, 191, 36, 0.9)' }}
+                    />
+                  </div>
+                  <span className="text-gray-200 text-[10px] leading-tight">
+                    {match.home_team} savunmada daha fazla gol yiyor.
+                  </span>
                 </div>
-                <span className="text-gray-200 text-[10px] leading-tight">
-                  Kategori: <span className="text-amber-400 font-bold">ALTIN</span> <span className="text-gray-400">(75% güven)</span>
-                </span>
-              </div>
+              ) : (
+                <div className="flex items-start gap-1.5">
+                  <div className="w-4 h-4 bg-green-500/30 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <CheckCircle2 className="w-3 h-3 text-green-400" strokeWidth={3}
+                      style={{ filter: 'drop-shadow(0 0 6px rgba(74, 222, 128, 0.8))' }}
+                    />
+                  </div>
+                  <span className="text-gray-200 text-[10px] leading-tight">
+                    {match.home_team} savunmada istikrarlı performans gösteriyor.
+                  </span>
+                </div>
+              )}
               
-              {/* Yeşil onay - Beklenti */}
-              <div className="flex items-start gap-1.5">
-                <div className="w-4 h-4 bg-green-500/30 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <CheckCircle2 className="w-3 h-3 text-green-400" strokeWidth={3}
-                    style={{ filter: 'drop-shadow(0 0 6px rgba(74, 222, 128, 0.8))' }}
-                  />
+              {/* Dinamik Analiz 3 - Deplasman attack + defense kontrolü */}
+              {match.season_away_attack >= 1.3 && match.season_away_defense >= 1.3 ? (
+                <div className="flex items-start gap-1.5">
+                  <div className="w-4 h-4 bg-green-500/30 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <CheckCircle2 className="w-3 h-3 text-green-400" strokeWidth={3}
+                      style={{ filter: 'drop-shadow(0 0 6px rgba(74, 222, 128, 0.8))' }}
+                    />
+                  </div>
+                  <span className="text-gray-200 text-[10px] leading-tight">
+                    {match.away_team} hem gol atıyor hem de rakibine fırsat veriyor.
+                  </span>
                 </div>
-                <span className="text-gray-200 text-[10px] leading-tight">
-                  📊 DENGELI <span className="text-gray-400">(Ev:1.75 × Dep:1.62)</span>
-                </span>
-              </div>
+              ) : match.season_away_attack >= 1.3 ? (
+                <div className="flex items-start gap-1.5">
+                  <div className="w-4 h-4 bg-green-500/30 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <CheckCircle2 className="w-3 h-3 text-green-400" strokeWidth={3}
+                      style={{ filter: 'drop-shadow(0 0 6px rgba(74, 222, 128, 0.8))' }}
+                    />
+                  </div>
+                  <span className="text-gray-200 text-[10px] leading-tight">
+                    {match.away_team} deplasmanda etkili ofans sergiliyor.
+                  </span>
+                </div>
+              ) : (
+                <div className="flex items-start gap-1.5">
+                  <div className="w-4 h-4 bg-amber-500/30 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <div className="w-2 h-2 rounded-full bg-amber-400"
+                      style={{ boxShadow: '0 0 8px rgba(251, 191, 36, 0.9)' }}
+                    />
+                  </div>
+                  <span className="text-gray-200 text-[10px] leading-tight">
+                    {match.away_team} deplasmanda gol bulmakta zorlanıyor.
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Toplam Gol - Kompakt ama güçlü */}
+          {/* Toplam Gol Beklentisi - Parlak Yeşil Neon */}
           <motion.div
             whileHover={{ scale: 1.03 }}
             className="relative bg-gradient-to-br from-green-900/60 to-emerald-900/60 rounded-xl px-3 py-2 text-center"
             style={{
-              boxShadow: '0 0 30px rgba(34, 197, 94, 0.4), inset 0 0 20px rgba(34, 197, 94, 0.2)',
-              border: '2px solid rgba(74, 222, 128, 0.5)',
+              boxShadow: '0 0 30px rgba(34, 197, 94, 0.5), inset 0 0 20px rgba(34, 197, 94, 0.2)',
+              border: '2px solid rgba(74, 222, 128, 0.6)',
             }}
           >
-            <div className="absolute -top-8 -right-8 w-24 h-24 bg-green-500/30 rounded-full blur-2xl" />
+            <div className="absolute -top-8 -right-8 w-24 h-24 bg-green-500/40 rounded-full blur-2xl" />
             <div className="relative z-10">
-              <div className="w-7 h-7 mx-auto mb-1 bg-green-500/30 rounded-full flex items-center justify-center border border-green-400/40">
+              <div className="w-7 h-7 mx-auto mb-1 bg-green-500/30 rounded-full flex items-center justify-center border border-green-400/50">
                 <Target className="w-4 h-4 text-green-400" strokeWidth={2.5}
-                  style={{ filter: 'drop-shadow(0 0 6px rgba(74, 222, 128, 0.8))' }}
+                  style={{ filter: 'drop-shadow(0 0 8px rgba(74, 222, 128, 0.9))' }}
                 />
               </div>
               <div className="text-[8px] text-green-300 font-bold mb-1"
@@ -249,7 +299,7 @@ export default function MatchDetailCard({ match }: MatchDetailCardProps) {
               <div 
                 className="text-green-400 text-3xl font-black leading-none"
                 style={{ 
-                  textShadow: '0 0 20px rgba(74, 222, 128, 1), 0 0 40px rgba(74, 222, 128, 0.6)'
+                  textShadow: '0 0 25px rgba(74, 222, 128, 1), 0 0 50px rgba(74, 222, 128, 0.7)'
                 }}
               >
                 {match.expected_goals?.toFixed(2) || '0.00'}
