@@ -631,11 +631,12 @@ class TelegramBotManager:
                     if over_25_result.get('success'):
                         total_saved = over_25_result.get('total_saved', 0)
                         predictions = over_25_result.get('predictions', {})
+                        saved_counts = over_25_result.get('saved_counts', {})
                         
-                        # Kategori sayıları
-                        elmas_count = len(predictions.get('elmas', []))
-                        altin_count = len(predictions.get('altin', []))
-                        gumus_count = len(predictions.get('gumus', []))
+                        # Gerçek Supabase kayıt sayıları (duplicate'siz)
+                        elmas_count = saved_counts.get('elmas', 0)
+                        altin_count = saved_counts.get('altin', 0)
+                        gumus_count = saved_counts.get('gumus', 0)
                         
                         if total_saved > 0:
                             over_25_status = (

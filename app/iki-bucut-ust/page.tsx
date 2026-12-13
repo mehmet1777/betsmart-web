@@ -148,28 +148,29 @@ export default function IkiBucutUst() {
   
 
   const formatTime = (datetime: string) => {
-    // Supabase'den gelen format: "2026-12-05T18:15:00+00:00" (UTC)
+    // Backend'den gelen format: "2024-12-13 19:35:00" (zaten Türkiye saati olarak kaydedildi)
     if (!datetime) return '00:00';
     
     try {
-      // ISO formatı kontrolü
+      // ISO formatı kontrolü (UTC)
       if (datetime.includes('T')) {
         // Parse UTC datetime
         const utcDate = new Date(datetime);
         
-        // Türkiye saatine çevir (+3 saat)
+        // Türkiye saatine çevir (+3 saat) ve local hours al
         const turkeyDate = new Date(utcDate.getTime() + (3 * 60 * 60 * 1000));
         
-        // HH:MM formatında döndür
-        const hours = turkeyDate.getUTCHours().toString().padStart(2, '0');
-        const minutes = turkeyDate.getUTCMinutes().toString().padStart(2, '0');
+        // getHours() kullan (getUTCHours() değil!)
+        const hours = turkeyDate.getHours().toString().padStart(2, '0');
+        const minutes = turkeyDate.getMinutes().toString().padStart(2, '0');
         
         return `${hours}:${minutes}`;
       }
       
-      // Space formatı kontrolü (eski format)
+      // Space formatı kontrolü (YYYY-MM-DD HH:MM:SS)
       if (datetime.includes(' ')) {
         const parts = datetime.split(' ');
+        // Backend'den gelen saat zaten Türkiye saati, direkt kullan
         return parts[1] ? parts[1].substring(0, 5) : '00:00';
       }
       

@@ -238,7 +238,25 @@ def analyze_all_matches():
             if match_uuid in details_map:
                 match_data = details_map[match_uuid].copy()
                 match_data['league'] = fm['league']
-                match_data['match_datetime'] = fm['datetime']
+                
+                # Tarih formatını PostgreSQL için çevir: DD.MM.YYYY HH:MM -> YYYY-MM-DD HH:MM:SS
+                datetime_str = fm['datetime']
+                try:
+                    # "13.12.2024 19:35" -> datetime object
+                    parts = datetime_str.split(' ')
+                    date_part, time_part = parts[0], parts[1]
+                    day, month, year = date_part.split('.')
+                    hour, minute = time_part.split(':')
+                    
+                    # datetime object oluştur
+                    match_dt = datetime(int(year), int(month), int(day), int(hour), int(minute))
+                    
+                    # PostgreSQL formatına çevir: YYYY-MM-DD HH:MM:SS
+                    match_data['match_datetime'] = match_dt.strftime('%Y-%m-%d %H:%M:%S')
+                except:
+                    # Parse hatası varsa orijinali kullan
+                    match_data['match_datetime'] = datetime_str
+                
                 matches.append(match_data)
         
         print(f"📊 {len(matches)} maç analiz edilecek\n")
@@ -281,7 +299,7 @@ def analyze_all_matches():
             print()
         
         # Supabase'e kaydet
-        total_saved = 0
+        saved_counts = {'elmas': 0, 'altin': 0, 'gumus': 0}
         
         for category, matches_list in predictions.items():
             if not matches_list:
@@ -341,22 +359,41 @@ def analyze_all_matches():
                     supabase.table('over_25_predictions')\
                         .upsert(record, on_conflict='match_id,prediction_mode')\
                         .execute()
-                    total_saved += 1
+                    saved_counts[category] += 1
                 except Exception as e:
                     print(f"   ❌ Kayıt hatası: {e}")
         
+        # Gerçek kayıt sayılarını Supabase'den kontrol et
+        print("\n📊 Supabase'deki gerçek kayıt sayıları kontrol ediliyor...")
+        try:
+            elmas_count = supabase.table('over_25_predictions').select('*', count='exact').eq('prediction_mode', 'elmas').execute()
+            altin_count = supabase.table('over_25_predictions').select('*', count='exact').eq('prediction_mode', 'altin').execute()
+            gumus_count = supabase.table('over_25_predictions').select('*', count='exact').eq('prediction_mode', 'gumus').execute()
+            
+            real_elmas = elmas_count.count
+            real_altin = altin_count.count
+            real_gumus = gumus_count.count
+            real_total = real_elmas + real_altin + real_gumus
+        except:
+            # Fallback: upsert edilen sayıları kullan
+            real_elmas = saved_counts['elmas']
+            real_altin = saved_counts['altin']
+            real_gumus = saved_counts['gumus']
+            real_total = sum(saved_counts.values())
+        
         print("\n" + "="*80)
         print(f"✅ TAMAMLANDI")
-        print(f"💎 ELMAS: {len(predictions['elmas'])} maç")
-        print(f"🥇 ALTIN: {len(predictions['altin'])} maç")
-        print(f"🥈 GÜMÜŞ: {len(predictions['gumus'])} maç")
-        print(f"💾 Toplam {total_saved} tahmin kaydedildi")
+        print(f"💎 ELMAS: {len(predictions['elmas'])} maç analiz edildi → {real_elmas} kayıt (Supabase)")
+        print(f"🥇 ALTIN: {len(predictions['altin'])} maç analiz edildi → {real_altin} kayıt (Supabase)")
+        print(f"🥈 GÜMÜŞ: {len(predictions['gumus'])} maç analiz edildi → {real_gumus} kayıt (Supabase)")
+        print(f"💾 Toplam {real_total} benzersiz tahmin kaydedildi")
         print("="*80 + "\n")
         
         return {
             'success': True,
             'predictions': predictions,
-            'total_saved': total_saved
+            'total_saved': real_total,
+            'saved_counts': {'elmas': real_elmas, 'altin': real_altin, 'gumus': real_gumus}
         }
         
     except Exception as e:

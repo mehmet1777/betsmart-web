@@ -150,8 +150,27 @@ def sync_matches_to_supabase(matches: List[Dict]) -> tuple:
         # Yeni maçları ekle (upsert kullan - varsa güncelle, yoksa ekle)
         for match in matches:
             try:
+                # Tarih formatını PostgreSQL için çevir: DD.MM.YYYY HH:MM -> YYYY-MM-DD HH:MM:SS
+                datetime_str = match['datetime']
+                try:
+                    from datetime import datetime as dt
+                    # "13.12.2024 19:35" -> datetime object
+                    parts = datetime_str.split(' ')
+                    date_part, time_part = parts[0], parts[1]
+                    day, month, year = date_part.split('.')
+                    hour, minute = time_part.split(':')
+                    
+                    # datetime object oluştur
+                    match_dt = dt(int(year), int(month), int(day), int(hour), int(minute))
+                    
+                    # PostgreSQL formatına çevir: YYYY-MM-DD HH:MM:SS
+                    postgres_datetime = match_dt.strftime('%Y-%m-%d %H:%M:%S')
+                except:
+                    # Parse hatası varsa orijinali kullan
+                    postgres_datetime = datetime_str
+                
                 data = {
-                    'datetime': match['datetime'],
+                    'datetime': postgres_datetime,
                     'home_team': match['home_team'],
                     'away_team': match['away_team'],
                     'league': match.get('league', ''),
