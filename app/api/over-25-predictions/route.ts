@@ -83,7 +83,16 @@ export async function GET(request: Request) {
       confidence_score: pred.confidence_score || 0,
       analysis_reasons: pred.analysis_reasons,
       ai_commentary: pred.ai_commentary,
-      available_modes: matchModes[pred.match_id] || [mode] // Hangi modlarda var
+      available_modes: matchModes[pred.match_id] || [mode],
+      // Gol oranları
+      odd_over_15: pred.odd_over_15 || null,
+      odd_under_15: pred.odd_under_15 || null,
+      odd_over_25: pred.odd_over_25 || null,
+      odd_under_25: pred.odd_under_25 || null,
+      odd_over_35: pred.odd_over_35 || null,
+      odd_under_35: pred.odd_under_35 || null,
+      odd_over_45: pred.odd_over_45 || null,
+      odd_under_45: pred.odd_under_45 || null
     }));
     
     return NextResponse.json({

@@ -235,9 +235,22 @@ def parse_sahadan_match(item, league_name, league_time='', date_str=None):
         odd_x = '-'
         odd_2 = '-'
         
+        # Gol oranları (1.5, 2.5, 3.5, 4.5 Üst/Alt)
+        odd_over_15 = None
+        odd_under_15 = None
+        odd_over_25 = None
+        odd_under_25 = None
+        odd_over_35 = None
+        odd_under_35 = None
+        odd_over_45 = None
+        odd_under_45 = None
+        
         markets = item.get('markets', [])
         for market in markets:
-            if market.get('i') == 1:  # MS (Maç Sonucu)
+            market_id = market.get('i')
+            
+            # MS (Maç Sonucu)
+            if market_id == 1:
                 options = market.get('o', [])
                 
                 # NESİNE oranlarını al (bookmaker_id = 14)
@@ -263,7 +276,46 @@ def parse_sahadan_match(item, league_name, league_time='', date_str=None):
                             odd_x = value
                         elif name == '2':
                             odd_2 = value
-                break
+            
+            # Gol oranları (Alt/Üst)
+            elif market_id in [10, 11, 14, 15]:
+                options = market.get('o', [])
+                if options:
+                    # İlk bookmaker'ı kullan
+                    first_option = options[0]
+                    outcomes = first_option.get('l', [])
+                    
+                    for outcome in outcomes:
+                        name = outcome.get('n', '')
+                        value = outcome.get('v', '-')
+                        
+                        # 1.5 Gol (Market ID 10)
+                        if market_id == 10:
+                            if name == 'Üst':
+                                odd_over_15 = convert_odd_to_float(value)
+                            elif name == 'Alt':
+                                odd_under_15 = convert_odd_to_float(value)
+                        
+                        # 2.5 Gol (Market ID 11)
+                        elif market_id == 11:
+                            if name == 'Üst':
+                                odd_over_25 = convert_odd_to_float(value)
+                            elif name == 'Alt':
+                                odd_under_25 = convert_odd_to_float(value)
+                        
+                        # 3.5 Gol (Market ID 14)
+                        elif market_id == 14:
+                            if name == 'Üst':
+                                odd_over_35 = convert_odd_to_float(value)
+                            elif name == 'Alt':
+                                odd_under_35 = convert_odd_to_float(value)
+                        
+                        # 4.5 Gol (Market ID 15)
+                        elif market_id == 15:
+                            if name == 'Üst':
+                                odd_over_45 = convert_odd_to_float(value)
+                            elif name == 'Alt':
+                                odd_under_45 = convert_odd_to_float(value)
         
         # Temel validasyon
         if not home_team or not away_team or not formatted_date:
@@ -295,7 +347,16 @@ def parse_sahadan_match(item, league_name, league_time='', date_str=None):
             'under_25': None,
             'gg_yes': None,
             'gg_no': None,
-            'uuid': match_uuid  # Match details için
+            'uuid': match_uuid,  # Match details için
+            # Gol oranları
+            'odd_over_15': odd_over_15,
+            'odd_under_15': odd_under_15,
+            'odd_over_25': odd_over_25,
+            'odd_under_25': odd_under_25,
+            'odd_over_35': odd_over_35,
+            'odd_under_35': odd_under_35,
+            'odd_over_45': odd_over_45,
+            'odd_under_45': odd_under_45
         }
         
         return match

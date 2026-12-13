@@ -23,6 +23,15 @@ interface MatchDetailCardProps {
     expected_goals?: number;
     ai_commentary?: string;
     analysis_reasons?: string[];
+    // Gol oranları
+    odd_over_15?: number;
+    odd_under_15?: number;
+    odd_over_25?: number;
+    odd_under_25?: number;
+    odd_over_35?: number;
+    odd_under_35?: number;
+    odd_over_45?: number;
+    odd_under_45?: number;
   };
 }
 
@@ -403,37 +412,102 @@ export default function MatchDetailCard({ match }: MatchDetailCardProps) {
         </motion.div>
       )}
 
-      {/* 4. Analiz Sonucu - Daha Kompakt */}
-      <motion.div
-        whileHover={{ scale: 1.01 }}
-        className="relative overflow-hidden rounded-xl bg-gradient-to-br from-green-950/90 via-green-900/80 to-black p-2 shadow-xl"
-        style={{
-          boxShadow: '0 0 25px rgba(34, 197, 94, 0.4)',
-          border: '2px solid rgba(74, 222, 128, 0.5)',
-        }}
-      >
-        <div className="absolute -top-12 -left-12 w-32 h-32 bg-green-600/40 rounded-full blur-3xl" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
-        
-        <div className="relative z-10 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 bg-green-500/30 rounded-full flex items-center justify-center border border-green-400/40">
-              <CheckCircle2 className="w-3.5 h-3.5 text-green-400" strokeWidth={2.5}
-                style={{ filter: 'drop-shadow(0 0 6px rgba(74, 222, 128, 0.8))' }}
+      {/* 4. Gol Oranları Tablosu */}
+      {(match.odd_over_15 || match.odd_over_25 || match.odd_over_35 || match.odd_over_45) && (
+        <motion.div
+          whileHover={{ scale: 1.005 }}
+          className="relative overflow-hidden rounded-xl bg-gradient-to-br from-indigo-950/90 via-indigo-900/80 to-black p-3 shadow-xl"
+          style={{
+            boxShadow: '0 0 25px rgba(99, 102, 241, 0.3)',
+            border: '1.5px solid rgba(129, 140, 248, 0.4)',
+          }}
+        >
+          <div className="absolute -top-16 -right-16 w-40 h-40 bg-indigo-600/25 rounded-full blur-3xl" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
+          
+          <div className="relative z-10">
+            <div className="flex items-center gap-2 mb-3">
+              <BarChart3 className="w-4 h-4 text-indigo-400" strokeWidth={2.5}
+                style={{ filter: 'drop-shadow(0 0 6px rgba(129, 140, 248, 0.6))' }}
               />
+              <span className="text-white font-bold text-sm">Gol Oranları</span>
             </div>
-            <span className="text-white font-bold text-[11px]">Analiz Sonucu</span>
-          </div>
-          <div className="text-right">
-            <div 
-              className="text-green-300 text-sm font-black leading-none"
-              style={{ textShadow: '0 0 12px rgba(134, 239, 172, 0.7)' }}
-            >
-              Gollü Maç Potansiyeli YÜKSEK
+
+            {/* Tablo */}
+            <div className="bg-black/40 rounded-lg overflow-hidden border border-indigo-500/20">
+              {/* Header */}
+              <div className="grid grid-cols-3 bg-indigo-500/10 border-b border-indigo-500/20">
+                <div className="p-2 text-center">
+                  <span className="text-gray-400 text-xs font-semibold"></span>
+                </div>
+                <div className="p-2 text-center border-x border-indigo-500/20">
+                  <span className="text-indigo-300 text-xs font-bold">Alt</span>
+                </div>
+                <div className="p-2 text-center">
+                  <span className="text-indigo-300 text-xs font-bold">Üst</span>
+                </div>
+              </div>
+
+              {/* Rows */}
+              {match.odd_over_15 && (
+                <div className="grid grid-cols-3 border-b border-indigo-500/10 hover:bg-indigo-500/5 transition-colors">
+                  <div className="p-2 text-center">
+                    <span className="text-white text-sm font-bold">1.5</span>
+                  </div>
+                  <div className="p-2 text-center border-x border-indigo-500/10">
+                    <span className="text-amber-400 text-sm font-bold">{match.odd_under_15?.toFixed(2) || '-'}</span>
+                  </div>
+                  <div className="p-2 text-center">
+                    <span className="text-green-400 text-sm font-bold">{match.odd_over_15?.toFixed(2) || '-'}</span>
+                  </div>
+                </div>
+              )}
+
+              {match.odd_over_25 && (
+                <div className="grid grid-cols-3 border-b border-indigo-500/10 hover:bg-indigo-500/5 transition-colors bg-indigo-500/5">
+                  <div className="p-2 text-center">
+                    <span className="text-white text-sm font-bold">2.5</span>
+                  </div>
+                  <div className="p-2 text-center border-x border-indigo-500/10">
+                    <span className="text-amber-400 text-sm font-bold">{match.odd_under_25?.toFixed(2) || '-'}</span>
+                  </div>
+                  <div className="p-2 text-center">
+                    <span className="text-green-400 text-sm font-bold">{match.odd_over_25?.toFixed(2) || '-'}</span>
+                  </div>
+                </div>
+              )}
+
+              {match.odd_over_35 && (
+                <div className="grid grid-cols-3 border-b border-indigo-500/10 hover:bg-indigo-500/5 transition-colors">
+                  <div className="p-2 text-center">
+                    <span className="text-white text-sm font-bold">3.5</span>
+                  </div>
+                  <div className="p-2 text-center border-x border-indigo-500/10">
+                    <span className="text-amber-400 text-sm font-bold">{match.odd_under_35?.toFixed(2) || '-'}</span>
+                  </div>
+                  <div className="p-2 text-center">
+                    <span className="text-green-400 text-sm font-bold">{match.odd_over_35?.toFixed(2) || '-'}</span>
+                  </div>
+                </div>
+              )}
+
+              {match.odd_over_45 && (
+                <div className="grid grid-cols-3 hover:bg-indigo-500/5 transition-colors">
+                  <div className="p-2 text-center">
+                    <span className="text-white text-sm font-bold">4.5</span>
+                  </div>
+                  <div className="p-2 text-center border-x border-indigo-500/10">
+                    <span className="text-amber-400 text-sm font-bold">{match.odd_under_45?.toFixed(2) || '-'}</span>
+                  </div>
+                  <div className="p-2 text-center">
+                    <span className="text-green-400 text-sm font-bold">{match.odd_over_45?.toFixed(2) || '-'}</span>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
-        </div>
-      </motion.div>
+        </motion.div>
+      )}
     </motion.div>
   );
 }

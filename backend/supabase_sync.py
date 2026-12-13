@@ -153,18 +153,21 @@ def sync_matches_to_supabase(matches: List[Dict]) -> tuple:
                 # Tarih formatını PostgreSQL için çevir: DD.MM.YYYY HH:MM -> YYYY-MM-DD HH:MM:SS
                 datetime_str = match['datetime']
                 try:
-                    from datetime import datetime as dt
-                    # "13.12.2024 19:35" -> datetime object
+                    from datetime import datetime as dt, timedelta
+                    # "13.12.2024 18:45" (Türkiye saati) -> datetime object
                     parts = datetime_str.split(' ')
                     date_part, time_part = parts[0], parts[1]
                     day, month, year = date_part.split('.')
                     hour, minute = time_part.split(':')
                     
-                    # datetime object oluştur
-                    match_dt = dt(int(year), int(month), int(day), int(hour), int(minute))
+                    # Türkiye saati olarak datetime object oluştur
+                    turkey_dt = dt(int(year), int(month), int(day), int(hour), int(minute))
                     
-                    # PostgreSQL formatına çevir: YYYY-MM-DD HH:MM:SS
-                    postgres_datetime = match_dt.strftime('%Y-%m-%d %H:%M:%S')
+                    # UTC'ye çevir (-3 saat)
+                    utc_dt = turkey_dt - timedelta(hours=3)
+                    
+                    # PostgreSQL formatına çevir: YYYY-MM-DD HH:MM:SS (UTC)
+                    postgres_datetime = utc_dt.strftime('%Y-%m-%d %H:%M:%S')
                 except:
                     # Parse hatası varsa orijinali kullan
                     postgres_datetime = datetime_str
@@ -181,6 +184,27 @@ def sync_matches_to_supabase(matches: List[Dict]) -> tuple:
                     'under_25': float(match.get('under_25') or 0),
                     'match_uuid': match.get('uuid', None)  # Match details için UUID
                 }
+                
+                # Gol oranları - kolonlar varsa ekle
+                try:
+                    if match.get('odd_over_15'):
+                        data['odd_over_15'] = float(match.get('odd_over_15') or 0)
+                    if match.get('odd_under_15'):
+                        data['odd_under_15'] = float(match.get('odd_under_15') or 0)
+                    if match.get('odd_over_25'):
+                        data['odd_over_25'] = float(match.get('odd_over_25') or 0)
+                    if match.get('odd_under_25'):
+                        data['odd_under_25'] = float(match.get('odd_under_25') or 0)
+                    if match.get('odd_over_35'):
+                        data['odd_over_35'] = float(match.get('odd_over_35') or 0)
+                    if match.get('odd_under_35'):
+                        data['odd_under_35'] = float(match.get('odd_under_35') or 0)
+                    if match.get('odd_over_45'):
+                        data['odd_over_45'] = float(match.get('odd_over_45') or 0)
+                    if match.get('odd_under_45'):
+                        data['odd_under_45'] = float(match.get('odd_under_45') or 0)
+                except:
+                    pass  # Kolonlar yoksa atla
                 
                 # UPSERT: Aynı datetime+home_team+away_team varsa güncelle, yoksa ekle
                 supabase.table('future_matches').upsert(data, on_conflict='datetime,home_team,away_team').execute()

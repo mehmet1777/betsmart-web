@@ -27,7 +27,16 @@ interface Match {
   confidence_score?: number;
   analysis_reasons?: any;
   ai_commentary?: string;
-  available_modes?: string[]; // 🆕 Hangi modlarda var
+  available_modes?: string[];
+  // Gol oranları
+  odd_over_15?: number;
+  odd_under_15?: number;
+  odd_over_25?: number;
+  odd_under_25?: number;
+  odd_over_35?: number;
+  odd_under_35?: number;
+  odd_over_45?: number;
+  odd_under_45?: number;
 }
 
 interface APIResponse {

@@ -207,9 +207,9 @@ def analyze_all_matches():
         # Tüm gelecek maçları çek
         print("📊 Tüm gelecek maçlar analiz ediliyor...")
         
-        # 1. future_matches'ten tüm maçları çek
+        # 1. future_matches'ten tüm maçları çek (oranlarla birlikte)
         future_response = supabase.table('future_matches')\
-            .select('match_uuid, home_team, away_team, league, datetime')\
+            .select('match_uuid, home_team, away_team, league, datetime, odd_over_15, odd_under_15, odd_over_25, odd_under_25, odd_over_35, odd_under_35, odd_over_45, odd_under_45')\
             .execute()
         
         if not future_response.data:
@@ -239,20 +239,33 @@ def analyze_all_matches():
                 match_data = details_map[match_uuid].copy()
                 match_data['league'] = fm['league']
                 
+                # Gol oranlarını ekle
+                match_data['odd_over_15'] = fm.get('odd_over_15')
+                match_data['odd_under_15'] = fm.get('odd_under_15')
+                match_data['odd_over_25'] = fm.get('odd_over_25')
+                match_data['odd_under_25'] = fm.get('odd_under_25')
+                match_data['odd_over_35'] = fm.get('odd_over_35')
+                match_data['odd_under_35'] = fm.get('odd_under_35')
+                match_data['odd_over_45'] = fm.get('odd_over_45')
+                match_data['odd_under_45'] = fm.get('odd_under_45')
+                
                 # Tarih formatını PostgreSQL için çevir: DD.MM.YYYY HH:MM -> YYYY-MM-DD HH:MM:SS
                 datetime_str = fm['datetime']
                 try:
-                    # "13.12.2024 19:35" -> datetime object
+                    # "13.12.2024 18:45" (Türkiye saati) -> datetime object
                     parts = datetime_str.split(' ')
                     date_part, time_part = parts[0], parts[1]
                     day, month, year = date_part.split('.')
                     hour, minute = time_part.split(':')
                     
-                    # datetime object oluştur
-                    match_dt = datetime(int(year), int(month), int(day), int(hour), int(minute))
+                    # Türkiye saati olarak datetime object oluştur
+                    turkey_dt = datetime(int(year), int(month), int(day), int(hour), int(minute))
                     
-                    # PostgreSQL formatına çevir: YYYY-MM-DD HH:MM:SS
-                    match_data['match_datetime'] = match_dt.strftime('%Y-%m-%d %H:%M:%S')
+                    # UTC'ye çevir (-3 saat)
+                    utc_dt = turkey_dt - timedelta(hours=3)
+                    
+                    # PostgreSQL formatına çevir: YYYY-MM-DD HH:MM:SS (UTC)
+                    match_data['match_datetime'] = utc_dt.strftime('%Y-%m-%d %H:%M:%S')
                 except:
                     # Parse hatası varsa orijinali kullan
                     match_data['match_datetime'] = datetime_str
@@ -351,7 +364,16 @@ def analyze_all_matches():
                     'expected_total_goals': analysis['expected_total'],
                     'confidence_score': analysis['confidence_score'],
                     'analysis_reasons': analysis['reasons'],
-                    'ai_commentary': ai_commentary
+                    'ai_commentary': ai_commentary,
+                    # Gol oranları (future_matches'ten al)
+                    'odd_over_15': match.get('odd_over_15'),
+                    'odd_under_15': match.get('odd_under_15'),
+                    'odd_over_25': match.get('odd_over_25'),
+                    'odd_under_25': match.get('odd_under_25'),
+                    'odd_over_35': match.get('odd_over_35'),
+                    'odd_under_35': match.get('odd_under_35'),
+                    'odd_over_45': match.get('odd_over_45'),
+                    'odd_under_45': match.get('odd_under_45')
                 }
                 
                 # Upsert (insert or update)
