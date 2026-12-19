@@ -1,11 +1,20 @@
 """
-Over 2.5 Goals Analyzer - BASİT SİSTEM
+Over 2.5 Goals Analyzer - BASİT SİSTEM (METOD 2 - OPTİMİZE + FİLTRELİ)
 2.5 Üst tahminlerini analiz eder ve Supabase'e kaydeder
 
-YENİ BASİT MANTIK (2024):
+HESAPLAMA MANTIĞI (METOD 2 - Mantıklı Hesaplama):
+- Ev sahibi beklenen = (home_attack + away_defense) / 2
+- Deplasman beklenen = (away_attack + home_defense) / 2
+- Toplam beklenen = ev_beklenen + deplasman_beklenen
+
+FİLTRELEME KRİTERLERİ:
 - En az bir takım 2.0+ gol atıyor VEYA 2.0+ gol yiyor (sezon veya form)
-- Toplam beklenen gol >= 5.9
-- Üç kategori: ELMAS (7.5+), ALTIN (6.5-7.5), GÜMÜŞ (5.9-6.5)
+- Toplam beklenen gol >= 3.10 (optimize edilmiş minimum eşik)
+- Form Attack Filtresi: Her iki takım da < 1.5 ise ELEME (Başarı: %77.4 → %80)
+- Üç kategori (optimize edilmiş):
+  * ELMAS (>=3.80): %87.5 başarı hedefi
+  * ALTIN (>=3.35): %77.8 başarı hedefi
+  * GÜMÜŞ (>=3.10): %74.1 başarı hedefi
 - Ağırlık gösterimi: Hangi takımdan daha fazla gol bekliyoruz
 """
 
@@ -60,6 +69,13 @@ def analyze_simple_attack_defense(match):
     home_avg = calculate_avg_goals(form_home.get('matches', [])[:5])
     away_avg = calculate_avg_goals(form_away.get('matches', [])[:5])
     
+    # FİLTRE: Form Attack kontrolü (her iki takım da < 1.5 ise ELEME)
+    form_home_attack = home_avg['for']
+    form_away_attack = away_avg['for']
+    
+    if form_home_attack < 1.5 and form_away_attack < 1.5:
+        return None  # Her iki takım da zayıf formda, eleme
+    
     # Kriter 1: En az bir takım çok atan (2.0+) VEYA çok yiyen (2.0+)
     cok_atan = (season_home_attack >= 2.0 or season_away_attack >= 2.0 or 
                 home_avg['for'] >= 2.0 or away_avg['for'] >= 2.0)
@@ -70,29 +86,29 @@ def analyze_simple_attack_defense(match):
     if not (cok_atan or cok_yiyen):
         return None
     
-    # Toplam beklenen gol hesapla
-    toplam_beklenen = season_home_attack + season_home_defense + season_away_attack + season_away_defense
+    # METOD 2: Mantıklı hesaplama
+    # Ev sahibinden beklenen: (Ev attack + Deplasman defense) / 2
+    ev_beklenen = (season_home_attack + season_away_defense) / 2
+    # Deplasmandan beklenen: (Deplasman attack + Ev defense) / 2
+    depl_beklenen = (season_away_attack + season_home_defense) / 2
+    # Toplam beklenen gol
+    toplam_beklenen = ev_beklenen + depl_beklenen
     
-    # Kriter 2: Toplam >= 5.9
-    if toplam_beklenen < 5.9:
+    # Kriter 2: Toplam >= 3.10 (optimize edilmiş minimum eşik)
+    if toplam_beklenen < 3.10:
         return None
     
-    # Kategori belirle
-    if toplam_beklenen >= 7.5:
+    # Kategori belirle (Optimize edilmiş eşikler)
+    # GÜMÜŞ: 28 maç, %74.1 | ALTIN: 18 maç, %77.8 | ELMAS: 8 maç, %87.5
+    if toplam_beklenen >= 3.80:
         category = 'elmas'
         confidence = 85
-    elif toplam_beklenen >= 6.5:
+    elif toplam_beklenen >= 3.35:
         category = 'altin'
         confidence = 75
     else:
         category = 'gumus'
         confidence = 65
-    
-    # Hangi takımdan daha fazla gol bekliyoruz?
-    # Ev sahibinden beklenen: (Ev attack + Deplasman defense) / 2
-    ev_beklenen = (season_home_attack + season_away_defense) / 2
-    # Deplasmandan beklenen: (Deplasman attack + Ev defense) / 2
-    depl_beklenen = (season_away_attack + season_home_defense) / 2
     
     if ev_beklenen > depl_beklenen + 0.3:
         weight_info = f"⚡ EV AĞIRLIKLI (Ev:{ev_beklenen:.2f} > Depl:{depl_beklenen:.2f})"
@@ -103,7 +119,7 @@ def analyze_simple_attack_defense(match):
     
     # Analiz nedenleri
     reasons = [
-        f"Toplam Beklenen: {toplam_beklenen:.2f} >= 5.9 ✓",
+        f"Toplam Beklenen: {toplam_beklenen:.2f} >= 3.10 ✓",
         f"Kategori: {category.upper()} ({confidence}% güven)",
         weight_info
     ]

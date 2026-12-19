@@ -393,13 +393,17 @@ def format_scores_to_string(scores, away_team=''):
 
 
 def parse_match_datetime(datetime_str):
-    """Maç tarihini parse et: '27.11.2026 21:00' formatı"""
-    """Maç tarihini parse et: '27.11.2026 21:00' formatı"""
+    """Maç tarihini parse et: '27.11.2026 21:00' veya '2026-12-19 04:00:00' formatı"""
     try:
-        date_part, time_part = datetime_str.split(' ')
-        day, month, year = date_part.split('.')
-        hour, minute = time_part.split(':')
-        return datetime(int(year), int(month), int(day), int(hour), int(minute))
+        # ISO format (Supabase): '2026-12-19 04:00:00'
+        if '-' in datetime_str:
+            return datetime.fromisoformat(datetime_str.replace('Z', '+00:00').replace('+00:00', ''))
+        # Eski format: '27.11.2026 21:00'
+        else:
+            date_part, time_part = datetime_str.split(' ')
+            day, month, year = date_part.split('.')
+            hour, minute = time_part.split(':')
+            return datetime(int(year), int(month), int(day), int(hour), int(minute))
     except:
         return None
 

@@ -14,8 +14,15 @@ const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 function parseDateTime(dateTimeStr: string): Date {
-  // "10/11/2026 21:00" veya "10.11.2026 21:00" formatını parse et
+  // "2026-12-19 10:00:00" (Supabase ISO format) veya "10.11.2026 21:00" formatını parse et
   try {
+    // ISO format kontrolü (YYYY-MM-DD)
+    if (dateTimeStr.includes('-') && dateTimeStr.match(/^\d{4}-\d{2}-\d{2}/)) {
+      // Supabase format: "2026-12-19 10:00:00"
+      return new Date(dateTimeStr.replace(' ', 'T'));
+    }
+    
+    // Eski format: "10/11/2026 21:00" veya "10.11.2026 21:00"
     const [datePart, timePart] = dateTimeStr.split(' ');
     
     // Slash veya nokta ile ayrılmış olabilir
