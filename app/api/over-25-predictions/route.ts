@@ -75,6 +75,9 @@ export async function GET(request: Request) {
       form_home_defense: pred.form_home_defense || 0,
       form_away_attack: pred.form_away_attack || 0,
       form_away_defense: pred.form_away_defense || 0,
+      is_recommended: Number(pred.form_home_attack || 0) - Number(pred.form_away_attack || 0) >= 0.2
+        && Number(pred.form_away_attack || 0) <= 1.8
+        && Number(pred.form_away_defense || 0) >= 1.2,
       home_btts: pred.home_btts || 0,
       away_btts: pred.away_btts || 0,
       home_over25: pred.home_over_25 || 0,

@@ -25,6 +25,7 @@ interface Match {
   away_over25: number;
   expected_goals?: number;
   confidence_score?: number;
+  is_recommended?: boolean;
   analysis_reasons?: any;
   ai_commentary?: string;
   available_modes?: string[];
@@ -701,6 +702,11 @@ export default function IkiBucutUst() {
                               <div className="text-gray-400 text-[10px] mt-1 truncate max-w-full text-center">
                                 {match.league}
                               </div>
+                              {match.is_recommended && (
+                                <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[9px] font-bold tracking-wide text-emerald-300">
+                                  ✨ ÖNERİLEN
+                                </span>
+                              )}
                             </div>
 
                             <div className="w-6 h-6 bg-[#F59E0B]/10 rounded-full flex items-center justify-center flex-shrink-0">
@@ -835,6 +841,11 @@ export default function IkiBucutUst() {
                               <div className="text-gray-400 text-[10px] mt-1 truncate max-w-full text-center">
                                 {match.league}
                               </div>
+                              {match.is_recommended && (
+                                <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[9px] font-bold tracking-wide text-emerald-300">
+                                  ✨ ÖNERİLEN
+                                </span>
+                              )}
                             </div>
 
                             <div className="w-6 h-6 bg-blue-500/10 rounded-full flex items-center justify-center flex-shrink-0">
