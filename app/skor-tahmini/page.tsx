@@ -665,12 +665,9 @@ export default function SkorTahmini() {
                         {/* Expanded Details */}
                         {isExpanded && (
                           <div className="border-t border-[#8B5CF6]/10 bg-black/20 px-3 py-3 space-y-2.5">
-                            {/* League & Probability */}
-                            <div className="flex items-center justify-between gap-2 mb-0.5">
-                              <span className="text-purple-300 text-xs font-bold">{pred.league}</span>
-                              <div className="px-2.5 py-1 bg-gradient-to-r from-green-500/20 to-emerald-500/20 border border-green-500/40 rounded-lg flex-shrink-0">
-                                <span className="text-green-400 text-xs font-bold">%{pred.probability}</span>
-                              </div>
+                            <div className="mb-0.5 flex items-center justify-between gap-2">
+                              <span className="text-[10px] font-bold uppercase tracking-wide text-violet-200/75">{pred.league}</span>
+                              <span className="rounded-full border border-white/[0.07] px-2 py-1 text-[9px] text-slate-400">Maç analizi</span>
                             </div>
 
                             {/* Gradient Divider */}
@@ -681,6 +678,8 @@ export default function SkorTahmini() {
                               reasons={pred.reasons}
                               homeTeam={pred.home_team}
                               awayTeam={pred.away_team}
+                              probability={pred.probability}
+                              predictedScores={pred.predicted_scores}
                               homeAttack={pred.home_attack || 0}
                               homeDefense={pred.home_defense || 0}
                               awayAttack={pred.away_attack || 0}
@@ -784,12 +783,9 @@ export default function SkorTahmini() {
                         {/* Expanded Details */}
                         {isExpanded && (
                           <div className="border-t border-[#8B5CF6]/10 bg-black/20 px-3 py-3 space-y-2.5">
-                            {/* League & Probability */}
-                            <div className="flex items-center justify-between gap-2 mb-0.5">
-                              <span className="text-purple-300 text-xs font-bold">{pred.league}</span>
-                              <div className="px-2.5 py-1 bg-gradient-to-r from-green-500/20 to-emerald-500/20 border border-green-500/40 rounded-lg flex-shrink-0">
-                                <span className="text-green-400 text-xs font-bold">%{pred.probability}</span>
-                              </div>
+                            <div className="mb-0.5 flex items-center justify-between gap-2">
+                              <span className="text-[10px] font-bold uppercase tracking-wide text-violet-200/75">{pred.league}</span>
+                              <span className="rounded-full border border-white/[0.07] px-2 py-1 text-[9px] text-slate-400">Maç analizi</span>
                             </div>
 
                             {/* Gradient Divider */}
@@ -800,6 +796,8 @@ export default function SkorTahmini() {
                               reasons={pred.reasons}
                               homeTeam={pred.home_team}
                               awayTeam={pred.away_team}
+                              probability={pred.probability}
+                              predictedScores={pred.predicted_scores}
                               homeAttack={pred.home_attack || 0}
                               homeDefense={pred.home_defense || 0}
                               awayAttack={pred.away_attack || 0}
