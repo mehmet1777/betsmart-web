@@ -166,6 +166,23 @@ export default function SkorTahmini() {
     return { major, general };
   };
 
+  const isRecommendedLowGoalMatch = (pred: Prediction) => {
+    const values = [
+      pred.total_expected_goal,
+      pred.home_attack,
+      pred.away_attack,
+      pred.home_defense,
+      pred.away_defense,
+    ];
+
+    return values.every((value) => value != null && Number.isFinite(Number(value)))
+      && Number(pred.total_expected_goal) <= 2
+      && Number(pred.home_attack) <= 1.8
+      && Number(pred.away_attack) <= 1.8
+      && Number(pred.home_defense) <= 1.8
+      && Number(pred.away_defense) <= 1.8;
+  };
+
   const translateReason = (reason: string): string => {
     // H2H çevirileri
     reason = reason.replace(/H2H:/g, 'Karşılıklı Geçmiş:');
@@ -589,7 +606,7 @@ export default function SkorTahmini() {
                     const isExpanded = expandedMatch === pred.match_uuid;
                     const time = formatTime(pred.datetime);
                     const date = formatDate(pred.datetime);
-                    const isRecommended = pred.total_expected_goal != null && Number.isFinite(Number(pred.total_expected_goal)) && Number(pred.total_expected_goal) <= 2;
+                    const isRecommended = isRecommendedLowGoalMatch(pred);
                     
                     return (
                       <div
@@ -639,7 +656,7 @@ export default function SkorTahmini() {
                           {isRecommended && (
                             <div className="mt-2 flex justify-end">
                               <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-bold tracking-wide text-emerald-300">
-                                ÖNERİLEN · Beklenen toplam ≤ 2,0
+                                Önerilen
                               </span>
                             </div>
                           )}
@@ -708,7 +725,7 @@ export default function SkorTahmini() {
                     const isExpanded = expandedMatch === pred.match_uuid;
                     const time = formatTime(pred.datetime);
                     const date = formatDate(pred.datetime);
-                    const isRecommended = pred.total_expected_goal != null && Number.isFinite(Number(pred.total_expected_goal)) && Number(pred.total_expected_goal) <= 2;
+                    const isRecommended = isRecommendedLowGoalMatch(pred);
                     
                     return (
                       <div
@@ -758,7 +775,7 @@ export default function SkorTahmini() {
                           {isRecommended && (
                             <div className="mt-2 flex justify-end">
                               <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-bold tracking-wide text-emerald-300">
-                                ÖNERİLEN · Beklenen toplam ≤ 2,0
+                                Önerilen
                               </span>
                             </div>
                           )}
