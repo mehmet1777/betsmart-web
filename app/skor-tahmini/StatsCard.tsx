@@ -94,7 +94,7 @@ export default function StatsCard({
   seasonExpectedTotal,
   onAIClick,
 }: StatsCardProps) {
-  const [showMore, setShowMore] = React.useState(false);
+  const [showDetails, setShowDetails] = React.useState(false);
   const safeProbability = Math.max(0, Math.min(probability ?? 0, 100));
   const radius = 42;
   const circumference = 2 * Math.PI * radius;
@@ -217,39 +217,55 @@ export default function StatsCard({
         </section>
       )}
 
-      {/* Ranked scores: no fabricated per-score percentages */}
-      {predictedScores.length > 0 && (
-        <section className="rounded-2xl border border-violet-400/15 bg-[linear-gradient(120deg,rgba(91,33,182,0.11),rgba(8,13,28,0.72))] p-3.5">
-          <div className="mb-2.5 flex items-center justify-between">
-            <h3 className="text-xs font-bold text-white">Muhtemel skorlar</h3>
-            <span className="text-[9px] text-slate-500">Model sıralaması</span>
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            {predictedScores.slice(0, 3).map((score, index) => (
-              <div key={`${score}-${index}`} className={`rounded-xl border px-2 py-2.5 text-center ${index === 0 ? 'border-lime-300/30 bg-lime-300/[0.08]' : 'border-white/[0.07] bg-black/20'}`}>
-                <div className="text-[8px] uppercase tracking-wider text-slate-500">{index === 0 ? 'En olası' : `Seçenek ${index + 1}`}</div>
-                <div className={`mt-1 text-xl font-black tabular-nums ${index === 0 ? 'text-lime-300' : 'text-slate-100'}`}>{score}</div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Extra info */}
-      <section className="overflow-hidden rounded-xl border border-white/[0.06] bg-black/20">
+      {onAIClick && (
         <button
           type="button"
-          onClick={() => setShowMore((open) => !open)}
-          className="flex w-full items-center justify-between px-3 py-2.5 text-left"
-          aria-expanded={showMore}
+          onClick={(event) => {
+            event.stopPropagation();
+            onAIClick();
+          }}
+          className="group flex w-full items-center justify-center gap-2 rounded-xl border border-violet-300/25 bg-[linear-gradient(100deg,rgba(124,58,237,0.2),rgba(30,41,59,0.45))] px-4 py-3 text-xs font-bold text-violet-100 transition hover:border-lime-300/30 hover:text-lime-200"
         >
-          <span className="text-[11px] font-semibold text-slate-300">Lig ve ek veriler</span>
-          <svg className={`h-4 w-4 text-violet-300 transition-transform ${showMore ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-            <path d="m6 9 6 6 6-6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <span className="text-base">✦</span>
+          AI Analiz
+          <span className="ml-1 transition-transform group-hover:translate-x-1">→</span>
         </button>
-        {showMore && (
-          <div className="space-y-2 border-t border-white/[0.06] px-3 py-2.5">
+      )}
+
+      <button
+        type="button"
+        onClick={() => setShowDetails((open) => !open)}
+        className="flex w-full items-center justify-between rounded-xl border border-white/[0.07] bg-black/20 px-3 py-2.5 text-left"
+        aria-expanded={showDetails}
+      >
+        <span className="text-[11px] font-semibold text-slate-300">{showDetails ? 'Detayları gizle' : 'Detayları göster'}</span>
+        <svg className={`h-4 w-4 text-violet-300 transition-transform ${showDetails ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+          <path d="m6 9 6 6 6-6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+
+      {showDetails && (
+        <div className="space-y-3">
+          {/* Ranked scores: no fabricated per-score percentages */}
+          {predictedScores.length > 0 && (
+            <section className="rounded-2xl border border-violet-400/15 bg-[linear-gradient(120deg,rgba(91,33,182,0.11),rgba(8,13,28,0.72))] p-3.5">
+              <div className="mb-2.5 flex items-center justify-between">
+                <h3 className="text-xs font-bold text-white">Muhtemel skorlar</h3>
+                <span className="text-[9px] text-slate-500">Model sıralaması</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {predictedScores.slice(0, 3).map((score, index) => (
+                  <div key={`${score}-${index}`} className={`rounded-xl border px-2 py-2.5 text-center ${index === 0 ? 'border-lime-300/30 bg-lime-300/[0.08]' : 'border-white/[0.07] bg-black/20'}`}>
+                    <div className="text-[8px] uppercase tracking-wider text-slate-500">{index === 0 ? 'En olası' : `Seçenek ${index + 1}`}</div>
+                    <div className={`mt-1 text-xl font-black tabular-nums ${index === 0 ? 'text-lime-300' : 'text-slate-100'}`}>{score}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section className="space-y-2 rounded-xl border border-white/[0.06] bg-black/20 px-3 py-2.5">
+            <h3 className="text-[11px] font-semibold text-slate-200">Lig ve ek veriler</h3>
             {reasons.filter((reason) => !reason.startsWith('Önerilen:')).map((reason, index) => (
               <p key={`${reason}-${index}`} className="text-[10px] leading-relaxed text-slate-400">{reason}</p>
             ))}
@@ -270,23 +286,8 @@ export default function StatsCard({
                 İlk yarı atılan: {formatGoals(firstHalfHomeAttack)} / {formatGoals(firstHalfAwayAttack)} · Yenen: {formatGoals(firstHalfHomeDefense)} / {formatGoals(firstHalfAwayDefense)}
               </div>
             )}
-          </div>
-        )}
-      </section>
-
-      {onAIClick && (
-        <button
-          type="button"
-          onClick={(event) => {
-            event.stopPropagation();
-            onAIClick();
-          }}
-          className="group flex w-full items-center justify-center gap-2 rounded-xl border border-violet-300/25 bg-[linear-gradient(100deg,rgba(124,58,237,0.18),rgba(30,41,59,0.45))] px-4 py-3 text-xs font-bold text-violet-100 transition hover:border-lime-300/30 hover:text-lime-200"
-        >
-          <span className="text-base">✦</span>
-          AI maç analizi
-          <span className="ml-1 transition-transform group-hover:translate-x-1">→</span>
-        </button>
+          </section>
+        </div>
       )}
     </div>
   );
