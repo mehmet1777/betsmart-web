@@ -706,12 +706,31 @@ def calculate_score_probability(match_data):
         else:
             confidence = 'low'
         
+        home_form_matches = (match_data.get('form_home') or {}).get('matches', [])
+        away_form_matches = (match_data.get('form_away') or {}).get('matches', [])
+        form_home_attack = round(home_gf / 5, 1) if home_gf else 0
+        form_home_defense = round(home_ga / 5, 1) if home_ga else 0
+        form_away_attack = round(away_gf / 5, 1) if away_gf else 0
+        form_away_defense = round(away_ga / 5, 1) if away_ga else 0
+        recommended = (
+            len(home_form_matches[:5]) >= 4
+            and len(away_form_matches[:5]) >= 4
+            and total_expected_goal <= 2.0
+            and max(form_home_attack, form_away_attack) <= 1.8
+            and max(form_home_defense, form_away_defense) <= 1.8
+        )
+        if recommended:
+            reasons.append(
+                'Önerilen: Beklenen toplam gol <=2.0; son 5 hücum ve yenen gol ortalamalarının tamamı <=1.8'
+            )
+
         # Max 100
         probability = min(probability, 100)
         
         return {
             'probability': round(probability, 1),
             'confidence': confidence,
+            'recommended': recommended,
             'reasons': reasons,
             'home_attack': round(home_gf / 5, 1) if home_gf else 0,
             'home_defense': round(home_ga / 5, 1) if home_ga else 0,
@@ -956,6 +975,7 @@ def analyze_all_matches():
                     'datetime': match.get('datetime', ''),
                     'probability': analysis['probability'],
                     'confidence': analysis['confidence'],
+                    'recommended': analysis.get('recommended', False),
                     'reasons': analysis['reasons'],
                     'predicted_scores': ['2-1', '1-2', '1-0', '0-1', '2-0', '0-2', '1-1'],
                     'ai_commentary': ai_commentary,
@@ -988,6 +1008,8 @@ def analyze_all_matches():
         predictions.sort(key=lambda x: x['probability'], reverse=True)
         
         print(f"Tahmin: {len(predictions)} mac")
+        recommended_count = sum(1 for pred in predictions if pred.get('recommended'))
+        print(f"Önerilen düşük gol profili: {recommended_count}/{len(predictions)} maç")
         print(f"En yuksek: {predictions[0]['probability']:.1f}%" if predictions else "")
         
         # SUPABASE'E KAYDET
