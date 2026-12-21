@@ -127,8 +127,24 @@ export default function SkorTahmini() {
   };
 
   const formatTime = (datetime: string) => {
-    const parts = datetime.split(' ');
-    return parts[1]?.substring(0, 5) || datetime;
+    if (!datetime) return '00:00';
+
+    try {
+      const value = datetime.trim();
+      const hasTimezone = /(?:Z|[+-]\d{2}:\d{2})$/i.test(value);
+      const isoValue = value.includes('T') ? value : value.replace(' ', 'T');
+      const date = new Date(hasTimezone ? isoValue : `${isoValue}Z`);
+      if (Number.isNaN(date.getTime())) return datetime;
+
+      return new Intl.DateTimeFormat('tr-TR', {
+        timeZone: 'Europe/Istanbul',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      }).format(date);
+    } catch {
+      return datetime;
+    }
   };
 
   const formatDate = (datetime: string) => {
