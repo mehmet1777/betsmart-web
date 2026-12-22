@@ -1,7 +1,7 @@
 'use client';
 
-import { X } from 'lucide-react';
 import { useEffect } from 'react';
+import { Bot, CalendarDays, CheckCircle2, Cpu, X } from 'lucide-react';
 
 interface AIModalProps {
   isOpen: boolean;
@@ -11,203 +11,199 @@ interface AIModalProps {
   awayTeam: string;
   homeColor?: string;
   awayColor?: string;
+  league?: string;
+  matchTime?: string;
+  probability?: number;
+  predictedScores?: string[];
+  homeAttack?: number;
+  homeDefense?: number;
+  awayAttack?: number;
+  awayDefense?: number;
+  firstHalfHomeExpected?: number;
+  firstHalfAwayExpected?: number;
+  firstHalfTotalExpected?: number;
 }
 
-export default function AIModal({ isOpen, onClose, commentary, homeTeam, awayTeam, homeColor = '#3B82F6', awayColor = '#A855F7' }: AIModalProps) {
-  // Takım isimlerini vurgulayan fonksiyon
-  const highlightTeamNames = (text: string) => {
-    // Önce takım isimlerini bul ve işaretle
-    let highlighted = text;
-    
-    // Regex ile takım isimlerini bul (kelime sınırlarıyla)
-    const homeRegex = new RegExp(`\\b${homeTeam}\\b`, 'g');
-    const awayRegex = new RegExp(`\\b${awayTeam}\\b`, 'g');
-    
-    // Önce unique marker'larla değiştir (充돌önlemek için)
-    highlighted = highlighted.replace(homeRegex, '__HOME_TEAM__');
-    highlighted = highlighted.replace(awayRegex, '__AWAY_TEAM__');
-    
-    // Şimdi JSX elementlerine dönüştür
-    const parts = highlighted.split(/(__HOME_TEAM__|__AWAY_TEAM__)/);
-    
-    return parts.map((part, index) => {
-      if (part === '__HOME_TEAM__') {
-        return (
-          <span
-            key={index}
-            style={{ color: homeColor }}
-            className="font-semibold"
-          >
-            {homeTeam}
-          </span>
-        );
-      } else if (part === '__AWAY_TEAM__') {
-        return (
-          <span
-            key={index}
-            style={{ color: awayColor }}
-            className="font-semibold"
-          >
-            {awayTeam}
-          </span>
-        );
-      }
-      return part;
-    });
-  };
+const goalValue = (value?: number) =>
+  value == null ? '—' : value.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-  // ESC tuşu ile kapatma
+const cleanScore = (value?: string) => value?.match(/\d+\s*[-–]\s*\d+/)?.[0].replace(/\s/g, '') ?? null;
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return (parts.length > 1 ? `${parts[0][0]}${parts[1][0]}` : name.slice(0, 2)).toUpperCase();
+}
+
+export default function AIModal({
+  isOpen,
+  onClose,
+  commentary,
+  homeTeam,
+  awayTeam,
+  homeColor = '#2563EB',
+  awayColor = '#9333EA',
+  league,
+  matchTime,
+  probability,
+  predictedScores = [],
+  homeAttack,
+  homeDefense,
+  awayAttack,
+  awayDefense,
+  firstHalfHomeExpected,
+  firstHalfAwayExpected,
+  firstHalfTotalExpected,
+}: AIModalProps) {
   useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+    if (!isOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
     };
-    
-    if (isOpen) {
-      document.addEventListener('keydown', handleEsc);
-      // Scroll'u engelle
-      document.body.style.overflow = 'hidden';
-    }
-    
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', handleEsc);
     return () => {
+      document.body.style.overflow = previousOverflow;
       document.removeEventListener('keydown', handleEsc);
-      document.body.style.overflow = 'unset';
     };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
+  const homeInitials = initials(homeTeam);
+  const awayInitials = initials(awayTeam);
+  const paragraphs = commentary.split(/\n\s*\n/).map((part) => part.replace(/\*\*/g, '').trim()).filter(Boolean);
+  const scenarioParagraph = paragraphs.find((part) => /maçın muhtemel akışı|maç senaryosu/i.test(part));
+  const scenarioText = scenarioParagraph?.replace(/^(maçın muhtemel akışı|maç senaryosu)\s*:\s*/i, '')
+    ?? paragraphs.find((part) => !/skor beklentisi/i.test(part))
+    ?? 'Takımların hücum ve savunma ortalamaları karşılaştırılarak maç senaryosu oluşturuldu.';
+  const firstHalfScore = cleanScore(paragraphs.find((part) => /ilk yarı skor beklentisi/i.test(part)));
+  const mainScores = predictedScores.map(cleanScore).filter((score): score is string => Boolean(score));
+  const scoreTiles = [
+    {
+      label: firstHalfScore ? 'İlk yarı tahmini' : 'İlk yarı gol beklentisi',
+      value: firstHalfScore ?? (firstHalfTotalExpected != null && firstHalfTotalExpected > 0 ? goalValue(firstHalfTotalExpected) : null),
+      color: 'border-cyan-300/25 bg-cyan-400/[0.06] text-cyan-100',
+    },
+    { label: 'En olası maç sonu', value: mainScores[0] ?? null, color: 'border-lime-300/30 bg-lime-400/[0.08] text-lime-200' },
+    { label: 'Alternatif skor', value: mainScores[1] ?? mainScores[2] ?? null, color: 'border-fuchsia-300/25 bg-fuchsia-400/[0.07] text-fuchsia-100' },
+  ].filter((tile) => tile.value != null);
+
   return (
     <>
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 transition-opacity"
+      <button
+        type="button"
+        aria-label="Analizi kapat"
+        className="fixed inset-0 z-50 bg-[#02040c]/80 backdrop-blur-sm"
         onClick={onClose}
       />
 
-      {/* Modal - Bottom Slide Up Drawer */}
       <div className="fixed inset-x-0 bottom-0 z-50 animate-slide-up">
-        <div className="bg-gradient-to-br from-[#13111C] to-[#0D0B14] rounded-t-[28px] border-t border-x border-purple-500/30 shadow-2xl shadow-purple-900/50 max-h-[75vh] overflow-hidden flex flex-col">
-          {/* Handle Bar */}
-          <div className="flex justify-center pt-2.5 pb-1.5">
-            <div className="w-10 h-1 bg-gray-600 rounded-full"></div>
-          </div>
+        <div className="mx-auto flex max-h-[92dvh] max-w-2xl flex-col overflow-hidden rounded-t-[28px] border-x border-t border-violet-400/30 bg-[#080b17] shadow-[0_-18px_80px_rgba(91,33,182,0.25)] sm:mb-4 sm:rounded-[28px]">
+          <div className="flex justify-center pb-2 pt-2.5 sm:hidden"><div className="h-1 w-10 rounded-full bg-white/20" /></div>
 
-          {/* Header */}
-          <div className="px-5 py-3 border-b border-purple-500/20 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              {/* AI Icon */}
-              <div className="w-9 h-9 bg-gradient-to-br from-purple-600 to-purple-700 rounded-xl flex items-center justify-center">
-                <svg className="w-4 h-4 text-yellow-300" fill="currentColor" viewBox="0 0 20 20">
-                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                </svg>
+          <div className="flex items-center justify-between border-b border-violet-400/15 px-4 py-3 sm:px-5">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-violet-300/30 bg-violet-500/15 text-violet-200 shadow-[0_0_18px_rgba(168,85,247,0.18)]">
+                <Bot className="h-5 w-5" />
               </div>
-              
-              <div>
-                <h3 className="text-white font-bold text-base">AI Analiz</h3>
-                <p className="text-gray-400 text-[10px]">{homeTeam} - {awayTeam}</p>
+              <div className="min-w-0">
+                <h2 className="truncate text-sm font-extrabold text-white">AI Maç Analizi</h2>
+                <p className="truncate text-[10px] text-slate-400">{homeTeam} – {awayTeam}</p>
               </div>
             </div>
-
-            {/* Close Button */}
-            <button
-              onClick={onClose}
-              className="w-7 h-7 bg-white/5 hover:bg-white/10 rounded-full flex items-center justify-center transition-colors"
-            >
-              <X className="w-4 h-4 text-gray-400" strokeWidth={2} />
+            <div className="mr-2 hidden items-center gap-1.5 rounded-full border border-cyan-300/20 bg-blue-500/10 px-2.5 py-1 text-[9px] font-semibold text-cyan-100 sm:flex">
+              <Cpu className="h-3 w-3" /> Poisson + Form + Sezon
+            </div>
+            <button type="button" onClick={onClose} aria-label="Kapat" className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-slate-300 transition hover:bg-white/10">
+              <X className="h-4 w-4" />
             </button>
           </div>
 
-          {/* Content - Scrollable */}
-          <div className="flex-1 overflow-y-auto px-5 py-4">
-            {/* Commentary Text */}
-            <div className="space-y-3 text-gray-300 text-xs leading-relaxed">
-              {commentary.split('\n\n').map((paragraph, idx) => {
-                // İlk Yarı veya Maç Sonu Skor Beklentisi varsa özel stil
-                const isScorePrediction = paragraph.includes('İlk Yarı Skor Beklentisi') || 
-                                         paragraph.includes('Ilk Yari Skor Beklentisi') ||
-                                         paragraph.includes('Maç Sonu Skor Beklentisi') ||
-                                         paragraph.includes('Mac Sonu Skor Beklentisi');
-                
-                // **bold** markdown'ı işle
-                const parts = paragraph.split(/(\*\*.*?\*\*)/g);
-                
-                // Özel card'lar için
-                if (isScorePrediction) {
-                  const isFirstHalf = paragraph.includes('İlk Yarı') || paragraph.includes('Ilk Yari');
-                  return (
-                    <div key={idx} className={`p-3 rounded-xl border ${
-                      isFirstHalf 
-                        ? 'bg-blue-500/10 border-blue-500/30' 
-                        : 'bg-green-500/10 border-green-500/30'
-                    }`}>
-                      {parts.map((part, partIdx) => {
-                        if (part.startsWith('**') && part.endsWith('**')) {
-                          const boldText = part.slice(2, -2);
-                          return (
-                            <strong key={partIdx} className={`font-bold text-[13px] ${
-                              isFirstHalf ? 'text-blue-400' : 'text-green-400'
-                            }`}>
-                              {highlightTeamNames(boldText)}
-                            </strong>
-                          );
-                        }
-                        return <span key={partIdx} className="text-white">{highlightTeamNames(part)}</span>;
-                      })}
-                    </div>
-                  );
-                }
-                
-                // Normal paragraflar
-                return (
-                  <p key={idx} className="text-left">
-                    {parts.map((part, partIdx) => {
-                      if (part.startsWith('**') && part.endsWith('**')) {
-                        // Bold text - içindeki takım isimlerini de vurgula
-                        const boldText = part.slice(2, -2);
-                        return (
-                          <strong key={partIdx} className="font-bold text-white text-[13px]">
-                            {highlightTeamNames(boldText)}
-                          </strong>
-                        );
-                      }
-                      // Normal text - takım isimlerini vurgula
-                      return <span key={partIdx}>{highlightTeamNames(part)}</span>;
-                    })}
-                  </p>
-                );
-              })}
-            </div>
+          <div className="space-y-3.5 overflow-y-auto px-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3.5 sm:px-5 sm:pt-4">
+            {/* CSS-only stadium header: no photo asset required */}
+            <section className="relative isolate overflow-hidden rounded-2xl border border-violet-400/25 bg-[linear-gradient(110deg,#140c2d,#071327_48%,#071932)] px-3 py-3.5">
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-12 bg-[radial-gradient(ellipse_at_top,rgba(56,189,248,0.2),transparent_68%)]" />
+              <div className="pointer-events-none absolute -left-5 top-2 h-16 w-24 -rotate-[25deg] bg-[radial-gradient(ellipse,rgba(217,70,239,0.24),transparent_70%)] blur-md" />
+              <div className="pointer-events-none absolute -right-5 top-2 h-16 w-24 rotate-[25deg] bg-[radial-gradient(ellipse,rgba(34,211,238,0.23),transparent_70%)] blur-md" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-7 border-t border-emerald-300/10 bg-[linear-gradient(180deg,rgba(16,185,129,0.08),rgba(16,185,129,0.01))]" />
 
-            {/* Footer Note */}
-            <div className="mt-4 p-3 bg-purple-500/10 border border-purple-500/30 rounded-xl">
-              <div className="flex items-start gap-2">
-                <span className="text-purple-400 text-xs mt-0.5">ℹ️</span>
-                <p className="text-gray-400 text-[10px] leading-relaxed">
-                  Bu analiz, takımların istatistiksel verilerinin birbirleriyle etkileşimi değerlendirilerek oluşturulmuştur. 
-                  Yalnızca bilgilendirme amaçlıdır, bahis tavsiyesi değildir.
-                </p>
+              <div className="relative mb-3 flex flex-wrap items-center justify-center gap-1.5 text-[9px] text-slate-300">
+                {league && <span className="max-w-[55%] truncate rounded-full border border-white/10 bg-black/20 px-2 py-1">{league}</span>}
+                {matchTime && <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-black/20 px-2 py-1"><CalendarDays className="h-3 w-3 text-violet-200" />{matchTime}</span>}
+                {probability != null && <span className="rounded-full border border-lime-300/25 bg-lime-300/10 px-2 py-1 font-bold text-lime-200">3 golü geçmeme %{probability.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>}
               </div>
+
+              <div className="relative grid grid-cols-[1fr,auto,1fr] items-center gap-2">
+                <div className="flex min-w-0 flex-col items-center text-center">
+                  <span className="grid h-11 w-11 place-items-center rounded-xl border-2 border-white/50 text-sm font-black text-white shadow-[0_0_18px_rgba(59,130,246,0.3)]" style={{ backgroundColor: `${homeColor}88` }}>{homeInitials}</span>
+                  <span className="mt-1.5 max-w-full truncate text-xs font-extrabold text-white">{homeTeam}</span>
+                  <span className="text-[9px] text-slate-400">Ev sahibi</span>
+                </div>
+                <div className="flex flex-col items-center gap-1">
+                  <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-violet-200/70">VS</span>
+                  <div className="h-7 w-px bg-gradient-to-b from-transparent via-violet-300/50 to-transparent" />
+                </div>
+                <div className="flex min-w-0 flex-col items-center text-center">
+                  <span className="grid h-11 w-11 place-items-center rounded-xl border-2 border-white/50 text-sm font-black text-white shadow-[0_0_18px_rgba(168,85,247,0.3)]" style={{ backgroundColor: `${awayColor}88` }}>{awayInitials}</span>
+                  <span className="mt-1.5 max-w-full truncate text-xs font-extrabold text-white">{awayTeam}</span>
+                  <span className="text-[9px] text-slate-400">Deplasman</span>
+                </div>
+              </div>
+            </section>
+
+            <section className="overflow-hidden rounded-2xl border border-violet-300/20 bg-[linear-gradient(120deg,rgba(91,33,182,0.14),rgba(7,13,28,0.92)_48%,rgba(30,64,175,0.12))]">
+              <div className="flex items-center gap-2 border-b border-white/[0.06] px-3.5 py-2.5">
+                <div className="grid h-6 w-6 place-items-center rounded-md border border-violet-300/20 bg-violet-400/10 text-[9px] font-black text-violet-200">AI</div>
+                <h3 className="text-xs font-bold text-white">AI Analizi – Detaylı yorum</h3>
+              </div>
+              <div className="space-y-2 px-3.5 py-3">
+                <div className="flex items-start gap-2.5">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-lime-400" />
+                  <p className="text-[11px] leading-relaxed text-slate-200"><b className="text-white">Hücum:</b> {homeTeam} maç başına {goalValue(homeAttack)} gol atarken, {awayTeam} {goalValue(awayAttack)} gol atıyor.</p>
+                </div>
+                <div className="flex items-start gap-2.5">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-lime-400" />
+                  <p className="text-[11px] leading-relaxed text-slate-200"><b className="text-white">Savunma:</b> {homeTeam} maç başına {goalValue(homeDefense)} gol yiyor; {awayTeam} {goalValue(awayDefense)} gol yiyor.</p>
+                </div>
+                <div className="flex items-start gap-2.5">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-lime-400" />
+                  <p className="text-[11px] leading-relaxed text-slate-200"><b className="text-white">Maç senaryosu:</b> {scenarioText}</p>
+                </div>
+              </div>
+            </section>
+
+            <section className="overflow-hidden rounded-2xl border border-blue-300/20 bg-[linear-gradient(120deg,rgba(30,64,175,0.12),rgba(7,13,28,0.92)_50%,rgba(124,58,237,0.12))]">
+              <div className="flex items-center gap-2 border-b border-white/[0.06] px-3.5 py-2.5">
+                <span className="grid h-6 w-6 place-items-center rounded-md bg-violet-400/10 text-sm text-violet-200">◎</span>
+                <h3 className="text-xs font-bold text-white">Skor beklentileri</h3>
+              </div>
+              <div className={`grid gap-2 p-2.5 ${scoreTiles.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+                {scoreTiles.map((tile) => (
+                  <div key={tile.label} className={`flex min-h-[78px] flex-col items-center justify-center rounded-xl border px-1.5 py-2 text-center ${tile.color}`}>
+                    <span className="text-[8px] font-semibold leading-tight text-slate-400">{tile.label}</span>
+                    <span className="mt-1 text-lg font-black tabular-nums">{tile.value ?? '—'}</span>
+                    {!firstHalfScore && tile.label === 'İlk yarı gol beklentisi' && firstHalfTotalExpected != null && (
+                      <span className="mt-0.5 text-[8px] text-slate-500">{goalValue(firstHalfHomeExpected)} + {goalValue(firstHalfAwayExpected)}</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <div className="rounded-xl border border-violet-300/10 bg-violet-400/[0.04] px-3 py-2 text-[9px] leading-relaxed text-slate-500">
+              Bu analiz, kayıtlı takım istatistikleri ve model skor sıralamasına dayanır. Skor yüzdeleri mevcut veride bulunmadığı için gösterilmez.
             </div>
           </div>
-
-          {/* Bottom Padding for iOS */}
-          <div className="pb-4"></div>
         </div>
       </div>
 
       <style jsx>{`
         @keyframes slide-up {
-          from {
-            transform: translateY(100%);
-          }
-          to {
-            transform: translateY(0);
-          }
+          from { transform: translateY(100%); }
+          to { transform: translateY(0); }
         }
-        
-        .animate-slide-up {
-          animation: slide-up 0.3s ease-out;
-        }
+        .animate-slide-up { animation: slide-up 0.3s ease-out; }
       `}</style>
     </>
   );

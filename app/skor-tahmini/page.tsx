@@ -63,6 +63,7 @@ export default function SkorTahmini() {
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [currentCommentary, setCurrentCommentary] = useState('');
   const [currentMatchTeams, setCurrentMatchTeams] = useState({ home: '', away: '' });
+  const [currentAnalysis, setCurrentAnalysis] = useState<Prediction | null>(null);
   
   // Kombinasyon Modal state
   const [isKombinasyonModalOpen, setIsKombinasyonModalOpen] = useState(false);
@@ -265,6 +266,7 @@ export default function SkorTahmini() {
     
     setCurrentCommentary(commentary);
     setCurrentMatchTeams({ home: pred.home_team, away: pred.away_team });
+    setCurrentAnalysis(pred);
     setAiModalOpen(true);
   };
 
@@ -853,6 +855,17 @@ export default function SkorTahmini() {
         awayTeam={currentMatchTeams.away}
         homeColor="#2563EB"
         awayColor="#9333EA"
+        league={currentAnalysis?.league}
+        matchTime={currentAnalysis ? formatTime(currentAnalysis.datetime) : undefined}
+        probability={currentAnalysis?.probability}
+        predictedScores={currentAnalysis?.predicted_scores}
+        homeAttack={currentAnalysis?.home_attack}
+        homeDefense={currentAnalysis?.home_defense}
+        awayAttack={currentAnalysis?.away_attack}
+        awayDefense={currentAnalysis?.away_defense}
+        firstHalfHomeExpected={currentAnalysis?.first_half_home_expected}
+        firstHalfAwayExpected={currentAnalysis?.first_half_away_expected}
+        firstHalfTotalExpected={currentAnalysis?.first_half_total_expected}
       />
 
       {/* Kombinasyon Modal */}
