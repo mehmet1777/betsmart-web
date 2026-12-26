@@ -26,6 +26,9 @@ interface Prediction {
   home_expected_goal?: number;
   away_expected_goal?: number;
   total_expected_goal?: number;
+  odd_1?: number | null;
+  odd_x?: number | null;
+  odd_2?: number | null;
   first_half_home_attack?: number;
   first_half_home_defense?: number;
   first_half_away_attack?: number;
@@ -182,6 +185,51 @@ export default function SkorTahmini() {
       && Number(pred.away_attack) <= 1.8
       && Number(pred.home_defense) <= 1.8
       && Number(pred.away_defense) <= 1.8;
+  };
+
+  const getFavoriteBadge = (pred: Prediction) => {
+    const odds = [pred.odd_1, pred.odd_x, pred.odd_2];
+    if (odds.some((odd) => typeof odd !== 'number' || !Number.isFinite(odd) || odd <= 1)) return null;
+
+    const [homeOdds, drawOdds, awayOdds] = odds as [number, number, number];
+    const homePressure = (
+      (pred.home_attack || 0) +
+      (pred.season_home_attack || 0) +
+      (pred.away_defense || 0) +
+      (pred.season_away_defense || 0)
+    ) / 4;
+    const awayPressure = (
+      (pred.away_attack || 0) +
+      (pred.season_away_attack || 0) +
+      (pred.home_defense || 0) +
+      (pred.season_home_defense || 0)
+    ) / 4;
+
+    const marketPick: 'home' | 'draw' | 'away' =
+      homeOdds <= drawOdds && homeOdds <= awayOdds ? 'home' :
+      awayOdds <= drawOdds && awayOdds <= homeOdds ? 'away' : 'draw';
+
+    let pick: 'home' | 'draw' | 'away' = marketPick;
+    if (Math.abs(homePressure - awayPressure) <= 0.1 && drawOdds <= 2.8) {
+      pick = 'draw';
+    }
+    if (homePressure < 1 && awayPressure < 1 && Math.min(homeOdds, awayOdds) > 1.4) {
+      pick = 'draw';
+    }
+    if (
+      homePressure >= 1 &&
+      awayPressure >= 1 &&
+      Math.abs(homePressure - awayPressure) <= 0.4 &&
+      Math.abs(drawOdds - Math.min(homeOdds, awayOdds)) <= 0.2
+    ) {
+      pick = 'draw';
+    }
+
+    if (pick === 'draw') return { type: 'draw' as const, label: 'Dengeli maç' };
+    return {
+      type: 'team' as const,
+      label: `Sistem favorisi: ${pick === 'home' ? pred.home_team : pred.away_team}`,
+    };
   };
 
   const translateReason = (reason: string): string => {
@@ -609,6 +657,7 @@ export default function SkorTahmini() {
                     const time = formatTime(pred.datetime);
                     const date = formatDate(pred.datetime);
                     const isRecommended = isRecommendedLowGoalMatch(pred);
+                    const favoriteBadge = getFavoriteBadge(pred);
                     
                     return (
                       <div
@@ -655,11 +704,22 @@ export default function SkorTahmini() {
                               />
                             </div>
                           </div>
-                          {isRecommended && (
-                            <div className="mt-2 flex justify-end">
-                              <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-bold tracking-wide text-emerald-300">
-                                Önerilen
-                              </span>
+                          {(isRecommended || favoriteBadge) && (
+                            <div className="mt-2 flex flex-wrap justify-end gap-1.5">
+                              {favoriteBadge && (
+                                <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wide ${
+                                  favoriteBadge.type === 'draw'
+                                    ? 'border-amber-300/30 bg-amber-300/10 text-amber-200'
+                                    : 'border-sky-300/30 bg-sky-300/10 text-sky-200'
+                                }`}>
+                                  {favoriteBadge.label}
+                                </span>
+                              )}
+                              {isRecommended && (
+                                <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-bold tracking-wide text-emerald-300">
+                                  Önerilen
+                                </span>
+                              )}
                             </div>
                           )}
                         </div>
@@ -727,6 +787,7 @@ export default function SkorTahmini() {
                     const time = formatTime(pred.datetime);
                     const date = formatDate(pred.datetime);
                     const isRecommended = isRecommendedLowGoalMatch(pred);
+                    const favoriteBadge = getFavoriteBadge(pred);
                     
                     return (
                       <div
@@ -773,11 +834,22 @@ export default function SkorTahmini() {
                               />
                             </div>
                           </div>
-                          {isRecommended && (
-                            <div className="mt-2 flex justify-end">
-                              <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-bold tracking-wide text-emerald-300">
-                                Önerilen
-                              </span>
+                          {(isRecommended || favoriteBadge) && (
+                            <div className="mt-2 flex flex-wrap justify-end gap-1.5">
+                              {favoriteBadge && (
+                                <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wide ${
+                                  favoriteBadge.type === 'draw'
+                                    ? 'border-amber-300/30 bg-amber-300/10 text-amber-200'
+                                    : 'border-sky-300/30 bg-sky-300/10 text-sky-200'
+                                }`}>
+                                  {favoriteBadge.label}
+                                </span>
+                              )}
+                              {isRecommended && (
+                                <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-bold tracking-wide text-emerald-300">
+                                  Önerilen
+                                </span>
+                              )}
                             </div>
                           )}
                         </div>

@@ -52,7 +52,7 @@ export async function GET() {
     // maçlar analiz sayaçlarına veya tahmin listesine karışmasın.
     const { data: futureMatches, error: futureError } = await supabase
       .from('future_matches')
-      .select('match_uuid,datetime');
+      .select('match_uuid,datetime,odd_1,odd_x,odd_2');
 
     if (futureError) {
       console.error('Future matches count error:', futureError);
@@ -112,7 +112,15 @@ export async function GET() {
       success: true,
       total_matches: matchIds.length,
       matches_with_details: detailedIds.size,
-      predictions: predictions || [],
+      predictions: (predictions || []).map((prediction) => {
+        const match = todayUnstartedMatches.find((item) => item.match_uuid === prediction.match_uuid);
+        return {
+          ...prediction,
+          odd_1: match?.odd_1 ?? null,
+          odd_x: match?.odd_x ?? null,
+          odd_2: match?.odd_2 ?? null,
+        };
+      }),
       timestamp: new Date().toISOString()
     });
 
