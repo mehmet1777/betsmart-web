@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Zap, ChevronRight, Crown, Clock, Lock, Layers } from 'lucide-react';
+import { Zap, ChevronRight, Crown, Clock, Lock, Layers, Trophy, Globe2, Activity } from 'lucide-react';
 import StatsCard from './StatsCard';
 import AIModal from './AIModal';
 import KombinasyonModal from './KombinasyonModal';
@@ -515,125 +515,116 @@ export default function SkorTahmini() {
   }
 
   return (
-    <div className="min-h-screen bg-[#090B14] pb-24">
-      {/* Header */}
-      <div className="px-5 pt-6 pb-6">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            {/* Back Button */}
-            <button
-              onClick={() => window.location.href = '/'}
-              className="w-10 h-10 bg-white/5 hover:bg-white/10 rounded-xl flex items-center justify-center transition-colors border border-white/10"
-            >
-              <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-            </button>
+    <div className="relative min-h-screen overflow-hidden bg-[#080A12] pb-24 text-white">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[540px] bg-[radial-gradient(ellipse_at_top,rgba(104,63,206,0.2),transparent_65%)]" />
+      <div className="relative mx-auto max-w-3xl">
+        {/* Header */}
+        <header className="px-5 pt-5 pb-4">
+          <div className="flex items-center justify-between">
+            <div className="flex min-w-0 items-center gap-3">
+              <button
+                onClick={() => window.location.href = '/'}
+                aria-label="Ana sayfaya dön"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/[0.09] bg-white/[0.035] transition hover:bg-white/[0.08]"
+              >
+                <svg className="h-5 w-5 text-slate-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
 
-            <div className="w-12 h-12 bg-gradient-to-br from-[#8B5CF6] to-[#7C3AED] rounded-2xl flex items-center justify-center">
-              <Zap className="w-6 h-6 text-white" fill="white" strokeWidth={2} />
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[17px] bg-gradient-to-br from-violet-500 to-indigo-600 shadow-[0_8px_24px_rgba(110,70,240,0.28)]">
+                <Zap className="h-5 w-5 text-white" fill="white" strokeWidth={2} />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-[9px] font-bold uppercase tracking-[0.2em] text-violet-300/75">BETSMART · MAÇ MERKEZİ</p>
+                <h1 className="mt-0.5 text-[19px] font-extrabold leading-tight tracking-tight">
+                  Skor <span className="text-violet-400">Tahminleri</span>
+                </h1>
+              </div>
             </div>
-            <h1 className="text-2xl font-bold">
-              <span className="text-white">Skor</span>
-              <span className="text-[#8B5CF6]">Tahmin</span>
-            </h1>
+
+            <button className="ml-2 flex shrink-0 items-center gap-1.5 rounded-full border border-amber-400/25 bg-amber-300/[0.06] px-3 py-1.5">
+              <Crown className="h-3 w-3 text-amber-300" fill="currentColor" />
+              <span className="text-[10px] font-bold tracking-wide text-amber-200">PRO</span>
+            </button>
           </div>
 
-          <button className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-amber-500/10 to-amber-600/10 border border-amber-500/30 rounded-full">
-            <Crown className="w-3 h-3 text-amber-400" fill="currentColor" />
-            <span className="text-xs text-amber-400 font-semibold">PRO</span>
-          </button>
-        </div>
-
-        {/* Kombinasyon Butonu */}
-        {predictions.length >= 2 && (
-          <div className="mt-4">
+          {predictions.length >= 2 && (
             <button
               onClick={() => setIsKombinasyonModalOpen(true)}
-              className="w-full py-3 px-4 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-500 hover:to-purple-600 rounded-xl font-semibold text-white transition-all flex items-center justify-center gap-2 shadow-lg shadow-purple-900/30"
+              className="group mt-5 flex w-full items-center gap-3 rounded-[20px] border border-violet-300/20 bg-gradient-to-r from-violet-600 via-violet-600 to-indigo-600 px-4 py-3 text-left shadow-[0_12px_30px_rgba(91,50,190,0.22)] transition hover:brightness-110"
             >
-              <Layers className="w-5 h-5" />
-              <span>İY/MS Kombinasyon Oluştur</span>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-white/15 ring-1 ring-white/10">
+                <Layers className="h-5 w-5 text-white" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold text-white">İY/MS kombinasyonu</span>
+                <span className="mt-0.5 block text-[10px] text-violet-100/75">Maçları seç, tahminlerini bir araya getir</span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-white/75 transition-transform group-hover:translate-x-0.5" />
             </button>
-          </div>
-        )}
+          )}
 
-        {/* Hero Card */}
-        <div className="relative bg-gradient-to-br from-[#0B0B16] to-[#0A0A14] rounded-[20px] p-5 border border-[#8B5CF6]/20 overflow-hidden">
-          {/* Subtle Glow Effect */}
-          <div className="absolute -left-20 -bottom-20 w-40 h-40 bg-[#8B5CF6]/10 rounded-full blur-3xl"></div>
-          <div className="absolute -right-10 -top-10 w-32 h-32 bg-[#8B5CF6]/5 rounded-full blur-2xl"></div>
-          
-          <div className="relative z-10">
-            {/* Content */}
-            <div className="flex items-start gap-4">
-              {/* Football Illustration */}
-              <div className="hidden sm:flex items-center justify-center w-20 h-20 flex-shrink-0">
-                <div className="relative w-16 h-16">
-                  <div className="absolute inset-0 bg-gradient-to-br from-[#8B5CF6] to-[#A855F7] rounded-full opacity-20 blur-xl"></div>
-                  <div className="relative w-16 h-16 bg-gradient-to-br from-[#8B5CF6]/30 to-[#A855F7]/30 rounded-full flex items-center justify-center border border-[#8B5CF6]/20">
-                    <svg className="w-10 h-10 text-[#8B5CF6]" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6z"/>
-                    </svg>
+          <section className="relative mt-3 overflow-hidden rounded-[24px] border border-white/[0.08] bg-[#10131E]/90 p-4 shadow-[0_18px_50px_rgba(0,0,0,0.18)]">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-16 h-40 w-40 rounded-full bg-violet-500/[0.09] blur-3xl" />
+            <div className="relative">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-[10px] bg-violet-400/10 text-violet-300">
+                    <Activity className="h-3.5 w-3.5" />
+                  </span>
+                  <div>
+                    <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-slate-500">GÜNÜN PANOSU</p>
+                    <h2 className="mt-0.5 text-sm font-bold text-slate-100">Analiz durumu</h2>
                   </div>
+                </div>
+                <span className="rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[9px] font-medium text-slate-400">20 dk’da yenilenir</span>
+              </div>
+
+              <div className="mt-4 grid grid-cols-3 gap-2">
+                <div className="rounded-[15px] border border-white/[0.055] bg-white/[0.025] px-3 py-2.5">
+                  <p className="text-[9px] font-medium text-slate-500">Analiz edilen</p>
+                  <p className="mt-1 text-xl font-extrabold leading-none text-white">{totalMatches}</p>
+                  <p className="mt-1 text-[9px] text-slate-500">maç</p>
+                </div>
+                <div className="rounded-[15px] border border-white/[0.055] bg-white/[0.025] px-3 py-2.5">
+                  <p className="text-[9px] font-medium text-slate-500">Verisi hazır</p>
+                  <p className="mt-1 text-xl font-extrabold leading-none text-cyan-200">{Math.min(matchesWithDetails, totalMatches)}</p>
+                  <p className="mt-1 text-[9px] text-slate-500">maç</p>
+                </div>
+                <div className="rounded-[15px] border border-violet-300/10 bg-violet-400/[0.06] px-3 py-2.5">
+                  <p className="text-[9px] font-medium text-violet-200/70">Tahmin listesi</p>
+                  <p className="mt-1 text-xl font-extrabold leading-none text-violet-200">{predictions.length}</p>
+                  <p className="mt-1 text-[9px] text-violet-200/55">maç</p>
                 </div>
               </div>
 
-              {/* Divider */}
-              <div className="hidden sm:block w-px h-20 bg-gradient-to-b from-transparent via-[#8B5CF6]/30 to-transparent flex-shrink-0"></div>
-
-              {/* Text Content */}
-              <div className="flex-1 min-w-0">
-                {/* Analiz Durumu */}
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-gray-300 text-sm sm:text-base font-semibold mb-3">
-                    <span>📊</span>
-                    <span>Analiz Durumu:</span>
-                  </div>
-                  
-                  <div className="space-y-1.5 text-gray-400 text-[11px] sm:text-xs leading-relaxed">
-                    <div className="flex items-start gap-2">
-                      <span className="text-gray-600 mt-0.5">•</span>
-                      <span>Oynanmamış <span className="text-white font-semibold">{totalMatches}</span> maç analiz edildi</span>
-                    </div>
-                    <div className="flex items-start gap-2">
-                      <span className="text-gray-600 mt-0.5">•</span>
-                      <span>
-                        <span className="text-white font-semibold">{Math.min(matchesWithDetails, totalMatches)}</span> maçın detaylı verileri mevcut
-                        {totalMatches > 0 && (
-                          <span className="text-purple-400 font-semibold ml-1">
-                            (%{Math.round((Math.min(matchesWithDetails, totalMatches) / totalMatches) * 100)})
-                          </span>
-                        )}
-                      </span>
-                    </div>
-                    <div className="flex items-start gap-2">
-                      <span className="text-gray-600 mt-0.5">•</span>
-                      <span><span className="text-white font-semibold">{predictions.length}</span> maç kriterlere uygun</span>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-start gap-2 text-gray-500 text-[10px] sm:text-xs leading-relaxed mt-2 pt-2 border-t border-gray-800/30">
-                    <span className="mt-0.5">⏱️</span>
-                    <span>Sistem her 20 dakikada bir otomatik çalışarak kalan maçların istatistiklerini çekip yeni tahminler ekliyor.</span>
-                  </div>
+              <div className="mt-3 flex items-center gap-2.5">
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.07]">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-violet-400 transition-all"
+                    style={{ width: `${totalMatches > 0 ? Math.round((Math.min(matchesWithDetails, totalMatches) / totalMatches) * 100) : 0}%` }}
+                  />
                 </div>
+                <span className="shrink-0 text-[10px] font-bold text-cyan-200">
+                  %{totalMatches > 0 ? Math.round((Math.min(matchesWithDetails, totalMatches) / totalMatches) * 100) : 0} veri
+                </span>
               </div>
             </div>
-          </div>
-        </div>
+          </section>
+        </header>
       </div>
 
       {/* Loading */}
       {loading && (
-        <div className="flex justify-center items-center py-20">
+        <div className="mx-auto flex max-w-3xl items-center justify-center py-20">
           <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-[#8B5CF6]"></div>
         </div>
       )}
 
       {/* Error */}
       {error && !loading && (
-        <div className="mx-5 p-4 bg-red-500/10 border border-red-500/30 rounded-2xl">
+        <div className="mx-5 max-w-3xl rounded-2xl border border-red-500/30 bg-red-500/10 p-4 sm:mx-auto">
           <p className="text-red-400 text-sm">{error}</p>
         </div>
       )}
@@ -643,15 +634,23 @@ export default function SkorTahmini() {
         const { major, general } = separatePredictions();
         
         return (
-          <div className="px-5 pb-20">
+          <div className="mx-auto max-w-3xl px-5 pb-20 pt-2">
             {/* Major Leagues Section */}
             {major.length > 0 && (
-              <div className="mb-8">
-                <h2 className="text-xl font-bold text-purple-300 mb-4 flex items-center gap-2 px-1">
-                  <span>⭐</span>
-                  <span>Majör Ligler ({major.length})</span>
-                </h2>
-                <div className="space-y-3">
+              <section className="mb-9">
+                <div className="mb-3 flex items-center justify-between gap-3 border-b border-white/[0.07] px-1 pb-3">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[13px] border border-amber-300/10 bg-amber-300/[0.07] text-amber-200">
+                      <Trophy className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="text-[15px] font-extrabold tracking-tight text-slate-100">Öne çıkan ligler</h2>
+                      <p className="mt-0.5 text-[10px] text-slate-500">Takip edilen liglerdeki maçlar</p>
+                    </div>
+                  </div>
+                  <span className="shrink-0 rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[9px] font-bold text-slate-400">{major.length} maç</span>
+                </div>
+                <div className="space-y-2.5">
                   {major.map((pred) => {
                     const isExpanded = expandedMatch === pred.match_uuid;
                     const time = formatTime(pred.datetime);
@@ -662,42 +661,46 @@ export default function SkorTahmini() {
                     return (
                       <div
                         key={pred.match_uuid}
-                        className="bg-gradient-to-br from-[#13111C] to-[#0D0B14] rounded-3xl overflow-hidden border border-[#8B5CF6]/20 hover:border-[#8B5CF6]/40 transition-all duration-300"
+                        className={`group relative overflow-hidden rounded-[21px] border transition-all duration-200 ${
+                          isExpanded
+                            ? 'border-violet-400/30 bg-[#121622] shadow-[0_10px_30px_rgba(78,47,150,0.12)]'
+                            : 'border-white/[0.07] bg-[#0D111A]/95 hover:border-violet-300/20'
+                        }`}
                       >
+                        <div aria-hidden="true" className="pointer-events-none absolute inset-y-3 left-0 w-[2px] rounded-full bg-gradient-to-b from-violet-400/70 to-cyan-300/40" />
                         {/* Match Row */}
                         <div
                           onClick={() => toggleExpand(pred.match_uuid)}
-                          className="p-3 cursor-pointer"
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault();
+                              toggleExpand(pred.match_uuid);
+                            }
+                          }}
+                          role="button"
+                          tabIndex={0}
+                          aria-expanded={isExpanded}
+                          className="relative cursor-pointer px-3.5 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-400/60"
                         >
-                          {/* Time + Teams Header */}
-                          <div className="flex items-center justify-between">
-                            {/* Time */}
-                            <div className="flex flex-col items-center justify-center min-w-[48px]">
-                              <Clock className="w-3 h-3 text-[#8B5CF6] mb-0.5" strokeWidth={2} />
-                              <div className="text-white font-bold text-xs leading-none">{time}</div>
-                              <div className="text-gray-500 text-[8px] leading-tight mt-0.5">{date}</div>
+                          <div className="flex items-center gap-3">
+                            <div className="flex w-[56px] shrink-0 flex-col items-center justify-center rounded-[14px] border border-violet-300/10 bg-violet-400/[0.05] py-2">
+                              <Clock className="mb-1 h-3 w-3 text-violet-300" strokeWidth={2} />
+                              <time className="text-[11px] font-extrabold leading-none text-white">{time}</time>
+                              <span className="mt-1 text-[8px] font-medium leading-none text-slate-500">{date}</span>
                             </div>
 
-                            {/* Team Names Only */}
-                            <div className="flex-1 flex items-center justify-center gap-3 mx-3 min-w-0">
-                              {/* Home Team */}
-                              <span className="text-white text-sm font-semibold text-right truncate max-w-[40%]">
-                                {pred.home_team}
-                              </span>
-
-                              {/* VS */}
-                              <span className="text-gray-500 text-xs font-medium flex-shrink-0">-</span>
-
-                              {/* Away Team */}
-                              <span className="text-white text-sm font-semibold text-left truncate max-w-[40%]">
-                                {pred.away_team}
-                              </span>
+                            <div className="min-w-0 flex-1">
+                              <p className="mb-1.5 truncate text-[9px] font-semibold uppercase tracking-[0.12em] text-slate-500">{pred.league}</p>
+                              <div className="flex min-w-0 items-center justify-center gap-1.5">
+                                <span className="max-w-[44%] truncate text-right text-[12px] font-bold text-slate-100 sm:text-sm">{pred.home_team}</span>
+                                <span className="shrink-0 rounded-md border border-white/[0.07] bg-white/[0.035] px-1.5 py-0.5 text-[8px] font-bold tracking-wide text-slate-500">VS</span>
+                                <span className="max-w-[44%] truncate text-left text-[12px] font-bold text-slate-100 sm:text-sm">{pred.away_team}</span>
+                              </div>
                             </div>
 
-                            {/* Arrow */}
-                            <div className="w-6 h-6 bg-[#8B5CF6]/10 rounded-full flex items-center justify-center flex-shrink-0">
+                            <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors ${isExpanded ? 'border-violet-300/20 bg-violet-400/15' : 'border-white/[0.06] bg-white/[0.035]'}`}>
                               <ChevronRight
-                                className={`w-3 h-3 text-[#8B5CF6] transition-transform duration-200 ${
+                                className={`h-3.5 w-3.5 text-violet-300 transition-transform duration-200 ${
                                   isExpanded ? 'rotate-90' : ''
                                 }`}
                                 strokeWidth={2.5}
@@ -705,7 +708,7 @@ export default function SkorTahmini() {
                             </div>
                           </div>
                           {(isRecommended || favoriteBadge) && (
-                            <div className="mt-2 flex flex-wrap justify-end gap-1.5">
+                            <div className="ml-[68px] mt-2.5 flex flex-wrap justify-end gap-1.5">
                               {favoriteBadge && (
                                 <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wide ${
                                   favoriteBadge.type === 'draw'
@@ -771,17 +774,25 @@ export default function SkorTahmini() {
                     );
                   })}
                 </div>
-              </div>
+              </section>
             )}
 
             {/* General Leagues Section */}
             {general.length > 0 && (
-              <div>
-                <h2 className="text-xl font-bold text-blue-300 mb-4 flex items-center gap-2 px-1">
-                  <span>🌍</span>
-                  <span>Genel Ligler ({general.length})</span>
-                </h2>
-                <div className="space-y-3">
+              <section>
+                <div className="mb-3 flex items-center justify-between gap-3 border-b border-white/[0.07] px-1 pb-3">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[13px] border border-cyan-300/10 bg-cyan-300/[0.06] text-cyan-200">
+                      <Globe2 className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="text-[15px] font-extrabold tracking-tight text-slate-100">Diğer ligler</h2>
+                      <p className="mt-0.5 text-[10px] text-slate-500">Bugünün kalan karşılaşmaları</p>
+                    </div>
+                  </div>
+                  <span className="shrink-0 rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[9px] font-bold text-slate-400">{general.length} maç</span>
+                </div>
+                <div className="space-y-2.5">
                   {general.map((pred) => {
                     const isExpanded = expandedMatch === pred.match_uuid;
                     const time = formatTime(pred.datetime);
@@ -792,42 +803,46 @@ export default function SkorTahmini() {
                     return (
                       <div
                         key={pred.match_uuid}
-                        className="bg-gradient-to-br from-[#13111C] to-[#0D0B14] rounded-3xl overflow-hidden border border-[#8B5CF6]/20 hover:border-[#8B5CF6]/40 transition-all duration-300"
+                        className={`group relative overflow-hidden rounded-[21px] border transition-all duration-200 ${
+                          isExpanded
+                            ? 'border-violet-400/30 bg-[#121622] shadow-[0_10px_30px_rgba(78,47,150,0.12)]'
+                            : 'border-white/[0.07] bg-[#0D111A]/95 hover:border-violet-300/20'
+                        }`}
                       >
+                        <div aria-hidden="true" className="pointer-events-none absolute inset-y-3 left-0 w-[2px] rounded-full bg-gradient-to-b from-violet-400/70 to-cyan-300/40" />
                         {/* Match Row */}
                         <div
                           onClick={() => toggleExpand(pred.match_uuid)}
-                          className="p-3 cursor-pointer"
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault();
+                              toggleExpand(pred.match_uuid);
+                            }
+                          }}
+                          role="button"
+                          tabIndex={0}
+                          aria-expanded={isExpanded}
+                          className="relative cursor-pointer px-3.5 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-400/60"
                         >
-                          {/* Time + Teams Header */}
-                          <div className="flex items-center justify-between">
-                            {/* Time */}
-                            <div className="flex flex-col items-center justify-center min-w-[48px]">
-                              <Clock className="w-3 h-3 text-[#8B5CF6] mb-0.5" strokeWidth={2} />
-                              <div className="text-white font-bold text-xs leading-none">{time}</div>
-                              <div className="text-gray-500 text-[8px] leading-tight mt-0.5">{date}</div>
+                          <div className="flex items-center gap-3">
+                            <div className="flex w-[56px] shrink-0 flex-col items-center justify-center rounded-[14px] border border-violet-300/10 bg-violet-400/[0.05] py-2">
+                              <Clock className="mb-1 h-3 w-3 text-violet-300" strokeWidth={2} />
+                              <time className="text-[11px] font-extrabold leading-none text-white">{time}</time>
+                              <span className="mt-1 text-[8px] font-medium leading-none text-slate-500">{date}</span>
                             </div>
 
-                            {/* Team Names Only */}
-                            <div className="flex-1 flex items-center justify-center gap-3 mx-3 min-w-0">
-                              {/* Home Team */}
-                              <span className="text-white text-sm font-semibold text-right truncate max-w-[40%]">
-                                {pred.home_team}
-                              </span>
-
-                              {/* VS */}
-                              <span className="text-gray-500 text-xs font-medium flex-shrink-0">-</span>
-
-                              {/* Away Team */}
-                              <span className="text-white text-sm font-semibold text-left truncate max-w-[40%]">
-                                {pred.away_team}
-                              </span>
+                            <div className="min-w-0 flex-1">
+                              <p className="mb-1.5 truncate text-[9px] font-semibold uppercase tracking-[0.12em] text-slate-500">{pred.league}</p>
+                              <div className="flex min-w-0 items-center justify-center gap-1.5">
+                                <span className="max-w-[44%] truncate text-right text-[12px] font-bold text-slate-100 sm:text-sm">{pred.home_team}</span>
+                                <span className="shrink-0 rounded-md border border-white/[0.07] bg-white/[0.035] px-1.5 py-0.5 text-[8px] font-bold tracking-wide text-slate-500">VS</span>
+                                <span className="max-w-[44%] truncate text-left text-[12px] font-bold text-slate-100 sm:text-sm">{pred.away_team}</span>
+                              </div>
                             </div>
 
-                            {/* Arrow */}
-                            <div className="w-6 h-6 bg-[#8B5CF6]/10 rounded-full flex items-center justify-center flex-shrink-0">
+                            <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors ${isExpanded ? 'border-violet-300/20 bg-violet-400/15' : 'border-white/[0.06] bg-white/[0.035]'}`}>
                               <ChevronRight
-                                className={`w-3 h-3 text-[#8B5CF6] transition-transform duration-200 ${
+                                className={`h-3.5 w-3.5 text-violet-300 transition-transform duration-200 ${
                                   isExpanded ? 'rotate-90' : ''
                                 }`}
                                 strokeWidth={2.5}
@@ -835,7 +850,7 @@ export default function SkorTahmini() {
                             </div>
                           </div>
                           {(isRecommended || favoriteBadge) && (
-                            <div className="mt-2 flex flex-wrap justify-end gap-1.5">
+                            <div className="ml-[68px] mt-2.5 flex flex-wrap justify-end gap-1.5">
                               {favoriteBadge && (
                                 <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wide ${
                                   favoriteBadge.type === 'draw'
@@ -901,7 +916,7 @@ export default function SkorTahmini() {
                     );
                   })}
                 </div>
-              </div>
+              </section>
             )}
           </div>
         );
@@ -909,7 +924,7 @@ export default function SkorTahmini() {
 
       {/* Empty State */}
       {!loading && !error && predictions.length === 0 && (
-        <div className="flex flex-col items-center justify-center py-20 px-6 text-center">
+        <div className="mx-auto flex max-w-3xl flex-col items-center justify-center px-6 py-20 text-center">
           <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mb-3">
             <Zap className="w-8 h-8 text-gray-600" />
           </div>
