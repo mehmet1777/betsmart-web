@@ -75,7 +75,6 @@ function MatchTeamCrest({ name, tone }: { name: string; tone: 'home' | 'away' })
 function MatchCardHeader({
   prediction,
   time,
-  date,
   isExpanded,
   isRecommended,
   favoriteBadge,
@@ -83,7 +82,6 @@ function MatchCardHeader({
 }: {
   prediction: Prediction;
   time: string;
-  date: string;
   isExpanded: boolean;
   isRecommended: boolean;
   favoriteBadge: FavoriteBadge;
@@ -108,27 +106,27 @@ function MatchCardHeader({
         backgroundPosition: 'center 52%',
       }}
     >
-      <div className="relative z-10 flex items-center justify-between gap-2">
-        <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-violet-200/25 bg-[#080b18]/75 px-2.5 py-1 text-[9px] font-bold text-white shadow-[0_2px_10px_rgba(0,0,0,.3)] sm:text-[10px]">
-          <Clock className="h-3 w-3 text-violet-200" strokeWidth={2.2} />
-          <time className="tabular-nums">{time}</time>
-          <span className="text-white/35">·</span>
-          <span className="text-slate-300">{date}</span>
-        </div>
-        <span className="min-w-0 max-w-[50%] flex-1 truncate rounded-full border border-violet-300/35 bg-[#080b18]/70 px-2.5 py-1 text-center text-[9px] font-extrabold uppercase tracking-[0.09em] text-white shadow-[0_2px_10px_rgba(0,0,0,.28)] sm:max-w-[58%] sm:text-[10px]">
+      <div className="relative z-10 flex h-7 items-center justify-center">
+        <span className="max-w-[76%] truncate rounded-full border border-violet-300/35 bg-[#080b18]/70 px-2.5 py-1 text-center text-[9px] font-extrabold uppercase tracking-[0.09em] text-white shadow-[0_2px_10px_rgba(0,0,0,.28)] sm:text-[10px]">
           {prediction.league}
         </span>
-        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border shadow-[0_2px_10px_rgba(0,0,0,.3)] transition-colors ${isExpanded ? 'border-violet-200/35 bg-violet-500/25' : 'border-white/20 bg-[#080b18]/70'}`}>
+        <span className={`absolute right-0 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border shadow-[0_2px_10px_rgba(0,0,0,.3)] transition-colors ${isExpanded ? 'border-violet-200/35 bg-violet-500/25' : 'border-white/20 bg-[#080b18]/70'}`}>
           <ChevronRight className={`h-3.5 w-3.5 text-white transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`} strokeWidth={2.5} />
         </span>
       </div>
 
-      <div className="relative z-10 grid min-w-0 grid-cols-[minmax(0,1fr),44px,minmax(0,1fr)] items-center gap-1.5 sm:grid-cols-[minmax(0,1fr),58px,minmax(0,1fr)] sm:gap-3">
+      <div className="relative z-10 grid min-w-0 grid-cols-[minmax(0,1fr),64px,minmax(0,1fr)] items-center gap-1.5 sm:grid-cols-[minmax(0,1fr),76px,minmax(0,1fr)] sm:gap-3">
         <div className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-2">
           <span className="min-w-0 truncate text-right text-[13px] font-extrabold leading-tight tracking-tight text-white drop-shadow-[0_2px_5px_rgba(0,0,0,.9)] sm:text-[16px]">{prediction.home_team}</span>
           <MatchTeamCrest name={prediction.home_team} tone="home" />
         </div>
-        <Image src="/score-vs-neon.webp" alt="VS" width={639} height={506} className="h-auto w-11 drop-shadow-[0_0_12px_rgba(217,70,239,.9)] sm:w-[58px]" />
+        <div className="flex flex-col items-center justify-center gap-0.5">
+          <Image src="/score-vs-neon.webp" alt="VS" width={639} height={506} className="h-auto w-11 drop-shadow-[0_0_12px_rgba(217,70,239,.9)] sm:w-[54px]" />
+          <span className="inline-flex items-center gap-1 rounded-full border border-violet-300/55 bg-[#090b1b]/90 px-2 py-0.5 text-[10px] font-extrabold tabular-nums text-white shadow-[0_0_12px_rgba(168,85,247,.28)] sm:text-[11px]">
+            <Clock className="h-2.5 w-2.5 text-violet-200" strokeWidth={2.2} />
+            <time>{time}</time>
+          </span>
+        </div>
         <div className="flex min-w-0 items-center justify-start gap-1.5 sm:gap-2">
           <MatchTeamCrest name={prediction.away_team} tone="away" />
           <span className="min-w-0 truncate text-left text-[13px] font-extrabold leading-tight tracking-tight text-white drop-shadow-[0_2px_5px_rgba(0,0,0,.9)] sm:text-[16px]">{prediction.away_team}</span>
@@ -772,7 +770,6 @@ export default function SkorTahmini() {
                         <MatchCardHeader
                           prediction={pred}
                           time={time}
-                          date={date}
                           isExpanded={isExpanded}
                           isRecommended={isRecommended}
                           favoriteBadge={favoriteBadge}
@@ -867,7 +864,6 @@ export default function SkorTahmini() {
                         <MatchCardHeader
                           prediction={pred}
                           time={time}
-                          date={date}
                           isExpanded={isExpanded}
                           isRecommended={isRecommended}
                           favoriteBadge={favoriteBadge}
