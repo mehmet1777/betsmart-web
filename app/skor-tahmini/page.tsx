@@ -623,7 +623,16 @@ export default function SkorTahmini() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#080A12] pb-24 text-white">
+    <div
+      className="relative min-h-screen overflow-hidden bg-[#080A12] pb-24 text-white"
+      style={{
+        backgroundImage: "linear-gradient(180deg, rgba(8,10,18,.48) 0%, rgba(8,10,18,.40) 58%, rgba(8,10,18,.58) 100%), url('/score-page-background.webp')",
+        backgroundPosition: 'center top',
+        backgroundSize: 'cover',
+        backgroundAttachment: 'fixed',
+        backgroundRepeat: 'no-repeat',
+      }}
+    >
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[540px] bg-[radial-gradient(ellipse_at_top,rgba(104,63,206,0.2),transparent_65%)]" />
       <div className="relative mx-auto max-w-3xl">
         {/* Header */}
