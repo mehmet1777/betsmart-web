@@ -55,6 +55,106 @@ interface PredictionsResponse {
   error?: string;
 }
 
+type FavoriteBadge = { type: 'draw' | 'team'; side: 'home' | 'away' | null; label: string } | null;
+
+function MatchTeamCrest({ name, tone }: { name: string; tone: 'home' | 'away' }) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const initials = (parts.length > 1 ? `${parts[0][0]}${parts[1][0]}` : name.slice(0, 2)).toUpperCase();
+  const fill = tone === 'home' ? '#be123c' : '#1d4ed8';
+  const tint = tone === 'home' ? '#fb7185' : '#60a5fa';
+
+  return (
+    <svg className="h-7 w-6 shrink-0 drop-shadow-[0_2px_5px_rgba(0,0,0,.45)] sm:h-8 sm:w-7" viewBox="0 0 44 52" aria-hidden="true">
+      <path d="M5 5Q22 0 39 5L37 30Q31 42 22 48Q13 42 7 30Z" fill={fill} stroke="rgba(255,255,255,.82)" strokeWidth="2" />
+      <path d="M10 10Q22 7 34 10L32 28Q28 35 22 40Q16 35 12 28Z" fill={tint} fillOpacity=".35" stroke="rgba(255,255,255,.24)" strokeWidth="1" />
+      <text x="22" y="28" textAnchor="middle" fill="white" fontSize="12" fontWeight="800" fontFamily="Arial, sans-serif">{initials}</text>
+    </svg>
+  );
+}
+
+function MatchCardHeader({
+  prediction,
+  time,
+  date,
+  isExpanded,
+  isRecommended,
+  favoriteBadge,
+  onToggle,
+}: {
+  prediction: Prediction;
+  time: string;
+  date: string;
+  isExpanded: boolean;
+  isRecommended: boolean;
+  favoriteBadge: FavoriteBadge;
+  onToggle: () => void;
+}) {
+  return (
+    <div
+      onClick={onToggle}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onToggle();
+        }
+      }}
+      role="button"
+      tabIndex={0}
+      aria-expanded={isExpanded}
+      className="relative isolate flex min-h-[130px] cursor-pointer flex-col justify-between gap-2 px-3.5 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-300/70 sm:min-h-[140px] sm:px-5 sm:py-3"
+      style={{
+        backgroundImage: "linear-gradient(180deg, rgba(4,7,18,.2) 0%, rgba(4,7,18,.08) 52%, rgba(4,7,18,.46) 100%), url('/score-stadium-list.webp')",
+        backgroundSize: 'cover',
+        backgroundPosition: 'center 52%',
+      }}
+    >
+      <div className="relative z-10 flex items-center justify-between gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-violet-200/25 bg-[#080b18]/75 px-2.5 py-1 text-[9px] font-bold text-white shadow-[0_2px_10px_rgba(0,0,0,.3)] sm:text-[10px]">
+          <Clock className="h-3 w-3 text-violet-200" strokeWidth={2.2} />
+          <time className="tabular-nums">{time}</time>
+          <span className="text-white/35">·</span>
+          <span className="text-slate-300">{date}</span>
+        </div>
+        <span className="min-w-0 max-w-[50%] flex-1 truncate rounded-full border border-violet-300/35 bg-[#080b18]/70 px-2.5 py-1 text-center text-[9px] font-extrabold uppercase tracking-[0.09em] text-white shadow-[0_2px_10px_rgba(0,0,0,.28)] sm:max-w-[58%] sm:text-[10px]">
+          {prediction.league}
+        </span>
+        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border shadow-[0_2px_10px_rgba(0,0,0,.3)] transition-colors ${isExpanded ? 'border-violet-200/35 bg-violet-500/25' : 'border-white/20 bg-[#080b18]/70'}`}>
+          <ChevronRight className={`h-3.5 w-3.5 text-white transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`} strokeWidth={2.5} />
+        </span>
+      </div>
+
+      <div className="relative z-10 grid min-w-0 grid-cols-[minmax(0,1fr),44px,minmax(0,1fr)] items-center gap-1.5 sm:grid-cols-[minmax(0,1fr),58px,minmax(0,1fr)] sm:gap-3">
+        <div className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-2">
+          <span className="min-w-0 truncate text-right text-[13px] font-extrabold leading-tight tracking-tight text-white drop-shadow-[0_2px_5px_rgba(0,0,0,.9)] sm:text-[16px]">{prediction.home_team}</span>
+          <MatchTeamCrest name={prediction.home_team} tone="home" />
+        </div>
+        <Image src="/score-vs-neon.webp" alt="VS" width={639} height={506} className="h-auto w-11 drop-shadow-[0_0_12px_rgba(217,70,239,.9)] sm:w-[58px]" />
+        <div className="flex min-w-0 items-center justify-start gap-1.5 sm:gap-2">
+          <MatchTeamCrest name={prediction.away_team} tone="away" />
+          <span className="min-w-0 truncate text-left text-[13px] font-extrabold leading-tight tracking-tight text-white drop-shadow-[0_2px_5px_rgba(0,0,0,.9)] sm:text-[16px]">{prediction.away_team}</span>
+        </div>
+      </div>
+
+      <div className="relative z-10 flex min-h-5 flex-wrap justify-end gap-1.5">
+        {favoriteBadge && (
+          <span className={`rounded-full border bg-[#080b18]/75 px-2.5 py-1 text-[9px] font-bold shadow-[0_2px_10px_rgba(0,0,0,.3)] sm:text-[10px] ${
+            favoriteBadge.type === 'draw'
+              ? 'border-amber-300/40 text-amber-200'
+              : 'border-sky-300/45 text-sky-100'
+          }`}>
+            {favoriteBadge.label}
+          </span>
+        )}
+        {isRecommended && (
+          <span className="rounded-full border border-emerald-300/45 bg-[#071b19]/85 px-2.5 py-1 text-[9px] font-extrabold text-emerald-200 shadow-[0_2px_10px_rgba(0,0,0,.3)] sm:text-[10px]">
+            Önerilen
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function SkorTahmini() {
   const [predictions, setPredictions] = useState<Prediction[]>([]);
   const [loading, setLoading] = useState(true);
@@ -669,67 +769,15 @@ export default function SkorTahmini() {
                             : 'border-white/[0.07] bg-[#0D111A]/95 hover:border-violet-300/20'
                         }`}
                       >
-                        <div aria-hidden="true" className="pointer-events-none absolute inset-y-3 left-0 w-[2px] rounded-full bg-gradient-to-b from-violet-400/70 to-cyan-300/40" />
-                        {/* Match Row */}
-                        <div
-                          onClick={() => toggleExpand(pred.match_uuid)}
-                          onKeyDown={(event) => {
-                            if (event.key === 'Enter' || event.key === ' ') {
-                              event.preventDefault();
-                              toggleExpand(pred.match_uuid);
-                            }
-                          }}
-                          role="button"
-                          tabIndex={0}
-                          aria-expanded={isExpanded}
-                          className="relative cursor-pointer px-3.5 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-400/60"
-                        >
-                          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[url('/score-stadium-header.webp')] bg-cover bg-center opacity-[0.24]" />
-                          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0b0e17]/85 via-[#090c14]/45 to-[#0b0e17]/85" />
-                          <div className="relative flex items-center gap-3">
-                            <div className="flex w-[56px] shrink-0 flex-col items-center justify-center rounded-[14px] border border-violet-300/10 bg-violet-400/[0.05] py-2">
-                              <Clock className="mb-1 h-3 w-3 text-violet-300" strokeWidth={2} />
-                              <time className="text-[11px] font-extrabold leading-none text-white">{time}</time>
-                              <span className="mt-1 text-[8px] font-medium leading-none text-slate-500">{date}</span>
-                            </div>
-
-                            <div className="min-w-0 flex-1">
-                              <p className="mb-1.5 inline-flex max-w-full truncate rounded-full border border-violet-300/15 bg-[#080b14]/65 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-slate-300">{pred.league}</p>
-                              <div className="flex min-w-0 items-center justify-center gap-1 sm:gap-1.5">
-                                <span className="min-w-0 max-w-[42%] flex-1 truncate text-right text-[13px] font-extrabold tracking-tight text-white sm:text-[15px]">{pred.home_team}</span>
-                                <Image src="/score-vs-neon.webp" alt="VS" width={639} height={506} className="h-auto w-[32px] shrink-0 drop-shadow-[0_0_8px_rgba(217,70,239,.7)] sm:w-[42px]" />
-                                <span className="min-w-0 max-w-[42%] flex-1 truncate text-left text-[13px] font-extrabold tracking-tight text-white sm:text-[15px]">{pred.away_team}</span>
-                              </div>
-                            </div>
-
-                            <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors ${isExpanded ? 'border-violet-300/20 bg-violet-400/15' : 'border-white/[0.06] bg-white/[0.035]'}`}>
-                              <ChevronRight
-                                className={`h-3.5 w-3.5 text-violet-300 transition-transform duration-200 ${
-                                  isExpanded ? 'rotate-90' : ''
-                                }`}
-                                strokeWidth={2.5}
-                              />
-                            </div>
-                          </div>
-                          {(isRecommended || favoriteBadge) && (
-                            <div className="relative z-10 ml-[68px] mt-2.5 flex flex-wrap justify-end gap-1.5">
-                              {favoriteBadge && (
-                                <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wide ${
-                                  favoriteBadge.type === 'draw'
-                                    ? 'border-amber-300/30 bg-amber-300/10 text-amber-200'
-                                    : 'border-sky-300/30 bg-sky-300/10 text-sky-200'
-                                }`}>
-                                  {favoriteBadge.label}
-                                </span>
-                              )}
-                              {isRecommended && (
-                                <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-bold tracking-wide text-emerald-300">
-                                  Önerilen
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </div>
+                        <MatchCardHeader
+                          prediction={pred}
+                          time={time}
+                          date={date}
+                          isExpanded={isExpanded}
+                          isRecommended={isRecommended}
+                          favoriteBadge={favoriteBadge}
+                          onToggle={() => toggleExpand(pred.match_uuid)}
+                        />
 
                         {/* Expanded Details */}
                         {isExpanded && (
@@ -816,67 +864,15 @@ export default function SkorTahmini() {
                             : 'border-white/[0.07] bg-[#0D111A]/95 hover:border-violet-300/20'
                         }`}
                       >
-                        <div aria-hidden="true" className="pointer-events-none absolute inset-y-3 left-0 w-[2px] rounded-full bg-gradient-to-b from-violet-400/70 to-cyan-300/40" />
-                        {/* Match Row */}
-                        <div
-                          onClick={() => toggleExpand(pred.match_uuid)}
-                          onKeyDown={(event) => {
-                            if (event.key === 'Enter' || event.key === ' ') {
-                              event.preventDefault();
-                              toggleExpand(pred.match_uuid);
-                            }
-                          }}
-                          role="button"
-                          tabIndex={0}
-                          aria-expanded={isExpanded}
-                          className="relative cursor-pointer px-3.5 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-400/60"
-                        >
-                          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[url('/score-stadium-header.webp')] bg-cover bg-center opacity-[0.24]" />
-                          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0b0e17]/85 via-[#090c14]/45 to-[#0b0e17]/85" />
-                          <div className="relative flex items-center gap-3">
-                            <div className="flex w-[56px] shrink-0 flex-col items-center justify-center rounded-[14px] border border-violet-300/10 bg-violet-400/[0.05] py-2">
-                              <Clock className="mb-1 h-3 w-3 text-violet-300" strokeWidth={2} />
-                              <time className="text-[11px] font-extrabold leading-none text-white">{time}</time>
-                              <span className="mt-1 text-[8px] font-medium leading-none text-slate-500">{date}</span>
-                            </div>
-
-                            <div className="min-w-0 flex-1">
-                              <p className="mb-1.5 inline-flex max-w-full truncate rounded-full border border-violet-300/15 bg-[#080b14]/65 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-slate-300">{pred.league}</p>
-                              <div className="flex min-w-0 items-center justify-center gap-1 sm:gap-1.5">
-                                <span className="min-w-0 max-w-[42%] flex-1 truncate text-right text-[13px] font-extrabold tracking-tight text-white sm:text-[15px]">{pred.home_team}</span>
-                                <Image src="/score-vs-neon.webp" alt="VS" width={639} height={506} className="h-auto w-[32px] shrink-0 drop-shadow-[0_0_8px_rgba(217,70,239,.7)] sm:w-[42px]" />
-                                <span className="min-w-0 max-w-[42%] flex-1 truncate text-left text-[13px] font-extrabold tracking-tight text-white sm:text-[15px]">{pred.away_team}</span>
-                              </div>
-                            </div>
-
-                            <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors ${isExpanded ? 'border-violet-300/20 bg-violet-400/15' : 'border-white/[0.06] bg-white/[0.035]'}`}>
-                              <ChevronRight
-                                className={`h-3.5 w-3.5 text-violet-300 transition-transform duration-200 ${
-                                  isExpanded ? 'rotate-90' : ''
-                                }`}
-                                strokeWidth={2.5}
-                              />
-                            </div>
-                          </div>
-                          {(isRecommended || favoriteBadge) && (
-                            <div className="relative z-10 ml-[68px] mt-2.5 flex flex-wrap justify-end gap-1.5">
-                              {favoriteBadge && (
-                                <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wide ${
-                                  favoriteBadge.type === 'draw'
-                                    ? 'border-amber-300/30 bg-amber-300/10 text-amber-200'
-                                    : 'border-sky-300/30 bg-sky-300/10 text-sky-200'
-                                }`}>
-                                  {favoriteBadge.label}
-                                </span>
-                              )}
-                              {isRecommended && (
-                                <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-bold tracking-wide text-emerald-300">
-                                  Önerilen
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </div>
+                        <MatchCardHeader
+                          prediction={pred}
+                          time={time}
+                          date={date}
+                          isExpanded={isExpanded}
+                          isRecommended={isRecommended}
+                          favoriteBadge={favoriteBadge}
+                          onToggle={() => toggleExpand(pred.match_uuid)}
+                        />
 
                         {/* Expanded Details */}
                         {isExpanded && (
