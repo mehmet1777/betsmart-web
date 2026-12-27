@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 
 interface StatsCardProps {
   reasons: string[];
@@ -46,7 +47,7 @@ function initials(name: string) {
 function TeamCrest({ name, tone }: { name: string; tone: 'home' | 'away' }) {
   const gradientId = `score-crest-${tone}`;
   return (
-    <svg className="h-7 w-6 shrink-0 drop-shadow-[0_3px_8px_rgba(0,0,0,0.35)] sm:h-9 sm:w-8" viewBox="0 0 44 52" aria-hidden="true">
+    <svg className="h-8 w-7 shrink-0 drop-shadow-[0_3px_8px_rgba(0,0,0,0.35)] sm:h-10 sm:w-9" viewBox="0 0 44 52" aria-hidden="true">
       <defs>
         <linearGradient id={gradientId} x1="0" x2="1" y1="0" y2="1">
           {tone === 'home' ? <><stop stopColor="#fb7185" /><stop offset="1" stopColor="#9f1239" /></> : <><stop stopColor="#60a5fa" /><stop offset="1" stopColor="#1d4ed8" /></>}
@@ -55,27 +56,6 @@ function TeamCrest({ name, tone }: { name: string; tone: 'home' | 'away' }) {
       <path d="M5 5Q22 0 39 5L37 30Q31 42 22 48Q13 42 7 30Z" fill={`url(#${gradientId})`} stroke="rgba(255,255,255,.82)" strokeWidth="2" />
       <path d="M10 10Q22 7 34 10L32 28Q28 35 22 40Q16 35 12 28Z" fill="rgba(8,13,28,.16)" stroke="rgba(255,255,255,.24)" strokeWidth="1" />
       <text x="22" y="27" textAnchor="middle" fill="white" fontSize="11" fontWeight="800" fontFamily="Arial, sans-serif">{initials(name).slice(0, 3)}</text>
-    </svg>
-  );
-}
-
-function TrophyIllustration() {
-  return (
-    <svg className="h-[54px] w-[54px] shrink-0 drop-shadow-[0_0_16px_rgba(192,132,252,0.5)] sm:h-[76px] sm:w-[76px]" viewBox="0 0 96 96" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="score-trophy-gold" x1="17" x2="75" y1="13" y2="78" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#f5d0fe" /><stop offset=".4" stopColor="#c084fc" /><stop offset="1" stopColor="#7e22ce" />
-        </linearGradient>
-        <linearGradient id="score-trophy-base" x1="29" x2="68" y1="68" y2="88" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#e9d5ff" /><stop offset="1" stopColor="#9333ea" />
-        </linearGradient>
-      </defs>
-      <circle cx="48" cy="48" r="37" fill="rgba(147,51,234,.08)" />
-      <path d="M25 20h46v12c0 17-9 27-23 31-14-4-23-14-23-31V20Z" fill="url(#score-trophy-gold)" stroke="#f5d0fe" strokeWidth="2" />
-      <path d="M25 26H14v7c0 11 7 17 18 18M71 26h11v7c0 11-7 17-18 18" stroke="#c084fc" strokeWidth="6" strokeLinecap="round" />
-      <path d="M48 63v11m-14 0h28M29 82h38v7H29z" fill="url(#score-trophy-base)" stroke="#e9d5ff" strokeWidth="2" strokeLinejoin="round" />
-      <path d="m48 28 2.8 6 6.6.8-4.8 4.6 1.2 6.5-5.8-3.2-5.8 3.2 1.2-6.5-4.8-4.6 6.6-.8L48 28Z" fill="#fff7ed" />
-      <path d="M20 17v-5m56 8v-5M14 60l-3-3m74 3 3-3" stroke="#e9d5ff" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }
@@ -499,50 +479,74 @@ export default function StatsCard({
             className="flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-[22px] border border-violet-400/30 bg-[radial-gradient(ellipse_at_top,rgba(76,29,149,.2),transparent_38%),linear-gradient(150deg,#0c1020,#070a13_60%,#0d0c1b)] shadow-[0_28px_90px_rgba(0,0,0,.72),0_0_34px_rgba(147,51,234,.13)] sm:max-h-[94dvh] sm:rounded-[26px]"
             onClick={(event) => event.stopPropagation()}
           >
-            <header className="relative shrink-0 overflow-hidden border-b border-violet-300/10 px-3 pb-2 pt-2.5 sm:px-5 sm:pb-3 sm:pt-4">
-              <div className="pointer-events-none absolute -right-20 -top-24 h-52 w-52 rounded-full bg-fuchsia-500/[0.08] blur-2xl" />
-              <div className="relative flex items-center gap-2 pr-9">
-                <TeamCrest name={homeTeam} tone="home" />
-                <div className="min-w-0 flex-1">
-                  <div className="flex min-w-0 items-center gap-1.5 text-[12px] font-extrabold leading-tight text-white sm:text-base">
-                    <span className="min-w-0 truncate">{homeTeam}</span>
-                    <span className="shrink-0 text-violet-300">–</span>
-                    <span className="min-w-0 truncate">{awayTeam}</span>
-                  </div>
-                  <div className="mt-1 truncate text-[9px] font-medium text-slate-400 sm:text-[10px]">
-                    {[league, matchTime].filter(Boolean).join('  ·  ') || 'Maç skor analizi'}
-                  </div>
-                </div>
-                <TeamCrest name={awayTeam} tone="away" />
-              </div>
-
+            <header className="relative shrink-0 px-2.5 pb-2 sm:px-4 sm:pb-3">
               <button
                 type="button"
                 onClick={() => setShowScoreProbabilities(false)}
-                className="absolute right-2.5 top-2.5 grid h-7 w-7 place-items-center rounded-full border border-white/[0.1] bg-white/[0.035] text-base leading-none text-slate-300 transition hover:border-violet-300/40 hover:bg-violet-400/10 hover:text-white sm:right-4 sm:top-4 sm:h-8 sm:w-8 sm:text-lg"
+                className="absolute right-3 top-2 z-30 grid h-7 w-7 place-items-center rounded-full border border-violet-300/35 bg-[#100d25]/90 text-base leading-none text-slate-200 shadow-lg transition hover:bg-violet-400/15 hover:text-white sm:right-5 sm:top-3 sm:h-8 sm:w-8 sm:text-lg"
                 aria-label="Pencereyi kapat"
               >
                 ×
               </button>
 
-              <div className="relative mt-2 flex items-center gap-2 rounded-2xl border border-violet-300/10 bg-[linear-gradient(100deg,rgba(88,28,135,.2),rgba(9,13,26,.25)_70%)] px-2.5 py-1.5 sm:mt-4 sm:gap-2.5 sm:px-4 sm:py-3">
-                <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-fuchsia-300/15 bg-fuchsia-400/[0.08] text-fuchsia-200 sm:h-12 sm:w-12 sm:rounded-xl">
-                  <svg className="h-5 w-5 sm:h-7 sm:w-7" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-                    <circle cx="15" cy="17" r="11" stroke="currentColor" strokeWidth="2.2" />
-                    <circle cx="15" cy="17" r="6.5" stroke="currentColor" strokeWidth="2" opacity=".75" />
-                    <circle cx="15" cy="17" r="2.2" fill="currentColor" />
-                    <path d="m14 18 12-12m-6 0h6v6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              <div className="relative mt-7 h-[162px] overflow-hidden rounded-[18px] border border-violet-500/70 bg-[#080c1d] shadow-[0_0_24px_rgba(147,51,234,.14)] sm:mt-8 sm:h-[210px] sm:rounded-[22px]">
+                <Image
+                  src="/score-stadium-header.webp"
+                  alt=""
+                  fill
+                  priority
+                  sizes="(max-width: 640px) 100vw, 576px"
+                  className="object-cover object-center"
+                />
+                <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(5,8,24,.42),rgba(5,8,24,.08)_48%,rgba(5,8,24,.48))]" />
+
+                <div className="absolute left-1/2 top-0 z-20 flex max-w-[78%] -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-violet-500/90 bg-[#100c29]/95 px-3 py-1 text-[9px] font-extrabold text-white shadow-[0_0_16px_rgba(168,85,247,.4)] sm:gap-2 sm:px-4 sm:py-1.5 sm:text-[11px]">
+                  <svg className="h-3.5 w-3.5 shrink-0 text-violet-200 sm:h-4 sm:w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 2.8 14.6 9l6.6.5-5 4.2 1.6 6.4-5.8-3.5-5.8 3.5 1.6-6.4-5-4.2L9.4 9 12 2.8Z" fill="currentColor" />
                   </svg>
+                  <span className="truncate">{league || 'Maç analizi'}</span>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <h3 id="score-probabilities-title" className="text-base font-black tracking-tight text-white sm:text-xl">Skor Olasılıkları</h3>
-                  <p className="mt-0.5 hidden text-[9px] leading-snug text-slate-400 sm:block sm:text-[11px]">Model hesabına göre öne çıkan maç skorları</p>
+
+                <div className="absolute inset-x-2 bottom-[34px] top-7 grid grid-cols-[1fr,66px,1fr] items-center gap-1 sm:inset-x-5 sm:bottom-[42px] sm:top-9 sm:grid-cols-[1fr,90px,1fr] sm:gap-2">
+                  <div className="flex min-w-0 flex-col items-center text-center">
+                    <TeamCrest name={homeTeam} tone="home" />
+                    <span className="mt-0.5 max-w-full truncate text-[10px] font-extrabold leading-tight text-white sm:mt-1 sm:text-sm">{homeTeam}</span>
+                    <span className="mt-0.5 rounded-full border border-sky-400/70 bg-sky-950/75 px-2 py-0.5 text-[7px] font-bold leading-none text-sky-100 sm:text-[9px]">Ev Sahibi</span>
+                  </div>
+
+                  <div className="flex items-center justify-center">
+                    <Image
+                      src="/score-vs-neon.webp"
+                      alt="VS"
+                      width={720}
+                      height={259}
+                      className="h-auto w-[66px] drop-shadow-[0_0_13px_rgba(217,70,239,.75)] sm:w-[90px]"
+                    />
+                  </div>
+
+                  <div className="flex min-w-0 flex-col items-center text-center">
+                    <TeamCrest name={awayTeam} tone="away" />
+                    <span className="mt-0.5 max-w-full truncate text-[10px] font-extrabold leading-tight text-white sm:mt-1 sm:text-sm">{awayTeam}</span>
+                    <span className="mt-0.5 rounded-full border border-pink-400/70 bg-pink-950/75 px-2 py-0.5 text-[7px] font-bold leading-none text-pink-100 sm:text-[9px]">Deplasman</span>
+                  </div>
                 </div>
-                <TrophyIllustration />
+
+                <div className="absolute bottom-1.5 left-1/2 z-10 flex max-w-[90%] -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-violet-500/80 bg-[#100c29]/90 px-2.5 py-1 text-[8px] font-bold text-white shadow-[0_0_14px_rgba(168,85,247,.25)] sm:bottom-2.5 sm:gap-2 sm:px-3.5 sm:py-1.5 sm:text-[10px]">
+                  <svg className="h-3.5 w-3.5 shrink-0 text-violet-200 sm:h-4 sm:w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <rect x="3.5" y="5" width="17" height="16" rx="2.5" stroke="currentColor" strokeWidth="1.8" />
+                    <path d="M7.5 3v4m9-4v4M4 9.5h16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                    <path d="M8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+                  </svg>
+                  <span>{matchTime || 'Maç saati açıklanmadı'}</span>
+                </div>
               </div>
             </header>
 
             <div className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-2.5 pt-2 sm:px-5 sm:pb-4 sm:pt-3">
+              <div className="mb-1 flex items-center justify-between px-2 sm:mb-2">
+                <h3 id="score-probabilities-title" className="text-xs font-black tracking-tight text-white sm:text-sm">Skor Olasılıkları</h3>
+                <span className="text-[8px] font-medium text-slate-500 sm:text-[9px]">Model sıralaması</span>
+              </div>
               <div className="mb-1 grid grid-cols-[24px,minmax(54px,.85fr),minmax(28px,1.5fr),54px] items-center gap-1.5 px-2 text-[8px] font-bold uppercase tracking-[0.13em] text-slate-500 sm:mb-2 sm:grid-cols-[28px,minmax(72px,.85fr),minmax(50px,1.5fr),72px] sm:gap-2 sm:text-[10px]">
                 <span>#</span><span className="col-span-2">Skor</span><span className="text-right">Olasılık</span>
               </div>
