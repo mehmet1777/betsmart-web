@@ -488,7 +488,7 @@ export default function StatsCard({
 
       {showScoreProbabilities && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-[#03040a]/85 p-1.5 backdrop-blur-md sm:p-4"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-[#03040a]/85 p-0 backdrop-blur-md sm:p-4"
           onClick={() => setShowScoreProbabilities(false)}
           role="presentation"
         >
@@ -496,7 +496,7 @@ export default function StatsCard({
             role="dialog"
             aria-modal="true"
             aria-labelledby="score-probabilities-title"
-            className="flex max-h-[97dvh] w-full max-w-xl flex-col overflow-hidden rounded-[22px] border border-violet-400/30 bg-[radial-gradient(ellipse_at_top,rgba(76,29,149,.2),transparent_38%),linear-gradient(150deg,#0c1020,#070a13_60%,#0d0c1b)] shadow-[0_28px_90px_rgba(0,0,0,.72),0_0_34px_rgba(147,51,234,.13)] sm:max-h-[94dvh] sm:rounded-[26px]"
+            className="flex h-[100dvh] max-h-[100dvh] w-full max-w-none flex-col overflow-hidden rounded-none border-0 bg-[radial-gradient(ellipse_at_top,rgba(76,29,149,.2),transparent_38%),linear-gradient(150deg,#0c1020,#070a13_60%,#0d0c1b)] shadow-[0_28px_90px_rgba(0,0,0,.72),0_0_34px_rgba(147,51,234,.13)] sm:h-auto sm:max-h-[94dvh] sm:max-w-xl sm:rounded-[26px] sm:border sm:border-violet-400/30"
             onClick={(event) => event.stopPropagation()}
           >
             <header className="relative shrink-0 overflow-hidden border-b border-violet-300/10 px-3 pb-2 pt-2.5 sm:px-5 sm:pb-3 sm:pt-4">
