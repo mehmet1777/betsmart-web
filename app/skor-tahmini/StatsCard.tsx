@@ -47,7 +47,7 @@ function initials(name: string) {
 function TeamCrest({ name, tone }: { name: string; tone: 'home' | 'away' }) {
   const gradientId = `score-crest-${tone}`;
   return (
-    <svg className="h-8 w-7 shrink-0 drop-shadow-[0_3px_8px_rgba(0,0,0,0.35)] sm:h-10 sm:w-9" viewBox="0 0 44 52" aria-hidden="true">
+    <svg className="h-10 w-[34px] shrink-0 drop-shadow-[0_3px_8px_rgba(0,0,0,0.35)] sm:h-12 sm:w-10" viewBox="0 0 44 52" aria-hidden="true">
       <defs>
         <linearGradient id={gradientId} x1="0" x2="1" y1="0" y2="1">
           {tone === 'home' ? <><stop stopColor="#fb7185" /><stop offset="1" stopColor="#9f1239" /></> : <><stop stopColor="#60a5fa" /><stop offset="1" stopColor="#1d4ed8" /></>}
@@ -468,7 +468,7 @@ export default function StatsCard({
 
       {showScoreProbabilities && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-[#050711]/35 p-3 backdrop-blur-[3px] sm:p-4"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-[#050711]/35 p-4 backdrop-blur-[3px] sm:p-4"
           onClick={() => setShowScoreProbabilities(false)}
           role="presentation"
         >
@@ -476,7 +476,7 @@ export default function StatsCard({
             role="dialog"
             aria-modal="true"
             aria-labelledby="score-probabilities-title"
-            className="flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-[22px] border border-violet-400/30 bg-[radial-gradient(ellipse_at_top,rgba(76,29,149,.2),transparent_38%),linear-gradient(150deg,#0c1020,#070a13_60%,#0d0c1b)] shadow-[0_28px_90px_rgba(0,0,0,.72),0_0_34px_rgba(147,51,234,.13)] sm:max-h-[94dvh] sm:rounded-[26px]"
+            className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-[22px] border border-violet-400/30 bg-[radial-gradient(ellipse_at_top,rgba(76,29,149,.2),transparent_38%),linear-gradient(150deg,#0c1020,#070a13_60%,#0d0c1b)] shadow-[0_28px_90px_rgba(0,0,0,.72),0_0_34px_rgba(147,51,234,.13)] sm:max-h-[94dvh] sm:rounded-[26px]"
             onClick={(event) => event.stopPropagation()}
           >
             <header className="relative shrink-0 px-2.5 pb-2 sm:px-4 sm:pb-3">
@@ -489,55 +489,59 @@ export default function StatsCard({
                 ×
               </button>
 
-              <div className="relative mt-7 h-[162px] overflow-hidden rounded-[18px] border border-violet-500/70 bg-[#080c1d] shadow-[0_0_24px_rgba(147,51,234,.14)] sm:mt-8 sm:h-[210px] sm:rounded-[22px]">
-                <Image
-                  src="/score-stadium-header.webp"
-                  alt=""
-                  fill
-                  priority
-                  sizes="(max-width: 640px) 100vw, 576px"
-                  className="object-cover object-center"
-                />
-                <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(5,8,24,.42),rgba(5,8,24,.08)_48%,rgba(5,8,24,.48))]" />
-
-                <div className="absolute left-1/2 top-0 z-20 flex max-w-[78%] -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-violet-500/90 bg-[#100c29]/95 px-3 py-1 text-[9px] font-extrabold text-white shadow-[0_0_16px_rgba(168,85,247,.4)] sm:gap-2 sm:px-4 sm:py-1.5 sm:text-[11px]">
-                  <svg className="h-3.5 w-3.5 shrink-0 text-violet-200 sm:h-4 sm:w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M12 2.8 14.6 9l6.6.5-5 4.2 1.6 6.4-5.8-3.5-5.8 3.5 1.6-6.4-5-4.2L9.4 9 12 2.8Z" fill="currentColor" />
-                  </svg>
-                  <span className="truncate">{league || 'Maç analizi'}</span>
+              <div className="relative mt-8 sm:mt-9">
+                <div className="absolute inset-0 overflow-hidden rounded-[18px] border border-violet-500/70 bg-[#080c1d] shadow-[0_0_24px_rgba(147,51,234,.14)] sm:rounded-[22px]">
+                  <Image
+                    src="/score-stadium-header.webp"
+                    alt=""
+                    fill
+                    priority
+                    sizes="(max-width: 640px) 100vw, 512px"
+                    className="object-cover object-center"
+                  />
+                  <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(5,8,24,.42),rgba(5,8,24,.08)_48%,rgba(5,8,24,.48))]" />
                 </div>
 
-                <div className="absolute inset-x-2 bottom-[34px] top-7 grid grid-cols-[1fr,66px,1fr] items-center gap-1 sm:inset-x-5 sm:bottom-[42px] sm:top-9 sm:grid-cols-[1fr,90px,1fr] sm:gap-2">
-                  <div className="flex min-w-0 flex-col items-center text-center">
-                    <TeamCrest name={homeTeam} tone="home" />
-                    <span className="mt-0.5 max-w-full truncate text-[10px] font-extrabold leading-tight text-white sm:mt-1 sm:text-sm">{homeTeam}</span>
-                    <span className="mt-0.5 rounded-full border border-sky-400/70 bg-sky-950/75 px-2 py-0.5 text-[7px] font-bold leading-none text-sky-100 sm:text-[9px]">Ev Sahibi</span>
+                <div className="relative h-[145px] sm:h-[190px]">
+                  <div className="absolute left-1/2 top-0 z-20 flex max-w-[80%] -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-violet-500/90 bg-[#100c29]/95 px-3 py-1 text-[10px] font-extrabold text-white shadow-[0_0_16px_rgba(168,85,247,.4)] sm:gap-2 sm:px-4 sm:py-1.5 sm:text-[13px]">
+                    <svg className="h-3.5 w-3.5 shrink-0 text-violet-200 sm:h-4 sm:w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M12 2.8 14.6 9l6.6.5-5 4.2 1.6 6.4-5.8-3.5-5.8 3.5 1.6-6.4-5-4.2L9.4 9 12 2.8Z" fill="currentColor" />
+                    </svg>
+                    <span className="truncate">{league || 'Maç analizi'}</span>
                   </div>
 
-                  <div className="flex items-center justify-center">
-                    <Image
-                      src="/score-vs-neon.webp"
-                      alt="VS"
-                      width={720}
-                      height={259}
-                      className="h-auto w-[66px] drop-shadow-[0_0_13px_rgba(217,70,239,.75)] sm:w-[90px]"
-                    />
+                  <div className="absolute inset-x-2 bottom-8 top-7 grid grid-cols-[1fr,82px,1fr] items-center gap-1 sm:inset-x-5 sm:bottom-10 sm:top-9 sm:grid-cols-[1fr,112px,1fr] sm:gap-2">
+                    <div className="flex min-w-0 flex-col items-center text-center">
+                      <TeamCrest name={homeTeam} tone="home" />
+                      <span className="mt-0.5 flex min-h-[30px] max-w-full items-center justify-center text-center text-[14px] font-extrabold leading-[1.05] text-white sm:mt-1 sm:min-h-[36px] sm:text-[18px]">{homeTeam}</span>
+                      <span className="mt-0.5 rounded-full border border-sky-400/70 bg-sky-950/75 px-2 py-0.5 text-[8px] font-bold leading-none text-sky-100 sm:text-[10px]">Ev Sahibi</span>
+                    </div>
+
+                    <div className="flex items-center justify-center">
+                      <Image
+                        src="/score-vs-neon.webp"
+                        alt="VS"
+                        width={639}
+                        height={506}
+                        className="h-auto w-[82px] drop-shadow-[0_0_14px_rgba(217,70,239,.8)] sm:w-[112px]"
+                      />
+                    </div>
+
+                    <div className="flex min-w-0 flex-col items-center text-center">
+                      <TeamCrest name={awayTeam} tone="away" />
+                      <span className="mt-0.5 flex min-h-[30px] max-w-full items-center justify-center text-center text-[14px] font-extrabold leading-[1.05] text-white sm:mt-1 sm:min-h-[36px] sm:text-[18px]">{awayTeam}</span>
+                      <span className="mt-0.5 rounded-full border border-pink-400/70 bg-pink-950/75 px-2 py-0.5 text-[8px] font-bold leading-none text-pink-100 sm:text-[10px]">Deplasman</span>
+                    </div>
                   </div>
 
-                  <div className="flex min-w-0 flex-col items-center text-center">
-                    <TeamCrest name={awayTeam} tone="away" />
-                    <span className="mt-0.5 max-w-full truncate text-[10px] font-extrabold leading-tight text-white sm:mt-1 sm:text-sm">{awayTeam}</span>
-                    <span className="mt-0.5 rounded-full border border-pink-400/70 bg-pink-950/75 px-2 py-0.5 text-[7px] font-bold leading-none text-pink-100 sm:text-[9px]">Deplasman</span>
+                  <div className="absolute bottom-1.5 left-1/2 z-10 flex max-w-[90%] -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-violet-500/80 bg-[#100c29]/90 px-2.5 py-1 text-[9px] font-bold text-white shadow-[0_0_14px_rgba(168,85,247,.25)] sm:bottom-2.5 sm:gap-2 sm:px-3.5 sm:py-1.5 sm:text-[11px]">
+                    <svg className="h-3.5 w-3.5 shrink-0 text-violet-200 sm:h-4 sm:w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <rect x="3.5" y="5" width="17" height="16" rx="2.5" stroke="currentColor" strokeWidth="1.8" />
+                      <path d="M7.5 3v4m9-4v4M4 9.5h16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                      <path d="M8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+                    </svg>
+                    <span>{matchTime || 'Maç saati açıklanmadı'}</span>
                   </div>
-                </div>
-
-                <div className="absolute bottom-1.5 left-1/2 z-10 flex max-w-[90%] -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-violet-500/80 bg-[#100c29]/90 px-2.5 py-1 text-[8px] font-bold text-white shadow-[0_0_14px_rgba(168,85,247,.25)] sm:bottom-2.5 sm:gap-2 sm:px-3.5 sm:py-1.5 sm:text-[10px]">
-                  <svg className="h-3.5 w-3.5 shrink-0 text-violet-200 sm:h-4 sm:w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <rect x="3.5" y="5" width="17" height="16" rx="2.5" stroke="currentColor" strokeWidth="1.8" />
-                    <path d="M7.5 3v4m9-4v4M4 9.5h16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                    <path d="M8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-                  </svg>
-                  <span>{matchTime || 'Maç saati açıklanmadı'}</span>
                 </div>
               </div>
             </header>
