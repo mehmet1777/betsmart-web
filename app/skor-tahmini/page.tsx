@@ -144,7 +144,7 @@ function MatchCardHeader({
         </div>
       </div>
 
-      <div className="relative z-10 flex min-h-5 flex-wrap justify-end gap-1.5">
+      <div className="relative z-10 flex min-h-7 items-center justify-between gap-2">
         {favoriteBadge?.type === 'draw' && (
           <span className="inline-flex items-center gap-1 rounded-full border border-violet-300/35 bg-[#080b18]/85 px-2 py-0.5 text-[9px] font-bold text-violet-100 shadow-[0_2px_10px_rgba(0,0,0,.3)] sm:text-[10px]">
             <Image src="/score-balanced-match.webp" alt="" width={503} height={512} className="h-5 w-5 object-contain" />
@@ -152,9 +152,8 @@ function MatchCardHeader({
           </span>
         )}
         {isRecommended && (
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300/45 bg-[#071b19]/90 px-2 py-0.5 text-[9px] font-extrabold text-emerald-100 shadow-[0_2px_10px_rgba(0,0,0,.3)] sm:text-[10px]">
-            <Image src="/score-recommended-check.webp" alt="" width={504} height={512} className="h-5 w-5 object-contain" />
-            Önerilen
+          <span className="ml-auto inline-flex h-7 w-7 items-center justify-center" role="img" aria-label="Önerilen" title="Önerilen">
+            <Image src="/score-recommended-check.webp" alt="" width={504} height={512} className="h-7 w-7 object-contain drop-shadow-[0_0_7px_rgba(34,197,94,.7)]" />
           </span>
         )}
       </div>
