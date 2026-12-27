@@ -57,18 +57,29 @@ interface PredictionsResponse {
 
 type FavoriteBadge = { type: 'draw' | 'team'; side: 'home' | 'away' | null; label: string } | null;
 
-function MatchTeamCrest({ name, tone }: { name: string; tone: 'home' | 'away' }) {
+function MatchTeamCrest({ name, tone, isFavorite = false }: { name: string; tone: 'home' | 'away'; isFavorite?: boolean }) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   const initials = (parts.length > 1 ? `${parts[0][0]}${parts[1][0]}` : name.slice(0, 2)).toUpperCase();
   const fill = tone === 'home' ? '#be123c' : '#1d4ed8';
   const tint = tone === 'home' ? '#fb7185' : '#60a5fa';
 
   return (
-    <svg className="h-7 w-6 shrink-0 drop-shadow-[0_2px_5px_rgba(0,0,0,.45)] sm:h-8 sm:w-7" viewBox="0 0 44 52" aria-hidden="true">
-      <path d="M5 5Q22 0 39 5L37 30Q31 42 22 48Q13 42 7 30Z" fill={fill} stroke="rgba(255,255,255,.82)" strokeWidth="2" />
-      <path d="M10 10Q22 7 34 10L32 28Q28 35 22 40Q16 35 12 28Z" fill={tint} fillOpacity=".35" stroke="rgba(255,255,255,.24)" strokeWidth="1" />
-      <text x="22" y="28" textAnchor="middle" fill="white" fontSize="12" fontWeight="800" fontFamily="Arial, sans-serif">{initials}</text>
-    </svg>
+    <span className="relative inline-flex h-7 w-6 shrink-0 items-end justify-center sm:h-8 sm:w-7" title={isFavorite ? `Favori: ${name}` : undefined}>
+      <svg className="h-7 w-6 drop-shadow-[0_2px_5px_rgba(0,0,0,.45)] sm:h-8 sm:w-7" viewBox="0 0 44 52" aria-hidden="true">
+        <path d="M5 5Q22 0 39 5L37 30Q31 42 22 48Q13 42 7 30Z" fill={fill} stroke="rgba(255,255,255,.82)" strokeWidth="2" />
+        <path d="M10 10Q22 7 34 10L32 28Q28 35 22 40Q16 35 12 28Z" fill={tint} fillOpacity=".35" stroke="rgba(255,255,255,.24)" strokeWidth="1" />
+        <text x="22" y="28" textAnchor="middle" fill="white" fontSize="12" fontWeight="800" fontFamily="Arial, sans-serif">{initials}</text>
+      </svg>
+      {isFavorite && (
+        <Image
+          src="/score-favorite-crown.webp"
+          alt={`Favori takım: ${name}`}
+          width={512}
+          height={351}
+          className="absolute -top-3 left-1/2 h-[18px] w-[26px] -translate-x-1/2 drop-shadow-[0_0_6px_rgba(251,191,36,.8)] sm:-top-3.5 sm:h-5 sm:w-[29px]"
+        />
+      )}
+    </span>
   );
 }
 
@@ -118,7 +129,7 @@ function MatchCardHeader({
       <div className="relative z-10 grid min-w-0 grid-cols-[minmax(0,1fr),64px,minmax(0,1fr)] items-center gap-1.5 sm:grid-cols-[minmax(0,1fr),76px,minmax(0,1fr)] sm:gap-3">
         <div className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-2">
           <span className="min-w-0 truncate text-right text-[13px] font-extrabold leading-tight tracking-tight text-white drop-shadow-[0_2px_5px_rgba(0,0,0,.9)] sm:text-[16px]">{prediction.home_team}</span>
-          <MatchTeamCrest name={prediction.home_team} tone="home" />
+          <MatchTeamCrest name={prediction.home_team} tone="home" isFavorite={favoriteBadge?.type === 'team' && favoriteBadge.side === 'home'} />
         </div>
         <div className="flex flex-col items-center justify-center gap-0.5">
           <Image src="/score-vs-neon.webp" alt="VS" width={639} height={506} className="h-auto w-11 drop-shadow-[0_0_12px_rgba(217,70,239,.9)] sm:w-[54px]" />
@@ -128,23 +139,21 @@ function MatchCardHeader({
           </span>
         </div>
         <div className="flex min-w-0 items-center justify-start gap-1.5 sm:gap-2">
-          <MatchTeamCrest name={prediction.away_team} tone="away" />
+        <MatchTeamCrest name={prediction.away_team} tone="away" isFavorite={favoriteBadge?.type === 'team' && favoriteBadge.side === 'away'} />
           <span className="min-w-0 truncate text-left text-[13px] font-extrabold leading-tight tracking-tight text-white drop-shadow-[0_2px_5px_rgba(0,0,0,.9)] sm:text-[16px]">{prediction.away_team}</span>
         </div>
       </div>
 
       <div className="relative z-10 flex min-h-5 flex-wrap justify-end gap-1.5">
-        {favoriteBadge && (
-          <span className={`rounded-full border bg-[#080b18]/75 px-2.5 py-1 text-[9px] font-bold shadow-[0_2px_10px_rgba(0,0,0,.3)] sm:text-[10px] ${
-            favoriteBadge.type === 'draw'
-              ? 'border-amber-300/40 text-amber-200'
-              : 'border-sky-300/45 text-sky-100'
-          }`}>
-            {favoriteBadge.label}
+        {favoriteBadge?.type === 'draw' && (
+          <span className="inline-flex items-center gap-1 rounded-full border border-violet-300/35 bg-[#080b18]/85 px-2 py-0.5 text-[9px] font-bold text-violet-100 shadow-[0_2px_10px_rgba(0,0,0,.3)] sm:text-[10px]">
+            <Image src="/score-balanced-match.webp" alt="" width={503} height={512} className="h-5 w-5 object-contain" />
+            Dengeli maç
           </span>
         )}
         {isRecommended && (
-          <span className="rounded-full border border-emerald-300/45 bg-[#071b19]/85 px-2.5 py-1 text-[9px] font-extrabold text-emerald-200 shadow-[0_2px_10px_rgba(0,0,0,.3)] sm:text-[10px]">
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300/45 bg-[#071b19]/90 px-2 py-0.5 text-[9px] font-extrabold text-emerald-100 shadow-[0_2px_10px_rgba(0,0,0,.3)] sm:text-[10px]">
+            <Image src="/score-recommended-check.webp" alt="" width={504} height={512} className="h-5 w-5 object-contain" />
             Önerilen
           </span>
         )}
