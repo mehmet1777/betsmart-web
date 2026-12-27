@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Image from 'next/image';
 import { Zap, ChevronRight, Crown, Clock, Lock, Layers, Trophy, Globe2, Activity } from 'lucide-react';
 import StatsCard from './StatsCard';
 import AIModal from './AIModal';
@@ -683,7 +684,9 @@ export default function SkorTahmini() {
                           aria-expanded={isExpanded}
                           className="relative cursor-pointer px-3.5 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-400/60"
                         >
-                          <div className="flex items-center gap-3">
+                          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[url('/score-stadium-header.webp')] bg-cover bg-center opacity-[0.24]" />
+                          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0b0e17]/85 via-[#090c14]/45 to-[#0b0e17]/85" />
+                          <div className="relative flex items-center gap-3">
                             <div className="flex w-[56px] shrink-0 flex-col items-center justify-center rounded-[14px] border border-violet-300/10 bg-violet-400/[0.05] py-2">
                               <Clock className="mb-1 h-3 w-3 text-violet-300" strokeWidth={2} />
                               <time className="text-[11px] font-extrabold leading-none text-white">{time}</time>
@@ -691,11 +694,11 @@ export default function SkorTahmini() {
                             </div>
 
                             <div className="min-w-0 flex-1">
-                              <p className="mb-1.5 truncate text-[9px] font-semibold uppercase tracking-[0.12em] text-slate-500">{pred.league}</p>
-                              <div className="flex min-w-0 items-center justify-center gap-1.5">
-                                <span className="max-w-[44%] truncate text-right text-[12px] font-bold text-slate-100 sm:text-sm">{pred.home_team}</span>
-                                <span className="shrink-0 rounded-md border border-white/[0.07] bg-white/[0.035] px-1.5 py-0.5 text-[8px] font-bold tracking-wide text-slate-500">VS</span>
-                                <span className="max-w-[44%] truncate text-left text-[12px] font-bold text-slate-100 sm:text-sm">{pred.away_team}</span>
+                              <p className="mb-1.5 inline-flex max-w-full truncate rounded-full border border-violet-300/15 bg-[#080b14]/65 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-slate-300">{pred.league}</p>
+                              <div className="flex min-w-0 items-center justify-center gap-1 sm:gap-1.5">
+                                <span className="min-w-0 max-w-[42%] flex-1 truncate text-right text-[13px] font-extrabold tracking-tight text-white sm:text-[15px]">{pred.home_team}</span>
+                                <Image src="/score-vs-neon.webp" alt="VS" width={639} height={506} className="h-auto w-[32px] shrink-0 drop-shadow-[0_0_8px_rgba(217,70,239,.7)] sm:w-[42px]" />
+                                <span className="min-w-0 max-w-[42%] flex-1 truncate text-left text-[13px] font-extrabold tracking-tight text-white sm:text-[15px]">{pred.away_team}</span>
                               </div>
                             </div>
 
@@ -709,7 +712,7 @@ export default function SkorTahmini() {
                             </div>
                           </div>
                           {(isRecommended || favoriteBadge) && (
-                            <div className="ml-[68px] mt-2.5 flex flex-wrap justify-end gap-1.5">
+                            <div className="relative z-10 ml-[68px] mt-2.5 flex flex-wrap justify-end gap-1.5">
                               {favoriteBadge && (
                                 <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wide ${
                                   favoriteBadge.type === 'draw'
@@ -828,7 +831,9 @@ export default function SkorTahmini() {
                           aria-expanded={isExpanded}
                           className="relative cursor-pointer px-3.5 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-400/60"
                         >
-                          <div className="flex items-center gap-3">
+                          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[url('/score-stadium-header.webp')] bg-cover bg-center opacity-[0.24]" />
+                          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0b0e17]/85 via-[#090c14]/45 to-[#0b0e17]/85" />
+                          <div className="relative flex items-center gap-3">
                             <div className="flex w-[56px] shrink-0 flex-col items-center justify-center rounded-[14px] border border-violet-300/10 bg-violet-400/[0.05] py-2">
                               <Clock className="mb-1 h-3 w-3 text-violet-300" strokeWidth={2} />
                               <time className="text-[11px] font-extrabold leading-none text-white">{time}</time>
@@ -836,11 +841,11 @@ export default function SkorTahmini() {
                             </div>
 
                             <div className="min-w-0 flex-1">
-                              <p className="mb-1.5 truncate text-[9px] font-semibold uppercase tracking-[0.12em] text-slate-500">{pred.league}</p>
-                              <div className="flex min-w-0 items-center justify-center gap-1.5">
-                                <span className="max-w-[44%] truncate text-right text-[12px] font-bold text-slate-100 sm:text-sm">{pred.home_team}</span>
-                                <span className="shrink-0 rounded-md border border-white/[0.07] bg-white/[0.035] px-1.5 py-0.5 text-[8px] font-bold tracking-wide text-slate-500">VS</span>
-                                <span className="max-w-[44%] truncate text-left text-[12px] font-bold text-slate-100 sm:text-sm">{pred.away_team}</span>
+                              <p className="mb-1.5 inline-flex max-w-full truncate rounded-full border border-violet-300/15 bg-[#080b14]/65 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-slate-300">{pred.league}</p>
+                              <div className="flex min-w-0 items-center justify-center gap-1 sm:gap-1.5">
+                                <span className="min-w-0 max-w-[42%] flex-1 truncate text-right text-[13px] font-extrabold tracking-tight text-white sm:text-[15px]">{pred.home_team}</span>
+                                <Image src="/score-vs-neon.webp" alt="VS" width={639} height={506} className="h-auto w-[32px] shrink-0 drop-shadow-[0_0_8px_rgba(217,70,239,.7)] sm:w-[42px]" />
+                                <span className="min-w-0 max-w-[42%] flex-1 truncate text-left text-[13px] font-extrabold tracking-tight text-white sm:text-[15px]">{pred.away_team}</span>
                               </div>
                             </div>
 
@@ -854,7 +859,7 @@ export default function SkorTahmini() {
                             </div>
                           </div>
                           {(isRecommended || favoriteBadge) && (
-                            <div className="ml-[68px] mt-2.5 flex flex-wrap justify-end gap-1.5">
+                            <div className="relative z-10 ml-[68px] mt-2.5 flex flex-wrap justify-end gap-1.5">
                               {favoriteBadge && (
                                 <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wide ${
                                   favoriteBadge.type === 'draw'
