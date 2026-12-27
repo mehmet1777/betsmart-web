@@ -744,6 +744,8 @@ export default function SkorTahmini() {
                               reasons={pred.reasons}
                               homeTeam={pred.home_team}
                               awayTeam={pred.away_team}
+                              league={pred.league}
+                              matchTime={`${date} · ${time}`}
                               probability={pred.probability}
                               predictedScores={pred.predicted_scores}
                               favoriteSide={favoriteBadge?.type === 'team' ? favoriteBadge.side : null}
@@ -887,6 +889,8 @@ export default function SkorTahmini() {
                               reasons={pred.reasons}
                               homeTeam={pred.home_team}
                               awayTeam={pred.away_team}
+                              league={pred.league}
+                              matchTime={`${date} · ${time}`}
                               probability={pred.probability}
                               predictedScores={pred.predicted_scores}
                               favoriteSide={favoriteBadge?.type === 'team' ? favoriteBadge.side : null}
