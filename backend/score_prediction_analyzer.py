@@ -1,19 +1,26 @@
 ﻿"""
 Score Prediction Analyzer - YENİ VERSİYON
 Düşük skorlu (toplam ≤3 gol) maçları analiz eder
-ÖNCELİK: H2H aralarındaki maçlar (%60 ağırlık)
-İKİNCİL: Form durumu (%40 ağırlık)
+ÖNCELİK: Ev/deplasman sezon gol beklentisi
+DESTEK: Son maçlar ve son 3 yıldaki H2H
 """
 import json
 import math
+import argparse
 from datetime import datetime, timedelta
 from supabase_sync import get_supabase_client
+
+MIN_SCORE_PREDICTION_SCORE = 75
+PROBABILITY_CALIBRATION_FACTOR = 0.80
+H2H_MAX_AGE_DAYS = 365 * 3
 
 
 def poisson_pmf(k, lambda_):
     """Poisson probability mass function"""
-    if lambda_ <= 0:
+    if lambda_ < 0:
         return 0
+    if lambda_ == 0:
+        return 1 if k == 0 else 0
     return (lambda_ ** k) * math.exp(-lambda_) / math.factorial(k)
 
 
@@ -25,6 +32,195 @@ def probability_of_0_to_3_goals(lambda_):
 def probability_of_4_plus_goals(lambda_):
     """Calculate probability of 4+ goals using Poisson distribution"""
     return 1 - probability_of_0_to_3_goals(lambda_)
+
+
+def _normalized_team_name(value):
+    return ''.join(ch for ch in str(value or '').casefold() if ch.isalnum())
+
+
+def _find_team_row(table, team_name):
+    target = _normalized_team_name(team_name)
+    if not isinstance(table, list) or not target:
+        return None
+    for row in table:
+        team = row.get('team', {}) if isinstance(row, dict) else {}
+        names = [team.get(key, '') for key in ('name', 'display_name', 'tla_name')]
+        if any(_normalized_team_name(name) == target for name in names):
+            return row
+    return None
+
+
+def _rate(row, goals_key):
+    if not isinstance(row, dict):
+        return 0
+    try:
+        played = float(row.get('played') or 0)
+        goals = float(row.get(goals_key) or 0)
+        return goals / played if played > 0 else 0
+    except (TypeError, ValueError):
+        return 0
+
+
+def _league_rate(table, goals_key):
+    """League-wide goals per match for a venue-specific rankings table."""
+    if not isinstance(table, list):
+        return 0
+    goals = played = 0
+    for row in table:
+        try:
+            games = float(row.get('played') or 0)
+            if games <= 0:
+                continue
+            goals += float(row.get(goals_key) or 0)
+            played += games
+        except (TypeError, ValueError, AttributeError):
+            continue
+    return goals / played if played > 0 else 0
+
+
+def _shrunk_rate_ratio(team_rate, league_rate, played, prior_matches=3):
+    """Shrink small-sample team rates toward the league average."""
+    if team_rate <= 0 or league_rate <= 0:
+        return 1.0
+    reliability = max(0, played) / (max(0, played) + prior_matches)
+    return 1 + reliability * (team_rate / league_rate - 1)
+
+
+def _average_goal_stats(goal_stats):
+    """Read Sahadan's season average scored/conceded values per match."""
+    result = {}
+    for section in (goal_stats or {}).get('average_goals', []):
+        if section.get('name') != 'Statistics':
+            continue
+        for side in ('team_A', 'team_B'):
+            values = {}
+            for item in section.get(side, {}).get('stats', []):
+                try:
+                    values[item.get('name')] = float(item.get('value'))
+                except (TypeError, ValueError):
+                    continue
+            result[side] = values
+    return result
+
+
+def _low_total_rate(matches, limit=3):
+    valid = [m for m in (matches or [])[:limit] if isinstance(m, dict)
+             and m.get('score_home') is not None and m.get('score_away') is not None]
+    if not valid:
+        return None, 0
+    count = sum(1 for m in valid if float(m['score_home']) + float(m['score_away']) <= 3)
+    return count / len(valid), len(valid)
+
+
+def _parse_match_date(value):
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(str(value).replace('Z', '+00:00')).replace(tzinfo=None)
+    except ValueError:
+        try:
+            return datetime.strptime(str(value), '%d.%m.%Y %H:%M')
+        except ValueError:
+            try:
+                return datetime.strptime(str(value), '%d.%m.%Y')
+            except ValueError:
+                return None
+
+
+def _recent_h2h_matches(matches, target_date, max_age_days=H2H_MAX_AGE_DAYS):
+    """Only use dated H2H meetings from the three years before the fixture."""
+    target = _parse_match_date(target_date)
+    if target is None:
+        target = datetime.now()
+    cutoff = target - timedelta(days=max_age_days)
+    recent = []
+    for match in matches or []:
+        if not isinstance(match, dict):
+            continue
+        match_date = _parse_match_date(
+            match.get('date') or match.get('datetime') or match.get('match_date')
+        )
+        if match_date and cutoff <= match_date <= target:
+            recent.append(match)
+    return recent
+
+
+def _most_likely_scores(home_expected, away_expected, favorite_side=None, limit=7):
+    """Return favorite-weighted top five, then two unweighted Poisson alternatives."""
+    if home_expected <= 0 and away_expected <= 0:
+        return []
+    max_goals = max(7, int(max(home_expected, away_expected) + 5))
+    weighted_candidates = []
+    poisson_candidates = []
+    for home_goals in range(max_goals + 1):
+        home_probability = poisson_pmf(home_goals, home_expected)
+        for away_goals in range(max_goals + 1):
+            away_probability = poisson_pmf(away_goals, away_expected)
+            probability = home_probability * away_probability
+            distance = abs(home_goals - home_expected) + abs(away_goals - away_expected)
+            score = f'{home_goals}-{away_goals}'
+            favorite_win = (
+                (favorite_side == 'home' and home_goals > away_goals) or
+                (favorite_side == 'away' and away_goals > home_goals)
+            )
+            weighted_probability = probability * (3 if favorite_win else 1)
+            weighted_candidates.append((weighted_probability, -distance, score))
+            poisson_candidates.append((probability, -distance, score))
+    weighted_candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    poisson_candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
+
+    main_and_first_bonus = [score for _, _, score in weighted_candidates[:5]]
+    remaining_poisson = [
+        score for _, _, score in poisson_candidates
+        if score not in main_and_first_bonus
+    ][:2]
+    return (main_and_first_bonus + remaining_poisson)[:limit]
+
+
+def _favorite_side_for_match(match, analysis, season_stats):
+    """Mirror the score page's odds + pressure favorite decision."""
+    try:
+        home_odds, draw_odds, away_odds = (
+            float(match.get('odd_1')), float(match.get('odd_x')), float(match.get('odd_2'))
+        )
+    except (TypeError, ValueError):
+        return None
+    if any(not math.isfinite(value) or value <= 1 for value in (home_odds, draw_odds, away_odds)):
+        return None
+
+    def number(value):
+        try:
+            return float(value or 0)
+        except (TypeError, ValueError):
+            return 0.0
+
+    home_pressure = sum(number(value) for value in (
+        analysis.get('home_attack'), season_stats.get('home_attack'),
+        analysis.get('away_defense'), season_stats.get('away_defense')
+    )) / 4
+    away_pressure = sum(number(value) for value in (
+        analysis.get('away_attack'), season_stats.get('away_attack'),
+        analysis.get('home_defense'), season_stats.get('home_defense')
+    )) / 4
+
+    if home_odds <= draw_odds and home_odds <= away_odds:
+        pick = 'home'
+    elif away_odds <= draw_odds and away_odds <= home_odds:
+        pick = 'away'
+    else:
+        pick = 'draw'
+
+    if abs(home_pressure - away_pressure) <= 0.1 and draw_odds <= 2.8:
+        pick = 'draw'
+    if home_pressure < 1 and away_pressure < 1 and min(home_odds, away_odds) > 1.4:
+        pick = 'draw'
+    if (
+        home_pressure >= 1 and away_pressure >= 1 and
+        abs(home_pressure - away_pressure) <= 0.4 and
+        abs(draw_odds - min(home_odds, away_odds)) <= 0.2
+    ):
+        pick = 'draw'
+    return pick if pick in ('home', 'away') else None
 
 
 def generate_score_predictions(home_expected, away_expected, total_expected, away_team=''):
@@ -422,11 +618,8 @@ def is_future_match(datetime_str):
 def calculate_score_probability(match_data):
     """
     Düşük skorlu maç (toplam ≤3 gol) ihtimalini hesapla
-    
-    Öncelik Sırası:
-    1. H2H: Son 10 maçta kaç tanesi ≤3 gol bitti? (%60 ağırlık)
-    2. Form: Son 5 maçta takımlar düşük skorlu mu? (%40 ağırlık)
-    3. Bonus: 2-1/1-2 skorları varsa ekstra puan
+    Season venue goal rates drive the estimate; recent form and recent H2H
+    provide capped supporting evidence.
     """
     probability = 0
     reasons = []
@@ -696,8 +889,137 @@ def calculate_score_probability(match_data):
         elif away_half_matches > 0:
             away_half_total = first_half_away_attack_avg + first_half_away_defense_avg
             reasons.append(f"Ilk yari: Deplasman {away_half_total:.1f} gol/mac")
-        
-        
+
+        # Recalculate the full-time goal model with Sahadan's new season data.
+        # The target is 0-3 total goals (3.5 Alt), not 2.5 Alt.
+        home_team = match_data.get('home_team', '')
+        away_team = match_data.get('away_team', '')
+        rankings_total = match_data.get('rankings_total') or []
+        rankings_home = match_data.get('rankings_home') or []
+        rankings_away = match_data.get('rankings_away') or []
+        home_total_row = _find_team_row(rankings_total, home_team)
+        away_total_row = _find_team_row(rankings_total, away_team)
+        home_venue_row = _find_team_row(rankings_home, home_team)
+        away_venue_row = _find_team_row(rankings_away, away_team)
+
+        # Venue-specific attack and defence, normalized against each league's
+        # home/away goal baseline. Shrink short seasons toward that baseline.
+        season_home_expected = 0
+        season_away_expected = 0
+        home_attack_rate = _rate(home_venue_row, 'pro')
+        away_defense_rate = _rate(away_venue_row, 'against')
+        away_attack_rate = _rate(away_venue_row, 'pro')
+        home_defense_rate = _rate(home_venue_row, 'against')
+        home_league_attack = _league_rate(rankings_home, 'pro')
+        home_league_defence = _league_rate(rankings_home, 'against')
+        away_league_attack = _league_rate(rankings_away, 'pro')
+        away_league_defence = _league_rate(rankings_away, 'against')
+        if home_venue_row and away_venue_row and home_league_attack and away_league_defence:
+            home_played = float(home_venue_row.get('played') or 0)
+            away_played = float(away_venue_row.get('played') or 0)
+            home_attack_adj = _shrunk_rate_ratio(home_attack_rate, home_league_attack, home_played)
+            away_defence_adj = _shrunk_rate_ratio(away_defense_rate, away_league_defence, away_played)
+            season_home_expected = home_league_attack * home_attack_adj * away_defence_adj
+        if home_venue_row and away_venue_row and away_league_attack and home_league_defence:
+            home_played = float(home_venue_row.get('played') or 0)
+            away_played = float(away_venue_row.get('played') or 0)
+            away_attack_adj = _shrunk_rate_ratio(away_attack_rate, away_league_attack, away_played)
+            home_defence_adj = _shrunk_rate_ratio(home_defense_rate, home_league_defence, home_played)
+            season_away_expected = away_league_attack * away_attack_adj * home_defence_adj
+
+        # Use Sahadan's per-game averages as a lighter secondary signal so
+        # venue-specific attack and opposing venue defence drive the matchup.
+        api_averages = _average_goal_stats(match_data.get('goal_stats'))
+        home_api = api_averages.get('team_A', {})
+        away_api = api_averages.get('team_B', {})
+        api_home_expected = 0
+        api_away_expected = 0
+        if home_api.get('Ave_goals_scored') is not None and away_api.get('Ave_goals_conceded_per_game') is not None:
+            api_home_expected = (home_api['Ave_goals_scored'] + away_api['Ave_goals_conceded_per_game']) / 2
+        if away_api.get('Ave_goals_scored') is not None and home_api.get('Ave_goals_conceded_per_game') is not None:
+            api_away_expected = (away_api['Ave_goals_scored'] + home_api['Ave_goals_conceded_per_game']) / 2
+        if api_home_expected > 0:
+            season_home_expected = (season_home_expected * 0.85 + api_home_expected * 0.15) if season_home_expected > 0 else api_home_expected
+        if api_away_expected > 0:
+            season_away_expected = (season_away_expected * 0.85 + api_away_expected * 0.15) if season_away_expected > 0 else api_away_expected
+
+        # Older rows may not have the new JSONB values. Fall back to the
+        # existing overall season averages for those matches.
+        season_stats = match_data.get('season_stats') or {}
+        if season_home_expected <= 0:
+            season_home_expected = float(season_stats.get('home_expected', 0) or 0)
+        if season_away_expected <= 0:
+            season_away_expected = float(season_stats.get('away_expected', 0) or 0)
+
+        home_form_matches = (match_data.get('form_home') or {}).get('matches', [])
+        away_form_matches = (match_data.get('form_away') or {}).get('matches', [])
+        home_form_count = len(home_form_matches[:5])
+        away_form_count = len(away_form_matches[:5])
+        form_home_expected = ((home_gf / home_form_count) + (away_ga / away_form_count)) / 2 if home_form_count and away_form_count else 0
+        form_away_expected = ((away_gf / away_form_count) + (home_ga / home_form_count)) / 2 if home_form_count and away_form_count else 0
+
+        # Venue-specific season matchup is the baseline; form is a smaller adjustment.
+        if season_home_expected > 0 and form_home_expected > 0:
+            home_expected_goal = season_home_expected * 0.80 + form_home_expected * 0.20
+        else:
+            home_expected_goal = season_home_expected or form_home_expected
+        if season_away_expected > 0 and form_away_expected > 0:
+            away_expected_goal = season_away_expected * 0.80 + form_away_expected * 0.20
+        else:
+            away_expected_goal = season_away_expected or form_away_expected
+        total_expected_goal = home_expected_goal + away_expected_goal
+
+        # Estimate P(total goals <= 3) from the venue-adjusted goal expectation.
+        # Recent H2H/form are capped at 25% combined and need a useful sample.
+        reasons = []
+        weighted_probability = 0
+        total_weight = 0
+        if total_expected_goal > 0:
+            poisson_probability = probability_of_0_to_3_goals(total_expected_goal)
+            weighted_probability += poisson_probability * 0.75
+            total_weight += 0.75
+            reasons.append(f"Ev/deplasman sezonu + form beklenen toplamı: {total_expected_goal:.2f} gol")
+
+        target_match_date = (
+            match_data.get('match_datetime') or match_data.get('datetime') or match_data.get('target_date')
+        )
+        recent_h2h = _recent_h2h_matches(
+            (match_data.get('h2h_data') or {}).get('matches', []), target_match_date
+        )
+        h2h_rate, h2h_count = _low_total_rate(recent_h2h, limit=5)
+        if h2h_rate is not None and h2h_count >= 4:
+            weighted_probability += h2h_rate * 0.10
+            total_weight += 0.10
+            reasons.append(f"Son {h2h_count} H2H maçının {round(h2h_rate * h2h_count)} tanesi 3 golü geçmedi")
+
+        home_form_rate, home_sample = _low_total_rate(home_form_matches, limit=5)
+        if home_form_rate is not None and home_sample >= 4:
+            weighted_probability += home_form_rate * 0.075
+            total_weight += 0.075
+            reasons.append(f"Ev sahibi son {home_sample} maç: 3 golü geçmeme oranı %{home_form_rate * 100:.0f}")
+
+        away_form_rate, away_sample = _low_total_rate(away_form_matches, limit=5)
+        if away_form_rate is not None and away_sample >= 4:
+            weighted_probability += away_form_rate * 0.075
+            total_weight += 0.075
+            reasons.append(f"Deplasman son {away_sample} maç: 3 golü geçmeme oranı %{away_form_rate * 100:.0f}")
+
+        raw_probability = weighted_probability / total_weight * 100 if total_weight else 0
+        # Ranking is shown as context only. Match risk comes from the venue
+        # attack/defence goal projection above, not table gap alone.
+        risk_penalty = 0
+        if home_total_row and away_total_row:
+            reasons.append(
+                f"Lig sırası: {home_team} {home_total_row.get('rank', '?')}. / "
+                f"{away_team} {away_total_row.get('rank', '?')}."
+            )
+
+        risk_adjusted_probability = max(0, raw_probability - risk_penalty)
+        # Early calibration: compress optimistic scores toward 50% until a
+        # larger pre-match sample can support a fitted calibration curve.
+        probability = 50 + (risk_adjusted_probability - 50) * PROBABILITY_CALIBRATION_FACTOR
+        probability = max(0, min(probability, 100))
+
         # Güven seviyesi
         if probability >= 75:
             confidence = 'high'
@@ -705,16 +1027,14 @@ def calculate_score_probability(match_data):
             confidence = 'medium'
         else:
             confidence = 'low'
-        
-        home_form_matches = (match_data.get('form_home') or {}).get('matches', [])
-        away_form_matches = (match_data.get('form_away') or {}).get('matches', [])
+
         form_home_attack = round(home_gf / 5, 1) if home_gf else 0
         form_home_defense = round(home_ga / 5, 1) if home_ga else 0
         form_away_attack = round(away_gf / 5, 1) if away_gf else 0
         form_away_defense = round(away_ga / 5, 1) if away_ga else 0
         recommended = (
-            len(home_form_matches[:5]) >= 4
-            and len(away_form_matches[:5]) >= 4
+            home_form_count >= 4
+            and away_form_count >= 4
             and total_expected_goal <= 2.0
             and max(form_home_attack, form_away_attack) <= 1.8
             and max(form_home_defense, form_away_defense) <= 1.8
@@ -723,19 +1043,18 @@ def calculate_score_probability(match_data):
             reasons.append(
                 'Önerilen: Beklenen toplam gol <=2.0; son 5 hücum ve yenen gol ortalamalarının tamamı <=1.8'
             )
-
-        # Max 100
-        probability = min(probability, 100)
         
         return {
             'probability': round(probability, 1),
+            'raw_probability': round(raw_probability, 1),
+            'risk_penalty': risk_penalty,
             'confidence': confidence,
             'recommended': recommended,
             'reasons': reasons,
-            'home_attack': round(home_gf / 5, 1) if home_gf else 0,
-            'home_defense': round(home_ga / 5, 1) if home_ga else 0,
-            'away_attack': round(away_gf / 5, 1) if away_gf else 0,
-            'away_defense': round(away_ga / 5, 1) if away_ga else 0,
+            'home_attack': form_home_attack,
+            'home_defense': form_home_defense,
+            'away_attack': form_away_attack,
+            'away_defense': form_away_defense,
             'home_expected_goal': round(home_expected_goal, 2),
             'away_expected_goal': round(away_expected_goal, 2),
             'total_expected_goal': round(round(home_expected_goal, 2) + round(away_expected_goal, 2), 2),
@@ -757,14 +1076,19 @@ def calculate_score_probability(match_data):
         }
 
 
-def analyze_all_matches():
+def analyze_all_matches(target_date=None):
     """
     Tüm maçları analiz et ve düşük skorlu (≤3 gol) tahminleri bul
     SADECE GELECEK MAÇLAR (henüz başlamamış veya 2 saat içinde başlayacak)
+    When target_date (YYYY-MM-DD) is provided, refresh only future fixtures on
+    that date and skip the normal broad cleanup.
     """
     try:
+        target_day = datetime.strptime(target_date, '%Y-%m-%d').date() if target_date else None
         print("\n" + "="*80)
         print(f"SKOR TAHMINI ANALIZI - {datetime.now().strftime('%H:%M:%S')}")
+        if target_day:
+            print(f"Yalnizca hedef tarih: {target_day.isoformat()}")
         print("="*80)
         
         # READ için anon key
@@ -782,10 +1106,13 @@ def analyze_all_matches():
             print(f"Eski skor tahminleri temizleniyor...")
             
             # Tüm tahminleri çek
-            all_predictions = client.table('score_predictions').select('match_uuid,datetime').execute()
+            all_predictions = (
+                client.table('score_predictions').select('match_uuid,datetime').execute()
+                if target_day is None else None
+            )
             
             deleted_count = 0
-            for pred in all_predictions.data:
+            for pred in (all_predictions.data if all_predictions else []):
                 try:
                     datetime_str = pred.get('datetime', '')
                     if not datetime_str:
@@ -825,7 +1152,7 @@ def analyze_all_matches():
         
         # 1. future_matches'ten tüm maçları çek
         matches_result = client.table('future_matches')\
-            .select('match_uuid,home_team,away_team,league,datetime')\
+            .select('match_uuid,home_team,away_team,league,datetime,odd_1,odd_x,odd_2')\
             .execute()
         
         if not matches_result.data:
@@ -843,6 +1170,9 @@ def analyze_all_matches():
         
         for match in matches_result.data:
             datetime_str = match.get('datetime', '')
+            match_time = parse_match_datetime(datetime_str)
+            if target_day and (not match_time or match_time.date() != target_day):
+                continue
             if is_future_match(datetime_str):
                 future_matches.append(match)
             else:
@@ -913,6 +1243,7 @@ def analyze_all_matches():
             
             # Detaylı veri al
             match_detail = details_map[match_uuid]
+            match_detail['match_datetime'] = match.get('datetime')
             
             # Sezon istatistikleri zaten match_detail'de var (match_details_api.py'den geliyor)
             season_stats = {
@@ -964,8 +1295,8 @@ def analyze_all_matches():
                 first_sentence = ai_commentary.split('\n')[0]
                 print(f"   AI Yorum: {first_sentence[:80]}...")
             
-            # Minimum %85 güven eşiği (yüksek kalite)
-            if analysis['probability'] >= 85:
+            # Include predictions at the configured display threshold.
+            if analysis['probability'] >= MIN_SCORE_PREDICTION_SCORE:
                 
                 prediction = {
                     'match_uuid': match_uuid,
@@ -977,7 +1308,11 @@ def analyze_all_matches():
                     'confidence': analysis['confidence'],
                     'recommended': analysis.get('recommended', False),
                     'reasons': analysis['reasons'],
-                    'predicted_scores': ['2-1', '1-2', '1-0', '0-1', '2-0', '0-2', '1-1'],
+                    'predicted_scores': _most_likely_scores(
+                        analysis.get('home_expected_goal', 0),
+                        analysis.get('away_expected_goal', 0),
+                        favorite_side=_favorite_side_for_match(match, analysis, season_stats)
+                    ),
                     'ai_commentary': ai_commentary,
                     'home_attack': analysis.get('home_attack', 0),
                     'home_defense': analysis.get('home_defense', 0),
@@ -1014,9 +1349,18 @@ def analyze_all_matches():
         
         # SUPABASE'E KAYDET
         try:
+            if target_day:
+                for match in future_matches:
+                    match_uuid = match.get('match_uuid')
+                    if match_uuid:
+                        try:
+                            client_admin.table('score_predictions').delete().eq('match_uuid', match_uuid).execute()
+                        except Exception:
+                            pass
+
             if predictions:
                 # Önce bu maçların eski tahminlerini sil (match_uuid bazlı)
-                match_uuids = [p['match_uuid'] for p in predictions]
+                match_uuids = [] if target_day else [p['match_uuid'] for p in predictions]
                 
                 # Batch delete (her birini tek tek)
                 for uuid in match_uuids:
@@ -1111,8 +1455,10 @@ def analyze_all_matches():
 
 
 if __name__ == '__main__':
-    # Test
-    result = analyze_all_matches()
+    parser = argparse.ArgumentParser(description='Generate score predictions.')
+    parser.add_argument('--date', help='Only refresh future fixtures on this date (YYYY-MM-DD).')
+    args = parser.parse_args()
+    result = analyze_all_matches(args.date)
     
     print(f"\nOzet:")
     print(f"   Toplam: {result['total_matches']} mac")

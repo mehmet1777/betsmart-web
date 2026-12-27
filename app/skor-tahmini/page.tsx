@@ -225,9 +225,10 @@ export default function SkorTahmini() {
       pick = 'draw';
     }
 
-    if (pick === 'draw') return { type: 'draw' as const, label: 'Dengeli maç' };
+    if (pick === 'draw') return { type: 'draw' as const, side: null, label: 'Dengeli maç' };
     return {
       type: 'team' as const,
+      side: pick,
       label: `Sistem favorisi: ${pick === 'home' ? pred.home_team : pred.away_team}`,
     };
   };
@@ -745,6 +746,7 @@ export default function SkorTahmini() {
                               awayTeam={pred.away_team}
                               probability={pred.probability}
                               predictedScores={pred.predicted_scores}
+                              favoriteSide={favoriteBadge?.type === 'team' ? favoriteBadge.side : null}
                               homeAttack={pred.home_attack || 0}
                               homeDefense={pred.home_defense || 0}
                               awayAttack={pred.away_attack || 0}
@@ -887,6 +889,7 @@ export default function SkorTahmini() {
                               awayTeam={pred.away_team}
                               probability={pred.probability}
                               predictedScores={pred.predicted_scores}
+                              favoriteSide={favoriteBadge?.type === 'team' ? favoriteBadge.side : null}
                               homeAttack={pred.home_attack || 0}
                               homeDefense={pred.home_defense || 0}
                               awayAttack={pred.away_attack || 0}

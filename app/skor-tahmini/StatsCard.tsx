@@ -8,6 +8,7 @@ interface StatsCardProps {
   awayTeam: string;
   probability?: number;
   predictedScores?: string[];
+  favoriteSide?: 'home' | 'away' | null;
   homeAttack?: number;
   homeDefense?: number;
   awayAttack?: number;
@@ -85,6 +86,7 @@ export default function StatsCard({
   awayTeam,
   probability,
   predictedScores = [],
+  favoriteSide,
   homeAttack,
   homeDefense,
   awayAttack,
@@ -109,6 +111,7 @@ export default function StatsCard({
   onAIClick,
 }: StatsCardProps) {
   const [showDetails, setShowDetails] = React.useState(false);
+  const [showScoreProbabilities, setShowScoreProbabilities] = React.useState(false);
   const safeProbability = Math.max(0, Math.min(probability ?? 0, 100));
   const radius = 42;
   const circumference = 2 * Math.PI * radius;
@@ -120,6 +123,32 @@ export default function StatsCard({
   const h2h = readH2hLowGoal(reasons.find((reason) => reason.includes('H2H maçının') && reason.includes('3 golü geçmedi')));
   const rankLine = reasons.find((reason) => reason.startsWith('Lig sırası:'));
   const ranks = rankLine?.match(/Lig sırası:.*?\s+(\d+)\.\s*\/.*?\s+(\d+)\./);
+  const scoreProbabilityMap = (() => {
+    const homeLambda = Math.max(0, homeExpectedGoal ?? 0);
+    const awayLambda = Math.max(0, awayExpectedGoal ?? 0);
+    const maxGoals = Math.max(10, Math.ceil(Math.max(homeLambda, awayLambda) + 8));
+    const factorial = (value: number) => {
+      let result = 1;
+      for (let index = 2; index <= value; index += 1) result *= index;
+      return result;
+    };
+    const pmf = (goals: number, lambda: number) => lambda === 0
+      ? Number(goals === 0)
+      : (lambda ** goals * Math.exp(-lambda)) / factorial(goals);
+    let denominator = 0;
+    for (let home = 0; home <= maxGoals; home += 1) {
+      for (let away = 0; away <= maxGoals; away += 1) {
+        const favoriteWin = (favoriteSide === 'home' && home > away) || (favoriteSide === 'away' && away > home);
+        denominator += pmf(home, homeLambda) * pmf(away, awayLambda) * (favoriteWin ? 3 : 1);
+      }
+    }
+    return predictedScores.map((score) => {
+      const [home, away] = score.split('-').map(Number);
+      const favoriteWin = (favoriteSide === 'home' && home > away) || (favoriteSide === 'away' && away > home);
+      const adjusted = pmf(home, homeLambda) * pmf(away, awayLambda) * (favoriteWin ? 3 : 1);
+      return denominator > 0 ? (adjusted / denominator) * 100 : 0;
+    });
+  })();
 
   return (
     <div className="space-y-4 pb-1">
@@ -266,12 +295,19 @@ export default function StatsCard({
             <section className="rounded-2xl border border-violet-400/15 bg-[linear-gradient(120deg,rgba(91,33,182,0.11),rgba(8,13,28,0.72))] p-3.5">
               <div className="mb-2.5 flex items-center justify-between">
                 <h3 className="text-xs font-bold text-white">Muhtemel skorlar</h3>
-                <span className="text-[9px] text-slate-500">Model sıralaması</span>
+                <button
+                  type="button"
+                  onClick={() => setShowScoreProbabilities(true)}
+                  className="rounded-md px-1.5 py-1 text-[9px] font-semibold text-violet-300 underline decoration-violet-300/30 underline-offset-2 transition hover:text-violet-100"
+                  aria-label="Yedi skor seçeneğinin model olasılıklarını göster"
+                >
+                  Skor olasılıkları
+                </button>
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {predictedScores.slice(0, 3).map((score, index) => (
                   <div key={`${score}-${index}`} className={`rounded-xl border px-2 py-2.5 text-center ${index === 0 ? 'border-lime-300/30 bg-lime-300/[0.08]' : 'border-white/[0.07] bg-black/20'}`}>
-                    <div className="text-[8px] uppercase tracking-wider text-slate-500">{index === 0 ? 'En olası' : `Seçenek ${index + 1}`}</div>
+                    <div className="text-[8px] uppercase tracking-wider text-slate-500">{index === 0 ? 'En olası' : `Ana ${index + 1}`}</div>
                     <div className={`mt-1 text-xl font-black tabular-nums ${index === 0 ? 'text-lime-300' : 'text-slate-100'}`}>{score}</div>
                   </div>
                 ))}
@@ -355,6 +391,69 @@ export default function StatsCard({
                 <div className="mt-1 text-[9px] text-slate-500">Ev sahibi {formatGoals(firstHalfHomeExpected)} · Deplasman {formatGoals(firstHalfAwayExpected)}</div>
               </div>
             )}
+          </section>
+        </div>
+      )}
+
+      {showScoreProbabilities && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+          onClick={() => setShowScoreProbabilities(false)}
+          role="presentation"
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="score-probabilities-title"
+            className="w-full max-w-sm overflow-hidden rounded-2xl border border-violet-300/20 bg-[#101522] shadow-[0_24px_80px_rgba(0,0,0,0.55)]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className="flex items-start justify-between border-b border-white/[0.07] px-4 py-3.5">
+              <div>
+                <div className="text-[9px] font-semibold uppercase tracking-[0.16em] text-violet-300/70">{homeTeam} – {awayTeam}</div>
+                <h3 id="score-probabilities-title" className="mt-1 text-sm font-bold text-white">Skor olasılıkları</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowScoreProbabilities(false)}
+                className="grid h-7 w-7 place-items-center rounded-full border border-white/[0.08] text-slate-400 transition hover:bg-white/[0.06] hover:text-white"
+                aria-label="Pencereyi kapat"
+              >
+                ×
+              </button>
+            </header>
+
+            <div className="max-h-[65vh] space-y-1 overflow-y-auto p-3">
+              {predictedScores.slice(0, 7).map((score, index) => {
+                const percent = scoreProbabilityMap[index] ?? 0;
+                return (
+                  <div key={`${score}-${index}`} className="rounded-xl border border-white/[0.055] bg-white/[0.02] px-3 py-2.5">
+                    <div className="mb-1.5 flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-md text-[9px] font-bold ${index < 3 ? 'bg-violet-400/10 text-violet-200' : 'bg-sky-400/10 text-sky-200'}`}>
+                          {index + 1}
+                        </span>
+                        <span className="text-[9px] font-medium text-slate-500">
+                          {index === 0
+                            ? 'En olası'
+                            : index < 5
+                              ? `Model sırası ${index + 1}`
+                              : `Poisson bonusu ${index - 4}`}
+                        </span>
+                        <span className="text-sm font-extrabold tabular-nums text-white">{score}</span>
+                      </div>
+                      <span className="shrink-0 text-xs font-bold tabular-nums text-lime-200">%{percent.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>
+                    </div>
+                    <div className="h-1 overflow-hidden rounded-full bg-white/[0.07]">
+                      <div className={`h-full rounded-full ${index < 3 ? 'bg-violet-400' : 'bg-sky-300'}`} style={{ width: `${Math.max(2, Math.min(percent, 100))}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="px-4 pb-4 text-[9px] leading-relaxed text-slate-500">
+              Yüzdeler beklenen goller ve favoriye uygulanan ×3 ağırlıkla hesaplanır; kesin gerçekleşme oranı değildir. Son iki seçenek saf Poisson sıralamasından eklenir. Yalnızca 7 skor gösterildiği için yüzdelerin toplamı %100 olmayabilir.
+            </p>
           </section>
         </div>
       )}
