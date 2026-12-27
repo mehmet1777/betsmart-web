@@ -46,7 +46,7 @@ function initials(name: string) {
 function TeamCrest({ name, tone }: { name: string; tone: 'home' | 'away' }) {
   const gradientId = `score-crest-${tone}`;
   return (
-    <svg className="h-9 w-8 shrink-0 drop-shadow-[0_3px_8px_rgba(0,0,0,0.35)]" viewBox="0 0 44 52" aria-hidden="true">
+    <svg className="h-7 w-6 shrink-0 drop-shadow-[0_3px_8px_rgba(0,0,0,0.35)] sm:h-9 sm:w-8" viewBox="0 0 44 52" aria-hidden="true">
       <defs>
         <linearGradient id={gradientId} x1="0" x2="1" y1="0" y2="1">
           {tone === 'home' ? <><stop stopColor="#fb7185" /><stop offset="1" stopColor="#9f1239" /></> : <><stop stopColor="#60a5fa" /><stop offset="1" stopColor="#1d4ed8" /></>}
@@ -61,7 +61,7 @@ function TeamCrest({ name, tone }: { name: string; tone: 'home' | 'away' }) {
 
 function TrophyIllustration() {
   return (
-    <svg className="h-[76px] w-[76px] shrink-0 drop-shadow-[0_0_18px_rgba(192,132,252,0.55)]" viewBox="0 0 96 96" fill="none" aria-hidden="true">
+    <svg className="h-[54px] w-[54px] shrink-0 drop-shadow-[0_0_16px_rgba(192,132,252,0.5)] sm:h-[76px] sm:w-[76px]" viewBox="0 0 96 96" fill="none" aria-hidden="true">
       <defs>
         <linearGradient id="score-trophy-gold" x1="17" x2="75" y1="13" y2="78" gradientUnits="userSpaceOnUse">
           <stop stopColor="#f5d0fe" /><stop offset=".4" stopColor="#c084fc" /><stop offset="1" stopColor="#7e22ce" />
@@ -211,7 +211,7 @@ export default function StatsCard({
     return (
       <div
         key={`${score}-${index}`}
-        className={`rounded-2xl border px-3 py-2.5 transition ${
+        className={`grid grid-cols-[24px,minmax(54px,.85fr),minmax(28px,1.5fr),54px] items-center gap-1.5 rounded-xl border px-2 py-1.5 transition sm:grid-cols-[28px,minmax(72px,.85fr),minmax(50px,1.5fr),72px] sm:gap-2 sm:rounded-2xl sm:px-3 sm:py-2 ${
           index === 0
             ? 'border-fuchsia-400/50 bg-[linear-gradient(105deg,rgba(168,85,247,.18),rgba(15,18,34,.96)_48%)] shadow-[0_0_22px_rgba(168,85,247,.12)]'
             : isMain
@@ -219,26 +219,24 @@ export default function StatsCard({
               : 'border-white/[0.07] bg-black/20'
         }`}
       >
-        <div className="flex items-center gap-2.5">
-          <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg ${isMain ? 'bg-violet-400/10' : 'bg-slate-700/35'}`}>
-            {index < 3 ? <CrownMark rank={index + 1} /> : <span className="text-[10px] font-extrabold text-slate-300">{index + 1}</span>}
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className={`text-[8px] font-bold uppercase tracking-[0.14em] ${index === 0 ? 'text-fuchsia-200' : isMain ? 'text-violet-200/70' : 'text-cyan-200/60'}`}>
-              {index === 0 ? 'En olası skor' : isMain ? `Ana skor ${index + 1}` : `Bonus skor ${index - 2}`}
-            </div>
-            <div className="mt-0.5 text-lg font-black leading-none tracking-wide text-white sm:text-xl">{score.replace('-', ' – ')}</div>
+        <span className={`grid h-6 w-6 place-items-center rounded-md sm:h-7 sm:w-7 sm:rounded-lg ${isMain ? 'bg-violet-400/10' : 'bg-slate-700/35'}`}>
+          {index < 3 ? <CrownMark rank={index + 1} /> : <span className="text-[9px] font-extrabold text-slate-300 sm:text-[10px]">{index + 1}</span>}
+        </span>
+        <div className="min-w-0">
+          <div className={`truncate text-[7px] font-bold uppercase tracking-[0.1em] sm:text-[8px] sm:tracking-[0.14em] ${index === 0 ? 'text-fuchsia-200' : isMain ? 'text-violet-200/70' : 'text-cyan-200/60'}`}>
+            {index === 0 ? 'En olası' : isMain ? `Ana skor ${index + 1}` : `Bonus ${index - 2}`}
           </div>
-          <span className={`shrink-0 rounded-xl border px-2.5 py-1.5 text-sm font-extrabold tabular-nums sm:text-base ${index === 0 ? 'border-fuchsia-400/40 bg-fuchsia-500/10 text-fuchsia-100' : 'border-white/[0.07] bg-black/20 text-lime-200'}`}>
-            {formatPercent(percent)}
-          </span>
+          <div className="mt-0.5 whitespace-nowrap text-[15px] font-black leading-none tracking-wide text-white sm:text-xl">{score.replace('-', ' – ')}</div>
         </div>
-        <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-slate-700/55">
+        <div className="h-1.5 min-w-0 overflow-hidden rounded-full bg-slate-700/55 sm:h-2">
           <div
             className={`h-full rounded-full ${index === 0 ? 'bg-gradient-to-r from-fuchsia-300 to-violet-400' : 'bg-violet-400'}`}
             style={{ width: `${Math.max(2, Math.min(percent, 100))}%` }}
           />
         </div>
+        <span className={`justify-self-end whitespace-nowrap rounded-lg border px-1.5 py-1 text-[11px] font-extrabold tabular-nums sm:rounded-xl sm:px-2.5 sm:py-1.5 sm:text-base ${index === 0 ? 'border-fuchsia-400/40 bg-fuchsia-500/10 text-fuchsia-100' : 'border-white/[0.07] bg-black/20 text-lime-200'}`}>
+          {formatPercent(percent)}
+        </span>
       </div>
     );
   };
@@ -490,7 +488,7 @@ export default function StatsCard({
 
       {showScoreProbabilities && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-[#03040a]/85 p-2.5 backdrop-blur-md sm:p-4"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-[#03040a]/85 p-1.5 backdrop-blur-md sm:p-4"
           onClick={() => setShowScoreProbabilities(false)}
           role="presentation"
         >
@@ -498,12 +496,12 @@ export default function StatsCard({
             role="dialog"
             aria-modal="true"
             aria-labelledby="score-probabilities-title"
-            className="flex max-h-[94dvh] w-full max-w-xl flex-col overflow-hidden rounded-[26px] border border-violet-400/30 bg-[radial-gradient(ellipse_at_top,rgba(76,29,149,.2),transparent_38%),linear-gradient(150deg,#0c1020,#070a13_60%,#0d0c1b)] shadow-[0_28px_90px_rgba(0,0,0,.72),0_0_34px_rgba(147,51,234,.13)]"
+            className="flex max-h-[97dvh] w-full max-w-xl flex-col overflow-hidden rounded-[22px] border border-violet-400/30 bg-[radial-gradient(ellipse_at_top,rgba(76,29,149,.2),transparent_38%),linear-gradient(150deg,#0c1020,#070a13_60%,#0d0c1b)] shadow-[0_28px_90px_rgba(0,0,0,.72),0_0_34px_rgba(147,51,234,.13)] sm:max-h-[94dvh] sm:rounded-[26px]"
             onClick={(event) => event.stopPropagation()}
           >
-            <header className="relative shrink-0 overflow-hidden border-b border-violet-300/10 px-3.5 pb-3 pt-3.5 sm:px-5 sm:pt-4">
+            <header className="relative shrink-0 overflow-hidden border-b border-violet-300/10 px-3 pb-2 pt-2.5 sm:px-5 sm:pb-3 sm:pt-4">
               <div className="pointer-events-none absolute -right-20 -top-24 h-52 w-52 rounded-full bg-fuchsia-500/[0.08] blur-2xl" />
-              <div className="relative flex items-center gap-2.5 pr-9">
+              <div className="relative flex items-center gap-2 pr-9">
                 <TeamCrest name={homeTeam} tone="home" />
                 <div className="min-w-0 flex-1">
                   <div className="flex min-w-0 items-center gap-1.5 text-[12px] font-extrabold leading-tight text-white sm:text-base">
@@ -521,15 +519,15 @@ export default function StatsCard({
               <button
                 type="button"
                 onClick={() => setShowScoreProbabilities(false)}
-                className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full border border-white/[0.1] bg-white/[0.035] text-lg leading-none text-slate-300 transition hover:border-violet-300/40 hover:bg-violet-400/10 hover:text-white sm:right-4 sm:top-4"
+                className="absolute right-2.5 top-2.5 grid h-7 w-7 place-items-center rounded-full border border-white/[0.1] bg-white/[0.035] text-base leading-none text-slate-300 transition hover:border-violet-300/40 hover:bg-violet-400/10 hover:text-white sm:right-4 sm:top-4 sm:h-8 sm:w-8 sm:text-lg"
                 aria-label="Pencereyi kapat"
               >
                 ×
               </button>
 
-              <div className="relative mt-3 flex items-center gap-2.5 rounded-2xl border border-violet-300/10 bg-[linear-gradient(100deg,rgba(88,28,135,.2),rgba(9,13,26,.25)_70%)] px-3 py-2.5 sm:mt-4 sm:px-4 sm:py-3">
-                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-fuchsia-300/15 bg-fuchsia-400/[0.08] text-fuchsia-200 sm:h-12 sm:w-12">
-                  <svg className="h-6 w-6 sm:h-7 sm:w-7" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <div className="relative mt-2 flex items-center gap-2 rounded-2xl border border-violet-300/10 bg-[linear-gradient(100deg,rgba(88,28,135,.2),rgba(9,13,26,.25)_70%)] px-2.5 py-1.5 sm:mt-4 sm:gap-2.5 sm:px-4 sm:py-3">
+                <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-fuchsia-300/15 bg-fuchsia-400/[0.08] text-fuchsia-200 sm:h-12 sm:w-12 sm:rounded-xl">
+                  <svg className="h-5 w-5 sm:h-7 sm:w-7" viewBox="0 0 32 32" fill="none" aria-hidden="true">
                     <circle cx="15" cy="17" r="11" stroke="currentColor" strokeWidth="2.2" />
                     <circle cx="15" cy="17" r="6.5" stroke="currentColor" strokeWidth="2" opacity=".75" />
                     <circle cx="15" cy="17" r="2.2" fill="currentColor" />
@@ -538,29 +536,29 @@ export default function StatsCard({
                 </div>
                 <div className="min-w-0 flex-1">
                   <h3 id="score-probabilities-title" className="text-base font-black tracking-tight text-white sm:text-xl">Skor Olasılıkları</h3>
-                  <p className="mt-0.5 text-[9px] leading-snug text-slate-400 sm:text-[11px]">Model hesabına göre öne çıkan maç skorları</p>
+                  <p className="mt-0.5 hidden text-[9px] leading-snug text-slate-400 sm:block sm:text-[11px]">Model hesabına göre öne çıkan maç skorları</p>
                 </div>
                 <TrophyIllustration />
               </div>
             </header>
 
-            <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-3 sm:px-5 sm:pb-4">
-              <div className="mb-2 grid grid-cols-[34px,1fr,auto] items-center px-2 text-[9px] font-bold uppercase tracking-[0.13em] text-slate-500 sm:px-3 sm:text-[10px]">
-                <span>#</span><span>Skor</span><span>Olasılık</span>
+            <div className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-2.5 pt-2 sm:px-5 sm:pb-4 sm:pt-3">
+              <div className="mb-1 grid grid-cols-[24px,minmax(54px,.85fr),minmax(28px,1.5fr),54px] items-center gap-1.5 px-2 text-[8px] font-bold uppercase tracking-[0.13em] text-slate-500 sm:mb-2 sm:grid-cols-[28px,minmax(72px,.85fr),minmax(50px,1.5fr),72px] sm:gap-2 sm:text-[10px]">
+                <span>#</span><span className="col-span-2">Skor</span><span className="text-right">Olasılık</span>
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 {displayedScores.length > 0 ? (
                   <>
-                    <div className="mb-2 flex items-center justify-between px-1.5 pt-1">
-                      <span className="text-[9px] font-extrabold uppercase tracking-[0.16em] text-violet-200">Ana tahminler</span>
-                      <span className="text-[9px] text-slate-500">İlk 3 skor</span>
+                    <div className="mb-1 flex items-center justify-between px-1.5 pt-0.5 sm:mb-2">
+                      <span className="text-[8px] font-extrabold uppercase tracking-[0.16em] text-violet-200 sm:text-[9px]">Ana tahminler</span>
+                      <span className="text-[8px] text-slate-500 sm:text-[9px]">İlk 3 skor</span>
                     </div>
                     {displayedScores.slice(0, 3).map((score, index) => renderScoreRow(score, index))}
                     {displayedScores.length > 3 && (
                       <>
-                        <div className="mb-2 mt-3 flex items-center justify-between border-t border-white/[0.07] px-1.5 pt-3">
-                          <span className="text-[9px] font-extrabold uppercase tracking-[0.16em] text-cyan-200/80">Bonus skorlar</span>
-                          <span className="text-[9px] text-slate-500">Ek seçenekler</span>
+                        <div className="mb-1 mt-2 flex items-center justify-between border-t border-white/[0.07] px-1.5 pt-2 sm:mb-2 sm:mt-3 sm:pt-3">
+                          <span className="text-[8px] font-extrabold uppercase tracking-[0.16em] text-cyan-200/80 sm:text-[9px]">Bonus skorlar</span>
+                          <span className="text-[8px] text-slate-500 sm:text-[9px]">Ek seçenekler</span>
                         </div>
                         {displayedScores.slice(3).map((score, offset) => renderScoreRow(score, offset + 3))}
                       </>
@@ -571,27 +569,27 @@ export default function StatsCard({
                 )}
               </div>
 
-              <div className="mt-3 grid grid-cols-3 gap-1.5 sm:gap-2.5">
-                <div className="rounded-2xl border border-violet-300/25 bg-[linear-gradient(145deg,rgba(126,34,206,.22),rgba(34,20,58,.7))] px-2 py-2.5 text-center sm:px-3 sm:py-3">
-                  <div className="text-[8px] font-bold uppercase tracking-wide text-violet-200/75 sm:text-[9px]">İlk 3 skor</div>
-                  <div className="mt-1 text-base font-black tabular-nums text-white sm:text-xl">{formatPercent(firstThreeTotal)}</div>
+              <div className="mt-2 grid grid-cols-3 gap-1 sm:mt-3 sm:gap-2.5">
+                <div className="rounded-xl border border-violet-300/25 bg-[linear-gradient(145deg,rgba(126,34,206,.22),rgba(34,20,58,.7))] px-1.5 py-1.5 text-center sm:rounded-2xl sm:px-3 sm:py-3">
+                  <div className="text-[7px] font-bold uppercase tracking-wide text-violet-200/75 sm:text-[9px]">İlk 3 skor</div>
+                  <div className="mt-0.5 text-sm font-black tabular-nums text-white sm:mt-1 sm:text-xl">{formatPercent(firstThreeTotal)}</div>
                 </div>
-                <div className="rounded-2xl border border-sky-300/25 bg-[linear-gradient(145deg,rgba(14,116,144,.2),rgba(11,31,48,.75))] px-2 py-2.5 text-center sm:px-3 sm:py-3">
-                  <div className="text-[8px] font-bold uppercase tracking-wide text-sky-200/80 sm:text-[9px]">İlk {displayedScores.length} skor</div>
-                  <div className="mt-1 text-base font-black tabular-nums text-white sm:text-xl">{formatPercent(displayedTotal)}</div>
+                <div className="rounded-xl border border-sky-300/25 bg-[linear-gradient(145deg,rgba(14,116,144,.2),rgba(11,31,48,.75))] px-1.5 py-1.5 text-center sm:rounded-2xl sm:px-3 sm:py-3">
+                  <div className="text-[7px] font-bold uppercase tracking-wide text-sky-200/80 sm:text-[9px]">İlk {displayedScores.length} skor</div>
+                  <div className="mt-0.5 text-sm font-black tabular-nums text-white sm:mt-1 sm:text-xl">{formatPercent(displayedTotal)}</div>
                 </div>
-                <div className="rounded-2xl border border-amber-300/20 bg-[linear-gradient(145deg,rgba(146,64,14,.17),rgba(40,29,18,.72))] px-2 py-2.5 text-center sm:px-3 sm:py-3">
-                  <div className="text-[8px] font-bold uppercase tracking-wide text-amber-100/75 sm:text-[9px]">Diğer skorlar</div>
-                  <div className="mt-1 text-base font-black tabular-nums text-amber-100 sm:text-xl">{formatPercent(Math.max(0, 100 - displayedTotal))}</div>
+                <div className="rounded-xl border border-amber-300/20 bg-[linear-gradient(145deg,rgba(146,64,14,.17),rgba(40,29,18,.72))] px-1.5 py-1.5 text-center sm:rounded-2xl sm:px-3 sm:py-3">
+                  <div className="text-[7px] font-bold uppercase tracking-wide text-amber-100/75 sm:text-[9px]">Diğer skorlar</div>
+                  <div className="mt-0.5 text-sm font-black tabular-nums text-amber-100 sm:mt-1 sm:text-xl">{formatPercent(Math.max(0, 100 - displayedTotal))}</div>
                 </div>
               </div>
 
-              <div className="mt-2.5 flex items-start gap-2 rounded-xl border border-violet-300/10 bg-violet-400/[0.035] px-2.5 py-2.5 sm:mt-3 sm:px-3">
+              <div className="mt-2 flex items-start gap-1.5 rounded-xl border border-violet-300/10 bg-violet-400/[0.035] px-2 py-1.5 sm:mt-3 sm:gap-2 sm:px-3 sm:py-2.5">
                 <svg className="mt-0.5 h-4 w-4 shrink-0 text-violet-300" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
                   <path d="M12 10.7v5.1m0-8h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                 </svg>
-                <p className="text-[9px] leading-relaxed text-slate-400 sm:text-[10px]">
+                <p className="text-[8px] leading-snug text-slate-400 sm:text-[10px] sm:leading-relaxed">
                   Yüzdeler beklenen goller ve favori ağırlığıyla hesaplanan model değeridir; kesin gerçekleşme oranı değildir. Bonuslar saf Poisson sıralamasından gelir.
                 </p>
               </div>
