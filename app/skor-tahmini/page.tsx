@@ -76,7 +76,7 @@ function MatchTeamCrest({ name, tone, isFavorite = false }: { name: string; tone
           alt={`Favori takım: ${name}`}
           width={512}
           height={351}
-          className="absolute -right-1 -top-[17px] z-20 h-[14px] w-5 drop-shadow-[0_0_6px_rgba(251,191,36,.8)] sm:-right-1.5 sm:-top-[19px] sm:h-4 sm:w-[23px]"
+          className="absolute -top-[18px] left-1/2 z-20 h-[14px] w-5 -translate-x-1/2 drop-shadow-[0_0_6px_rgba(251,191,36,.8)] sm:-top-5 sm:h-4 sm:w-[23px]"
         />
       )}
     </span>
