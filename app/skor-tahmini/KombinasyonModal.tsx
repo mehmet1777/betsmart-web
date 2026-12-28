@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { X, Check, Share2, Settings, Search } from 'lucide-react';
-import { MAJOR_LEAGUES, isMajorLeague } from '@/lib/constants';
+import { isMajorLeague } from '@/lib/constants';
 
 interface Prediction {
   match_uuid: string;
@@ -13,6 +13,7 @@ interface Prediction {
   home_expected_goal?: number;
   away_expected_goal?: number;
   total_expected_goal?: number;
+  predicted_scores?: string[];
   first_half_home_expected?: number;
   first_half_away_expected?: number;
   first_half_total_expected?: number;
@@ -24,15 +25,11 @@ interface Coupon {
   match1: {
     iy: string;
     ms: string;
-    probability: number;
   };
   match2: {
     iy: string;
     ms: string;
-    probability: number;
   };
-  totalProbability: number;
-  confidence: number;
 }
 
 interface KombinasyonModalProps {
@@ -138,43 +135,53 @@ export default function KombinasyonModal({ isOpen, onClose, predictions }: Kombi
       ? coupons.mine
       : coupons.partner;
 
-    const text = generateShareText(toShare);
+    const match1 = selectedMatches[0];
+    const match2 = selectedMatches[1];
+    const payload = {
+      version: 1,
+      matches: [match1, match2].map((match) => ({
+        home: match.home_team,
+        away: match.away_team,
+        league: match.league,
+        datetime: match.datetime,
+      })),
+      coupons: toShare.map((coupon) => ({
+        id: coupon.id,
+        owner: coupon.owner,
+        match1: coupon.match1,
+        match2: coupon.match2,
+      })),
+    };
+    const bytes = new TextEncoder().encode(JSON.stringify(payload));
+    const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join('');
+    const encodedPayload = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+    const shareUrl = new URL('/iy-ms-kupon', window.location.origin);
+    shareUrl.searchParams.set('data', encodedPayload);
+    const url = shareUrl.toString();
 
     if (navigator.share) {
       try {
         await navigator.share({
           title: 'BetSmart İY/MS Kuponları',
-          text: text
+          text: `${match1.home_team} - ${match1.away_team} ve ${match2.home_team} - ${match2.away_team} kuponları`,
+          url,
         });
-      } catch (err) {
-        copyToClipboard(text);
+      } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') return;
+        await copyToClipboard(url);
       }
     } else {
-      copyToClipboard(text);
+      await copyToClipboard(url);
     }
   };
 
-  const generateShareText = (coupons: Coupon[]) => {
-    const match1 = selectedMatches[0];
-    const match2 = selectedMatches[1];
-
-    let text = `🎯 BetSmart İY/MS Skor Kuponları\n\n`;
-    text += `📅 ${match1.home_team} - ${match1.away_team} (${formatTime(match1.datetime)})\n`;
-    text += `📅 ${match2.home_team} - ${match2.away_team} (${formatTime(match2.datetime)})\n\n`;
-
-    coupons.forEach((coupon) => {
-      text += `Kupon ${coupon.id}:\n`;
-      text += `  Maç 1: İY ${coupon.match1.iy} / MS ${coupon.match1.ms}\n`;
-      text += `  Maç 2: İY ${coupon.match2.iy} / MS ${coupon.match2.ms}\n`;
-      text += `  Güven: %${coupon.confidence}\n\n`;
-    });
-
-    return text;
-  };
-
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
-    alert('Kuponlar kopyalandı!');
+  const copyToClipboard = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      alert('Kupon bağlantısı kopyalandı!');
+    } catch {
+      alert('Bağlantı kopyalanamadı. Tarayıcı paylaşım iznini kontrol edin.');
+    }
   };
 
   const handleClose = () => {
@@ -252,7 +259,7 @@ export default function KombinasyonModal({ isOpen, onClose, predictions }: Kombi
               {/* Instructions */}
               <div className="mb-4 p-4 bg-purple-500/10 border border-purple-500/20 rounded-xl">
                 <p className="text-sm text-gray-300">
-                  2 maç seçin, sistem otomatik olarak {couponCount * 2} İY/MS kombinasyonu oluştursun.
+                  2 maç seçin. Sistem mevcut skor tahminlerini ve ilk yarı gol beklentilerini kullanarak {couponCount * 2} farklı İY/MS kuponu oluştursun.
                   <span className="block mt-1 text-purple-300">
                     {selectedMatches.length}/2 maç seçildi
                   </span>
@@ -393,7 +400,7 @@ export default function KombinasyonModal({ isOpen, onClose, predictions }: Kombi
                   >
                     <div className="flex items-center justify-between mb-3">
                       <span className="text-sm font-bold text-white">Kupon #{coupon.id}</span>
-                      <span className="text-xs text-gray-400">Güven: %{coupon.confidence}</span>
+                      <span className="text-xs text-gray-400">İY/MS kuponu</span>
                     </div>
 
                     <div className="space-y-2">
@@ -453,13 +460,13 @@ export default function KombinasyonModal({ isOpen, onClose, predictions }: Kombi
                 className="flex-1 py-3 bg-white/5 hover:bg-white/10 rounded-xl font-semibold text-white transition-colors flex items-center justify-center gap-2"
               >
                 <Share2 className="w-4 h-4" />
-                Paylaş
+                Link paylaş
               </button>
               <button
                 onClick={() => shareCoupons('all')}
                 className="flex-1 py-3 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-500 hover:to-purple-600 rounded-xl font-semibold text-white transition-colors"
               >
-                Tümünü Paylaş
+                Tüm linkleri paylaş
               </button>
             </>
           )}
