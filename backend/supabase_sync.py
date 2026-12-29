@@ -39,10 +39,11 @@ def clean_old_matches():
     Bugünden ve yarından önceki tüm maçları + bugünün başlamış maçlarını Supabase'den sil
     """
     try:
-        from datetime import datetime, timedelta
+        from datetime import datetime, timedelta, timezone
         supabase: Client = get_supabase_client()
         
-        now = datetime.now()
+        turkey_timezone = timezone(timedelta(hours=3))
+        now = datetime.now(turkey_timezone).replace(tzinfo=None)
         today = now.replace(hour=0, minute=0, second=0, microsecond=0)
         tomorrow = today + timedelta(days=1)
         day_after = today + timedelta(days=2)
@@ -58,6 +59,17 @@ def clean_old_matches():
         for match in all_matches.data:
             try:
                 match_datetime_str = match['datetime']
+
+                # Supabase kayıtları UTC ISO biçiminde de gelebilir.
+                if len(match_datetime_str) >= 10 and match_datetime_str[4] == '-' and match_datetime_str[7] == '-':
+                    parsed = datetime.fromisoformat(match_datetime_str.replace('Z', '+00:00'))
+                    if parsed.tzinfo is None:
+                        parsed = parsed.replace(tzinfo=timezone.utc)
+                    match_datetime = parsed.astimezone(turkey_timezone).replace(tzinfo=None)
+                    if match_datetime < today or match_datetime >= day_after:
+                        supabase.table('future_matches').delete().eq('id', match['id']).execute()
+                        deleted_count += 1
+                    continue
                 
                 # Slash formatını atla (bozuk veri)
                 if '/' in match_datetime_str:

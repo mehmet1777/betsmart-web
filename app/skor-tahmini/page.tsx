@@ -856,7 +856,7 @@ export default function SkorTahmini() {
                     </span>
                     <div className="min-w-0">
                       <h2 className="text-[15px] font-extrabold tracking-tight text-slate-100">Diğer ligler</h2>
-                      <p className="mt-0.5 text-[10px] text-slate-500">Bugünün kalan karşılaşmaları</p>
+                      <p className="mt-0.5 text-[10px] text-slate-500">Bugünün karşılaşmaları</p>
                     </div>
                   </div>
                   <span className="shrink-0 rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[9px] font-bold text-slate-400">{general.length} maç</span>

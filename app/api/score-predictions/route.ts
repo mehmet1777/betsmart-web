@@ -46,10 +46,9 @@ export async function GET() {
   try {
     const now = getIstanbulNowParts();
     const today = `${now.year}-${now.month}-${now.day}`;
-    const nowLocal = `${today} ${now.hour}:${now.minute}:${now.second}`;
-
-    // Bugünün henüz başlamamış maçlarını al. Geçmiş günler ve başlamış
-    // maçlar analiz sayaçlarına veya tahmin listesine karışmasın.
+    const utcDayStart = new Date(`${today}T00:00:00+03:00`);
+    const utcDayEnd = new Date(utcDayStart.getTime() + 24 * 60 * 60 * 1000);
+    // Başlamış maçlar da gün sonu incelemesi için gün boyunca görünür.
     const { data: futureMatches, error: futureError } = await supabase
       .from('future_matches')
       .select('match_uuid,datetime,odd_1,odd_x,odd_2');
@@ -59,19 +58,36 @@ export async function GET() {
       return NextResponse.json({ success: false, error: futureError.message }, { status: 500 });
     }
 
-    const todayUnstartedMatches = (futureMatches || []).filter((match) => {
+    const todayMatches = (futureMatches || []).filter((match) => {
       const datetime = normalizeIstanbulDateTime(match.datetime);
-      return Boolean(match.match_uuid && datetime && datetime.slice(0, 10) === today && datetime > nowLocal);
+      return Boolean(match.match_uuid && datetime && datetime.slice(0, 10) === today);
     });
-    const matchIds = [...new Set(todayUnstartedMatches.map((match) => match.match_uuid).filter(Boolean))];
+
+    // Tahmin kaydı duruyorsa maç listesi yenilense de gün içinde göster.
+    const { data: savedPredictions, error } = await supabase
+      .from('score_predictions')
+      .select('*')
+      .gte('datetime', utcDayStart.toISOString().slice(0, 10))
+      .lt('datetime', new Date(utcDayEnd.getTime() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10))
+      .order('probability', { ascending: false });
+
+    if (error) {
+      console.error('Supabase error:', error);
+      return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    }
+
+    const predictions = (savedPredictions || []).filter((prediction) =>
+      normalizeIstanbulDateTime(prediction.datetime)?.slice(0, 10) === today
+    );
+    const matchIds = [...new Set([
+      ...todayMatches.map((match) => match.match_uuid),
+      ...predictions.map((prediction) => prediction.match_uuid),
+    ].filter(Boolean))];
 
     if (matchIds.length === 0) {
       return NextResponse.json({
-        success: true,
-        total_matches: 0,
-        matches_with_details: 0,
-        predictions: [],
-        timestamp: new Date().toISOString(),
+        success: true, total_matches: 0, matches_with_details: 0,
+        predictions: [], timestamp: new Date().toISOString(),
       });
     }
 
@@ -87,33 +103,12 @@ export async function GET() {
 
     const detailedIds = new Set((detailRows || []).map((row) => row.match_uuid));
 
-    // Yalnızca bugünün henüz başlamamış maçlarına ait tahminleri getir.
-    const { data: predictions, error } = await supabase
-      .from('score_predictions')
-      .select('*')
-      .in('match_uuid', matchIds)
-      .order('probability', { ascending: false });
-
-    if (error) {
-      console.error('Supabase error:', error);
-      return NextResponse.json(
-        { 
-          success: false, 
-          error: error.message,
-          total_matches: 0,
-          matches_with_details: 0,
-          predictions: []
-        },
-        { status: 500 }
-      );
-    }
-
     return NextResponse.json({
       success: true,
       total_matches: matchIds.length,
       matches_with_details: detailedIds.size,
-      predictions: (predictions || []).map((prediction) => {
-        const match = todayUnstartedMatches.find((item) => item.match_uuid === prediction.match_uuid);
+      predictions: predictions.map((prediction) => {
+        const match = todayMatches.find((item) => item.match_uuid === prediction.match_uuid);
         return {
           ...prediction,
           odd_1: match?.odd_1 ?? null,
