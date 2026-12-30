@@ -163,6 +163,9 @@ export default function StatsCard({
     && seasonAwayAttack > 0 && awayAttack > seasonAwayAttack + 0.2;
   const homeAttackUsedSeason = !attacksAreClose && seasonHomeAttack != null && seasonHomeAttack > 0
     && homeAttack != null && seasonHomeAttack > homeAttack;
+  const homeDefenseUsedSeason = seasonHomeDefense != null && seasonHomeDefense > 0
+    && homeDefense != null && seasonHomeDefense < homeDefense;
+  const awayDefenseUsedSeason = seasonAwayDefense != null && seasonAwayDefense > 0;
   const rankLine = reasons.find((reason) => reason.startsWith('Lig sırası:'));
   const ranks = rankLine?.match(/Lig sırası:.*?\s+(\d+)\.\s*\/.*?\s+(\d+)\./);
   const scoreProbabilityMap = (() => {
@@ -272,15 +275,9 @@ export default function StatsCard({
         <section className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-3.5">
           <div className="mb-3 flex items-center justify-between">
             <div>
-              <div className="text-[10px] font-semibold uppercase tracking-[0.15em] text-violet-300/75">Beklenen goller</div>
-              <div className="mt-1 text-[10px] text-slate-500">Sezon ve son maç verilerinden</div>
+              <div className="text-[10px] font-semibold uppercase tracking-[0.15em] text-violet-300/75">Kural sonrası gol profili</div>
+              <div className="mt-1 text-[10px] text-slate-500">Tahminde kullanılan atma ve yeme ortalamaları</div>
             </div>
-            {totalExpectedGoal != null && (
-              <div className="text-right">
-                <div className="text-[9px] uppercase tracking-wider text-slate-500">Model toplamı</div>
-                <div className="text-2xl font-black tabular-nums text-lime-300">{formatGoals(totalExpectedGoal)}</div>
-              </div>
-            )}
           </div>
 
           <div className="grid grid-cols-2 gap-2">
@@ -289,24 +286,12 @@ export default function StatsCard({
                 <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-blue-500/20 text-[10px] font-extrabold text-blue-200">{homeInitials}</span>
                 <span className="truncate text-[11px] font-semibold text-slate-200">{homeTeam}</span>
               </div>
-              <div className="mt-2 flex items-baseline justify-between gap-1">
-                <span className="text-[9px] text-slate-400">Hücum girdisi</span>
-                <span className="text-sm font-bold tabular-nums text-lime-300">{goalCalculation ? formatGoals(goalCalculation.selectedHomeAttack) : formatGoals(homeAttack)}</span>
+              <div className="mt-1.5">
+                <GoalRate label="Attığı" value={goalCalculation?.selectedHomeAttack ?? homeAttack} tone="attack" />
+                <GoalRate label="Yediği" value={goalCalculation?.selectedHomeConceded ?? homeDefense} tone="defence" />
               </div>
-              <div className="min-h-7 text-[8px] leading-snug text-slate-500">
-                {homeAttackUsedSeason
-                  ? `Sezon ortalaması ${formatGoals(seasonHomeAttack)} kullanıldı`
-                  : attacksAreClose
-                    ? 'Son 5 hücum değerleri yakın'
-                    : 'Son 5 maç ortalaması'}
-              </div>
-              <div className="mt-1 flex items-center justify-between border-t border-white/[0.06] pt-1.5 text-[9px]">
-                <span className="text-slate-400">Savunma etkisi</span>
-                <span className="font-semibold tabular-nums text-blue-200">{goalCalculation ? `${goalCalculation.defenceGap >= 0 ? '+' : '−'}${formatGoals(Math.abs(goalCalculation.defenceGap))}` : '—'}</span>
-              </div>
-              <div className="mt-2 rounded-lg border border-blue-300/10 bg-black/15 px-2 py-1.5">
-                <div className="text-[8px] text-slate-500">Kural sonrası beklenti</div>
-                <div className="text-lg font-black tabular-nums text-white">{formatGoals(goalCalculation?.homeExpectedGoal ?? homeExpectedGoal)}</div>
+              <div className="mt-1 border-t border-white/[0.06] pt-1.5 text-[8px] leading-snug text-slate-500">
+                Attığı: {homeAttackUsedSeason ? 'sezon ortalaması' : 'son 5'} · Yediği: {homeDefenseUsedSeason ? 'sezon ortalaması' : 'son 5'}
               </div>
             </div>
             <div className="rounded-xl border border-violet-400/15 bg-violet-500/[0.06] p-2.5">
@@ -314,32 +299,17 @@ export default function StatsCard({
                 <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-violet-500/20 text-[10px] font-extrabold text-violet-200">{awayInitials}</span>
                 <span className="truncate text-[11px] font-semibold text-slate-200">{awayTeam}</span>
               </div>
-              <div className="mt-2 flex items-baseline justify-between gap-1">
-                <span className="text-[9px] text-slate-400">Hücum girdisi</span>
-                <span className="text-sm font-bold tabular-nums text-lime-300">{goalCalculation ? formatGoals(goalCalculation.selectedAwayAttack) : formatGoals(awayAttack)}</span>
+              <div className="mt-1.5">
+                <GoalRate label="Attığı" value={goalCalculation?.selectedAwayAttack ?? awayAttack} tone="attack" />
+                <GoalRate label="Yediği" value={goalCalculation?.selectedAwayConceded ?? awayDefense} tone="defence" />
               </div>
-              <div className="min-h-7 text-[8px] leading-snug text-slate-500">
+              <div className="mt-1 border-t border-white/[0.06] pt-1.5 text-[8px] leading-snug text-slate-500">
                 {awayAttackWasBlended && awayAttack != null && seasonAwayAttack != null
-                  ? `(${formatGoals(awayAttack)} son 5 + ${formatGoals(seasonAwayAttack)} sezon) ÷ 2`
-                  : attacksAreClose
-                    ? 'Son 5 hücum değerleri yakın'
-                    : 'Son 5 maç ortalaması'}
-              </div>
-              <div className="mt-1 flex items-center justify-between border-t border-white/[0.06] pt-1.5 text-[9px]">
-                <span className="text-slate-400">Savunma etkisi</span>
-                <span className="font-semibold tabular-nums text-violet-200">{goalCalculation ? `${goalCalculation.defenceGap >= 0 ? '−' : '+'}${formatGoals(Math.abs(goalCalculation.defenceGap))}` : '—'}</span>
-              </div>
-              <div className="mt-2 rounded-lg border border-violet-300/10 bg-black/15 px-2 py-1.5">
-                <div className="text-[8px] text-slate-500">Kural sonrası beklenti</div>
-                <div className="text-lg font-black tabular-nums text-white">{formatGoals(goalCalculation?.awayExpectedGoal ?? awayExpectedGoal)}</div>
+                  ? `Attığı: (${formatGoals(awayAttack)} son 5 + ${formatGoals(seasonAwayAttack)} sezon) ÷ 2`
+                  : `Attığı: ${attacksAreClose ? 'son 5 (oranlar yakın)' : 'son 5'}`} · Yediği: {awayDefenseUsedSeason ? 'sezon ortalaması' : 'son 5'}
               </div>
             </div>
           </div>
-          {goalCalculation && (
-            <div className="mt-2 rounded-lg bg-white/[0.035] px-2.5 py-2 text-[9px] leading-relaxed text-slate-400">
-              Savunma farkı: {formatGoals(goalCalculation.selectedAwayConceded)} − {formatGoals(goalCalculation.selectedHomeConceded)} = {formatGoals(Math.abs(goalCalculation.defenceGap))} gol · {goalCalculation.defenceGap > 0 ? 'ev sahibi lehine' : goalCalculation.defenceGap < 0 ? 'deplasman lehine' : 'denge'}
-            </div>
-          )}
         </section>
       )}
 
