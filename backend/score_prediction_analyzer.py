@@ -178,7 +178,7 @@ def _most_likely_scores(home_expected, away_expected, favorite_side=None, limit=
 
 
 DRAW_PRESSURE_GAP = 0.30
-ATTACK_SEASON_BLEND_GAP = 0.20
+RATE_SEASON_BLEND_GAP = 0.20
 
 
 def calculate_goal_profile(prediction, season_stats=None):
@@ -187,8 +187,9 @@ def calculate_goal_profile(prediction, season_stats=None):
     First select attack rates with the existing venue-aware rules. If the
     selected attacks still differ by more than the draw threshold, check the
     lower side's season attack rate and blend it in when it can support that
-    side. Home defence uses the lower of recent and season conceded rates;
-    away defence uses its season-away rate when available.
+    side. Defence starts with the venue-aware recent/season rates; if the
+    selected conceded rates are far apart, the lower rate can be lifted by
+    blending it with the side's higher alternative source.
     """
     season_stats = season_stats if season_stats is not None else {
         key: prediction.get("season_" + key)
@@ -230,7 +231,7 @@ def calculate_goal_profile(prediction, season_stats=None):
         )
         season_away_attack = season["away_attack"]
         if (season_away_attack is not None and
-                form["away_attack"] > season_away_attack + ATTACK_SEASON_BLEND_GAP):
+                form["away_attack"] > season_away_attack + RATE_SEASON_BLEND_GAP):
             away_attack = (form["away_attack"] + season_away_attack) / 2
             away_attack_source = "blend"
         else:
@@ -243,26 +244,46 @@ def calculate_goal_profile(prediction, season_stats=None):
     if selected_attack_gap > DRAW_PRESSURE_GAP:
         season_support = season["away_attack"]
         if (season_support is not None and
-                season_support > away_attack + ATTACK_SEASON_BLEND_GAP):
+                season_support > away_attack + RATE_SEASON_BLEND_GAP):
             away_attack = (away_attack + season_support) / 2
             away_attack_source = "blend"
     elif selected_attack_gap < -DRAW_PRESSURE_GAP:
         season_support = season["home_attack"]
         if (season_support is not None and
-                season_support > home_attack + ATTACK_SEASON_BLEND_GAP):
+                season_support > home_attack + RATE_SEASON_BLEND_GAP):
             home_attack = (home_attack + season_support) / 2
             home_attack_source = "blend"
 
     # Apply venue context to defence: home uses the lower conceded rate;
-    # away keeps its season-away baseline so recent defensive streaks do not
-    # erase the road disadvantage. Fall back to recent if season data is absent.
+    # away keeps its season-away baseline when available.
     home_defence_candidates = [form["home_defense"]]
     if season["home_defense"] is not None:
         home_defence_candidates.append(season["home_defense"])
     home_conceded = min(home_defence_candidates)
+    home_conceded_source = (
+        "season" if season["home_defense"] is not None
+        and season["home_defense"] < form["home_defense"] else "recent"
+    )
     away_conceded = (season["away_defense"]
                      if season["away_defense"] is not None
                      else form["away_defense"])
+    away_conceded_source = "season" if season["away_defense"] is not None else "recent"
+
+    # If the selected conceded rates are far apart, temper the unusually low
+    # rate with the higher available source, mirroring the attack support rule.
+    conceded_gap = away_conceded - home_conceded
+    if conceded_gap > DRAW_PRESSURE_GAP:
+        home_support = (season["home_defense"] if home_conceded_source == "recent"
+                        else form["home_defense"])
+        if home_support is not None and home_support > home_conceded + RATE_SEASON_BLEND_GAP:
+            home_conceded = (home_conceded + home_support) / 2
+            home_conceded_source = "blend"
+    elif conceded_gap < -DRAW_PRESSURE_GAP:
+        away_support = (form["away_defense"] if away_conceded_source == "season"
+                        else season["away_defense"])
+        if away_support is not None and away_support > away_conceded + RATE_SEASON_BLEND_GAP:
+            away_conceded = (away_conceded + away_support) / 2
+            away_conceded_source = "blend"
 
     # Positive gap means the away side concedes more, so the defensive edge
     # transfers to the home attack. Negative gap reverses the adjustment.
@@ -281,6 +302,8 @@ def calculate_goal_profile(prediction, season_stats=None):
         "away_attack_source": away_attack_source,
         "selected_home_conceded": home_conceded,
         "selected_away_conceded": away_conceded,
+        "home_conceded_source": home_conceded_source,
+        "away_conceded_source": away_conceded_source,
         "defence_gap": defence_gap,
         "home_expected_goal": adjusted_home,
         "away_expected_goal": adjusted_away,

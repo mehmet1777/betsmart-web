@@ -7,6 +7,8 @@ export type GoalProfileCalculation = {
   awayAttackSource: 'recent' | 'season' | 'blend';
   selectedHomeConceded: number;
   selectedAwayConceded: number;
+  homeConcededSource: 'recent' | 'season' | 'blend';
+  awayConcededSource: 'recent' | 'season' | 'blend';
   defenceGap: number;
   homeExpectedGoal: number;
   awayExpectedGoal: number;
@@ -25,7 +27,7 @@ type GoalProfile = {
 };
 
 const DRAW_PRESSURE_GAP = 0.3;
-export const ATTACK_SEASON_BLEND_GAP = 0.2;
+const RATE_SEASON_BLEND_GAP = 0.2;
 
 // Keep the live badge and visible calculation aligned with backend/score_prediction_analyzer.py.
 export function getGoalProfileCalculation(profile: GoalProfile): GoalProfileCalculation | null {
@@ -59,7 +61,7 @@ export function getGoalProfileCalculation(profile: GoalProfile): GoalProfileCalc
   } else {
     homeAttack = Math.max(formHomeAttack, seasonHomeAttack ?? 0);
     homeAttackSource = seasonHomeAttack !== null && seasonHomeAttack > formHomeAttack ? 'season' : 'recent';
-    if (seasonAwayAttack !== null && formAwayAttack > seasonAwayAttack + ATTACK_SEASON_BLEND_GAP) {
+    if (seasonAwayAttack !== null && formAwayAttack > seasonAwayAttack + RATE_SEASON_BLEND_GAP) {
       awayAttack = (formAwayAttack + seasonAwayAttack) / 2;
       awayAttackSource = 'blend';
     } else {
@@ -70,18 +72,36 @@ export function getGoalProfileCalculation(profile: GoalProfile): GoalProfileCalc
 
   const selectedAttackGap = homeAttack - awayAttack;
   if (selectedAttackGap > DRAW_PRESSURE_GAP && seasonAwayAttack !== null
-    && seasonAwayAttack > awayAttack + ATTACK_SEASON_BLEND_GAP) {
+    && seasonAwayAttack > awayAttack + RATE_SEASON_BLEND_GAP) {
     awayAttack = (awayAttack + seasonAwayAttack) / 2;
     awayAttackSource = 'blend';
   } else if (selectedAttackGap < -DRAW_PRESSURE_GAP && seasonHomeAttack !== null
-    && seasonHomeAttack > homeAttack + ATTACK_SEASON_BLEND_GAP) {
+    && seasonHomeAttack > homeAttack + RATE_SEASON_BLEND_GAP) {
     homeAttack = (homeAttack + seasonHomeAttack) / 2;
     homeAttackSource = 'blend';
   }
 
-  const homeConceded = seasonHomeConceded === null
+  let homeConceded = seasonHomeConceded === null
     ? formHomeConceded : Math.min(formHomeConceded, seasonHomeConceded);
-  const awayConceded = seasonAwayConceded ?? formAwayConceded;
+  let homeConcededSource: GoalProfileCalculation['homeConcededSource'] = seasonHomeConceded !== null
+    && seasonHomeConceded < formHomeConceded ? 'season' : 'recent';
+  let awayConceded = seasonAwayConceded ?? formAwayConceded;
+  let awayConcededSource: GoalProfileCalculation['awayConcededSource'] = seasonAwayConceded !== null ? 'season' : 'recent';
+
+  const concededGap = awayConceded - homeConceded;
+  if (concededGap > DRAW_PRESSURE_GAP) {
+    const homeSupport = homeConcededSource === 'recent' ? seasonHomeConceded : formHomeConceded;
+    if (homeSupport !== null && homeSupport > homeConceded + RATE_SEASON_BLEND_GAP) {
+      homeConceded = (homeConceded + homeSupport) / 2;
+      homeConcededSource = 'blend';
+    }
+  } else if (concededGap < -DRAW_PRESSURE_GAP) {
+    const awaySupport = awayConcededSource === 'season' ? formAwayConceded : seasonAwayConceded;
+    if (awaySupport !== null && awaySupport > awayConceded + RATE_SEASON_BLEND_GAP) {
+      awayConceded = (awayConceded + awaySupport) / 2;
+      awayConcededSource = 'blend';
+    }
+  }
   const defenceGap = awayConceded - homeConceded;
   const adjustedHome = Math.max(0, homeAttack + defenceGap);
   const adjustedAway = Math.max(0, awayAttack - defenceGap);
@@ -96,6 +116,8 @@ export function getGoalProfileCalculation(profile: GoalProfile): GoalProfileCalc
     awayAttackSource,
     selectedHomeConceded: homeConceded,
     selectedAwayConceded: awayConceded,
+    homeConcededSource,
+    awayConcededSource,
     defenceGap,
     homeExpectedGoal: adjustedHome,
     awayExpectedGoal: adjustedAway,

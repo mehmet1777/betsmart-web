@@ -37,7 +37,7 @@ interface StatsCardProps {
 const formatGoals = (value?: number) =>
   value == null ? '—' : value.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-function attackSourceText(source: 'recent' | 'season' | 'blend', recent?: number, season?: number) {
+function rateSourceText(source: 'recent' | 'season' | 'blend', recent?: number, season?: number) {
   if (source === 'blend' && recent != null && season != null) {
     return `(${formatGoals(recent)} son 5 + ${formatGoals(season)} sezon) ÷ 2`;
   }
@@ -167,6 +167,8 @@ export default function StatsCard({
   const homeDefenseUsedSeason = seasonHomeDefense != null && seasonHomeDefense > 0
     && homeDefense != null && seasonHomeDefense < homeDefense;
   const awayDefenseUsedSeason = seasonAwayDefense != null && seasonAwayDefense > 0;
+  const homeConcededSource = goalCalculation?.homeConcededSource ?? (homeDefenseUsedSeason ? 'season' : 'recent');
+  const awayConcededSource = goalCalculation?.awayConcededSource ?? (awayDefenseUsedSeason ? 'season' : 'recent');
   const rankLine = reasons.find((reason) => reason.startsWith('Lig sırası:'));
   const ranks = rankLine?.match(/Lig sırası:.*?\s+(\d+)\.\s*\/.*?\s+(\d+)\./);
   const scoreProbabilityMap = (() => {
@@ -292,7 +294,7 @@ export default function StatsCard({
                 <GoalRate label="Yediği" value={goalCalculation?.selectedHomeConceded ?? homeDefense} tone="defence" />
               </div>
               <div className="mt-1 border-t border-white/[0.06] pt-1.5 text-[8px] leading-snug text-slate-500">
-                Attığı: {attackSourceText(goalCalculation?.homeAttackSource ?? 'recent', homeAttack, seasonHomeAttack)} · Yediği: {homeDefenseUsedSeason ? 'sezon ortalaması' : 'son 5'}
+                Attığı: {rateSourceText(goalCalculation?.homeAttackSource ?? 'recent', homeAttack, seasonHomeAttack)} · Yediği: {rateSourceText(homeConcededSource, homeDefense, seasonHomeDefense)}
               </div>
             </div>
             <div className="rounded-xl border border-violet-400/15 bg-violet-500/[0.06] p-2.5">
@@ -305,7 +307,7 @@ export default function StatsCard({
                 <GoalRate label="Yediği" value={goalCalculation?.selectedAwayConceded ?? awayDefense} tone="defence" />
               </div>
               <div className="mt-1 border-t border-white/[0.06] pt-1.5 text-[8px] leading-snug text-slate-500">
-                Attığı: {attackSourceText(goalCalculation?.awayAttackSource ?? 'recent', awayAttack, seasonAwayAttack)} · Yediği: {awayDefenseUsedSeason ? 'sezon ortalaması' : 'son 5'}
+                Attığı: {rateSourceText(goalCalculation?.awayAttackSource ?? 'recent', awayAttack, seasonAwayAttack)} · Yediği: {rateSourceText(awayConcededSource, awayDefense, seasonAwayDefense)}
               </div>
             </div>
           </div>
