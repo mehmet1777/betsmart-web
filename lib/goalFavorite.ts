@@ -17,7 +17,7 @@ export type GoalProfileCalculation = {
   favorite: GoalFavorite;
 };
 
-type GoalProfile = {
+export type GoalProfile = {
   home_attack?: number | null;
   home_defense?: number | null;
   away_attack?: number | null;

@@ -247,28 +247,9 @@ export default function Home() {
         match = rec.match;
       }
 
-      // Öneri tipine göre prediction belirle
-      let prediction = '1'; // varsayılan
-      
-      // Maç Sonucu
-      if (rec.recommendation === 'MS1') prediction = '1';
-      else if (rec.recommendation === 'MSX') prediction = 'X';
-      else if (rec.recommendation === 'MS2') prediction = '2';
-      // Karşılıklı Gol
-      else if (rec.recommendation === 'GG_YES') prediction = 'GG';
-      else if (rec.recommendation === 'GG_NO') prediction = 'GG_NO';
-      // Alt/Üst
-      else if (rec.recommendation === 'OVER_25') prediction = 'OVER_25';
-      else if (rec.recommendation === 'UNDER_25') prediction = 'UNDER_25';
-      else if (rec.recommendation === 'OVER_35') prediction = 'OVER_35';
-      else if (rec.recommendation === 'UNDER_35') prediction = 'UNDER_35';
-      // İlk Yarı
-      else if (rec.recommendation === 'HT_OVER_05') prediction = 'HT_OVER_05';
-      else if (rec.recommendation === 'HT_UNDER_05') prediction = 'HT_UNDER_05';
-      else if (rec.recommendation === 'HT_OVER_15') prediction = 'HT_OVER_15';
-      else if (rec.recommendation === 'HT_UNDER_15') prediction = 'HT_UNDER_15';
-      else if (rec.recommendation === 'HT_GG_YES') prediction = 'HT_GG_YES';
-      else if (rec.recommendation === 'HT_GG_NO') prediction = 'HT_GG_NO';
+      const prediction = rec.recommendation === 'MS1' ? '1'
+        : rec.recommendation === 'MSX' ? 'X'
+          : '2';
 
       // Match yoksa null dön (filter ile temizlenecek)
       if (!match) {
@@ -355,13 +336,8 @@ export default function Home() {
     const analyzeInBackground = async () => {
       if (filteredMatches.length === 0 || analyzing) return;
 
-      // Kullanıcının tolerans ayarını al
-      const smartCouponTolerance = typeof window !== 'undefined'
-        ? parseFloat(localStorage.getItem('smartCouponTolerance') || '0.05')
-        : 0.05;
-
-      // Cache key: Tarih + Tolerans bazlı
-      const cacheKey = `smartAnalysis_${selectedDate}_${smartCouponTolerance}`;
+      // Yeni favori/denge modeli için eski oran-eşleşme cache'ini kullanma.
+      const cacheKey = `smartAnalysis_favorite_v1_${selectedDate}`;
       
       // Cache kontrolü - 90 dakika (backend ile senkron)
       const CACHE_DURATION = 90 * 60 * 1000; // 90 dakika
@@ -376,7 +352,7 @@ export default function Home() {
           const elapsed = now - parseInt(lastAnalysisTime);
           
           if (elapsed < CACHE_DURATION) {
-            console.log(`♻️ Cache'den yükleniyor: ${selectedDate} (Tolerans: ±${smartCouponTolerance}) - ${Math.round(elapsed / 1000 / 60)} dakika önce`);
+            console.log(`♻️ Favori/denge önerileri cache'den yükleniyor: ${selectedDate} - ${Math.round(elapsed / 1000 / 60)} dakika önce`);
             
             try {
               const cached = JSON.parse(cachedData);
@@ -400,11 +376,12 @@ export default function Home() {
 
       // Cache yoksa veya süresi dolmuşsa, yeni analiz yap
       setAnalyzing(true);
-      console.log('🤖 Yeni analiz başlatılıyor:', filteredMatches.length, 'maç (Tolerans: ±' + smartCouponTolerance + ')');
+      console.log('🤖 Favori/denge analizi başlatılıyor:', filteredMatches.length, 'maç');
 
       try {
         const matchData = filteredMatches.map(m => ({
           id: m.id,
+          match_uuid: m.match_uuid,
           home_team: m.home.name,
           away_team: m.away.name,
           odd_1: parseFloat(m.odds?.home || '0'),
@@ -414,15 +391,10 @@ export default function Home() {
           time: m.time
         }));
 
-        console.log(`🎚️ Kupon toleransı: ±${smartCouponTolerance}`);
-
         const response = await fetch('/api/smart-coupon', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            matches: matchData,
-            smartCouponTolerance 
-          })
+          body: JSON.stringify({ matches: matchData })
         });
 
         if (response.ok) {
@@ -432,7 +404,7 @@ export default function Home() {
           setSmartRecommendations(data.recommendations || []);
           setAnalyzedCount(data.analyzed_count || 0);
 
-          // Cache'e kaydet (Tarih + Tolerans bazlı)
+          // Cache'e kaydet (seçili tarih ve favori/denge modeli bazlı)
           if (typeof window !== 'undefined') {
             localStorage.setItem(cacheKey, JSON.stringify({
               recommendations: data.recommendations,
@@ -516,11 +488,11 @@ export default function Home() {
       if (aRecommended && !bRecommended) return -1;
       if (!aRecommended && bRecommended) return 1;
       
-      // İkisi de önerilen veya değilse, başarı oranına göre sırala
+      // Önerilerin API'de oluşturulan favori/denge sırasını koru
       if (aRecommended && bRecommended) {
-        const aRate = smartRecommendations.find(r => r.match.id === a.id)?.win_rate || 0;
-        const bRate = smartRecommendations.find(r => r.match.id === b.id)?.win_rate || 0;
-        return bRate - aRate; // Yüksekten düşüğe
+        const aIndex = smartRecommendations.findIndex(r => r.match.id === a.id);
+        const bIndex = smartRecommendations.findIndex(r => r.match.id === b.id);
+        return aIndex - bIndex;
       }
     }
 
@@ -726,7 +698,6 @@ export default function Home() {
               // Önerilen maç mı kontrol et
               const recommendation = smartRecommendations.find(r => r.match.id === match.id);
               const isRecommended = !!recommendation;
-              const recommendedWinRate = recommendation?.win_rate;
               
               // Akıllı canlı tespiti: API'den gelen status VEYA saat kontrolü
               let isLive = match.status.started && !match.status.finished;
@@ -766,7 +737,6 @@ export default function Home() {
                   selectedPrediction={selection?.prediction}
                   isLive={isLive}
                   isRecommended={isRecommended}
-                  recommendedWinRate={recommendedWinRate}
                   recommendation={recommendation}
                 />
               );
@@ -783,7 +753,6 @@ export default function Home() {
                   // Önerilen maç mı kontrol et
                   const recommendation = smartRecommendations.find(r => r.match.id === match.id);
                   const isRecommended = !!recommendation;
-                  const recommendedWinRate = recommendation?.win_rate;
                   
                   // Akıllı canlı tespiti: API'den gelen status VEYA saat kontrolü
                   let isLive = match.status.started && !match.status.finished;
@@ -823,7 +792,6 @@ export default function Home() {
                       selectedPrediction={selection?.prediction}
                       isLive={isLive}
                       isRecommended={isRecommended}
-                      recommendedWinRate={recommendedWinRate}
                       recommendation={recommendation}
                     />
                   );

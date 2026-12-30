@@ -1,338 +1,172 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { getGoalProfileCalculation, type GoalFavorite } from '@/lib/goalFavorite';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+const supabase = createClient(supabaseUrl, supabaseKey);
+
+type MatchInput = {
+  id: number;
+  match_uuid?: string | null;
+  home_team: string;
+  away_team: string;
+  league?: string;
+  time?: string;
+  odd_1: number | string;
+  odd_x: number | string;
+  odd_2: number | string;
+};
+
+type MatchDetail = {
+  match_uuid: string;
+  form_home?: { goals_for?: number | string; goals_against?: number | string; matches?: unknown[] } | null;
+  form_away?: { goals_for?: number | string; goals_against?: number | string; matches?: unknown[] } | null;
+  season_home_attack?: number | string | null;
+  season_home_defense?: number | string | null;
+  season_away_attack?: number | string | null;
+  season_away_defense?: number | string | null;
+};
+
+function numeric(value: unknown): number | null {
+  const parsed = typeof value === 'number' ? value : Number.parseFloat(String(value ?? ''));
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function recentRate(
+  form: MatchDetail['form_home'],
+  key: 'goals_for' | 'goals_against',
+): number | null {
+  const matches = Array.isArray(form?.matches) ? form.matches : [];
+  const sampleSize = Math.min(matches.length, 5);
+  const total = numeric(form?.[key]);
+  if (!sampleSize || total === null || total < 0) return null;
+
+  // The score predictor rounds these recent rates to one decimal before
+  // applying the shared favorite and draw rules.
+  return Number((total / sampleSize).toFixed(1));
+}
+
+function validOdds(value: unknown): number | null {
+  const odds = numeric(value);
+  return odds !== null && odds > 1.01 ? odds : null;
+}
+
+function favoriteLabel(favorite: GoalFavorite, match: MatchInput): string {
+  if (favorite === 'home') return `Ev sahibi favorisi: ${match.home_team}`;
+  if (favorite === 'away') return `Deplasman favorisi: ${match.away_team}`;
+  return 'Dengeli maç: Beraberlik';
+}
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { matches, smartCouponTolerance } = body;
+    const matches = Array.isArray(body?.matches) ? body.matches as MatchInput[] : [];
 
-    console.log('🤖 Akıllı kupon isteği alındı:', matches?.length, 'maç');
-
-    if (!matches || matches.length === 0) {
-      return NextResponse.json(
-        { 
-          success: false, 
-          error: 'Maç listesi boş'
-        },
-        { status: 400 }
-      );
+    if (matches.length === 0) {
+      return NextResponse.json({ success: false, error: 'Maç listesi boş' }, { status: 400 });
     }
 
-    // Tolerans değerini al (kullanıcı ayarlarından veya varsayılan)
-    const tolerance = parseFloat(smartCouponTolerance || '0.015');
-    console.log(`🎚️ Kupon toleransı: ±${tolerance}`);
+    const matchUuids = [...new Set(matches.map((match) => match.match_uuid).filter(
+      (uuid): uuid is string => typeof uuid === 'string' && uuid.length > 0,
+    ))];
+    const detailsByUuid = new Map<string, MatchDetail>();
 
-    const supabase = createClient(supabaseUrl, supabaseKey);
-    
-    const recommendations = [];
-    let analyzedCount = 0;
+    // Read match details directly. score_predictions is intentionally not used:
+    // that table only contains matches which passed the low-goal score filter.
+    for (let start = 0; start < matchUuids.length; start += 100) {
+      const batch = matchUuids.slice(start, start + 100);
+      const { data, error } = await supabase
+        .from('match_details')
+        .select('match_uuid,form_home,form_away,season_home_attack,season_home_defense,season_away_attack,season_away_defense')
+        .in('match_uuid', batch);
 
-    // Her maçı analiz et
-    for (const match of matches) {
-      try {
-        const odd1 = parseFloat(match.odd_1 || 0);
-        const oddX = parseFloat(match.odd_x || 0);
-        const odd2 = parseFloat(match.odd_2 || 0);
+      if (error) {
+        console.error('Akıllı kupon maç detayları alınamadı:', error);
+        return NextResponse.json({ success: false, error: 'Maç detayları alınamadı' }, { status: 500 });
+      }
 
-        if (odd1 <= 0 || oddX <= 0 || odd2 <= 0) continue;
-
-        analyzedCount++;
-
-        // Supabase'den benzer oranlı tarihi maçları çek (kullanıcı toleransı)
-        const { data: historicalMatches, error } = await supabase
-          .from('matches')
-          .select('*')
-          .gte('odd_1', odd1 - tolerance)
-          .lte('odd_1', odd1 + tolerance)
-          .gte('odd_x', oddX - tolerance)
-          .lte('odd_x', oddX + tolerance)
-          .gte('odd_2', odd2 - tolerance)
-          .lte('odd_2', odd2 + tolerance)
-          .not('score', 'is', null)
-          .limit(100);
-
-        if (error || !historicalMatches || historicalMatches.length === 0) {
-          continue;
-        }
-
-        // İstatistikleri hesapla - GENİŞLETİLMİŞ ANALİZ
-        const stats = {
-          // Maç Sonucu
-          homeWins: 0,
-          draws: 0,
-          awayWins: 0,
-          
-          // Karşılıklı Gol
-          ggYes: 0,
-          ggNo: 0,
-          
-          // Alt/Üst
-          over_05: 0,
-          over_15: 0,
-          over_25: 0,
-          over_35: 0,
-          over_45: 0,
-          
-          // İlk Yarı Alt/Üst
-          ht_over_05: 0,
-          ht_over_15: 0,
-          ht_over_25: 0,
-          
-          // İlk Yarı KG
-          ht_gg_yes: 0,
-          ht_gg_no: 0,
-          
-          // İlk Yarı Sonuç
-          ht_home_wins: 0,
-          ht_draws: 0,
-          ht_away_wins: 0,
-          
-          // Tek/Çift
-          odd_goals: 0,
-          even_goals: 0,
-          
-          // Toplam
-          totalValid: 0,
-          totalWithHalfTime: 0
-        };
-
-        for (const hMatch of historicalMatches) {
-          const score = hMatch.score?.trim();
-          if (!score || !score.includes('-')) continue;
-
-          const parts = score.split('-');
-          if (parts.length !== 2) continue;
-
-          const homeScore = parseInt(parts[0].trim());
-          const awayScore = parseInt(parts[1].trim());
-
-          if (isNaN(homeScore) || isNaN(awayScore)) continue;
-
-          stats.totalValid++;
-          const totalGoals = homeScore + awayScore;
-
-          // Maç sonucu
-          if (homeScore > awayScore) stats.homeWins++;
-          else if (homeScore === awayScore) stats.draws++;
-          else stats.awayWins++;
-
-          // Karşılıklı gol
-          if (homeScore > 0 && awayScore > 0) stats.ggYes++;
-          else stats.ggNo++;
-          
-          // Alt/Üst
-          if (totalGoals > 0.5) stats.over_05++;
-          if (totalGoals > 1.5) stats.over_15++;
-          if (totalGoals > 2.5) stats.over_25++;
-          if (totalGoals > 3.5) stats.over_35++;
-          if (totalGoals > 4.5) stats.over_45++;
-          
-          // Tek/Çift
-          if (totalGoals % 2 === 1) stats.odd_goals++;
-          else stats.even_goals++;
-          
-          // İlk yarı analizi
-          const halfScore = hMatch.half_score?.trim();
-          if (halfScore && halfScore.includes('-')) {
-            const htParts = halfScore.split('-');
-            if (htParts.length === 2) {
-              const htHome = parseInt(htParts[0].trim());
-              const htAway = parseInt(htParts[1].trim());
-              
-              if (!isNaN(htHome) && !isNaN(htAway)) {
-                stats.totalWithHalfTime++;
-                const htTotal = htHome + htAway;
-                
-                // İlk yarı sonuç
-                if (htHome > htAway) stats.ht_home_wins++;
-                else if (htHome === htAway) stats.ht_draws++;
-                else stats.ht_away_wins++;
-                
-                // İlk yarı alt/üst
-                if (htTotal > 0.5) stats.ht_over_05++;
-                if (htTotal > 1.5) stats.ht_over_15++;
-                if (htTotal > 2.5) stats.ht_over_25++;
-                
-                // İlk yarı KG
-                if (htHome > 0 && htAway > 0) stats.ht_gg_yes++;
-                else stats.ht_gg_no++;
-              }
-            }
-          }
-        }
-
-        if (stats.totalValid === 0) continue;
-
-        // ANA ÖNERİ: Sadece Maç Sonucu (MS1, MSX, MS2)
-        const msResults = {
-          'MS1': { count: stats.homeWins, odds: odd1 },
-          'MSX': { count: stats.draws, odds: oddX },
-          'MS2': { count: stats.awayWins, odds: odd2 }
-        };
-
-        const bestMS = Object.entries(msResults).reduce((best, [type, data]) => 
-          data.count > best[1].count ? [type, data] : best
-        );
-
-        const [msType, msData] = bestMS as [string, { count: number; odds: number }];
-        const msWinRate = (msData.count / stats.totalValid) * 100;
-
-        // Filtreleme kriterleri
-        const MIN_WIN_RATE = 75;
-        const MIN_MATCHES = 3;
-        const MIN_ODDS = 1.30;
-
-        if (
-          msWinRate >= MIN_WIN_RATE && 
-          stats.totalValid >= MIN_MATCHES &&
-          msData.odds >= MIN_ODDS
-        ) {
-          // EK BİLGİLER: Diğer seçeneklerin istatistikleri
-          const additionalInsights = [];
-
-          // KG Var
-          const ggYesRate = (stats.ggYes / stats.totalValid) * 100;
-          if (ggYesRate >= 75) {
-            additionalInsights.push({
-              type: 'GG_YES',
-              label: '⚽ Karşılıklı Gol Var',
-              rate: Math.round(ggYesRate * 10) / 10,
-              count: stats.ggYes,
-              total: stats.totalValid
-            });
-          }
-
-          // KG Yok
-          const ggNoRate = (stats.ggNo / stats.totalValid) * 100;
-          if (ggNoRate >= 75) {
-            additionalInsights.push({
-              type: 'GG_NO',
-              label: '🚫 Karşılıklı Gol Yok',
-              rate: Math.round(ggNoRate * 10) / 10,
-              count: stats.ggNo,
-              total: stats.totalValid
-            });
-          }
-
-          // 2.5 Üst
-          const over25Rate = (stats.over_25 / stats.totalValid) * 100;
-          if (over25Rate >= 75) {
-            additionalInsights.push({
-              type: 'OVER_25',
-              label: '📈 2.5 Üst',
-              rate: Math.round(over25Rate * 10) / 10,
-              count: stats.over_25,
-              total: stats.totalValid
-            });
-          }
-
-          // 3.5 Üst
-          const over35Rate = (stats.over_35 / stats.totalValid) * 100;
-          if (over35Rate >= 75) {
-            additionalInsights.push({
-              type: 'OVER_35',
-              label: '📈 3.5 Üst',
-              rate: Math.round(over35Rate * 10) / 10,
-              count: stats.over_35,
-              total: stats.totalValid
-            });
-          }
-
-          // İlk Yarı 0.5 Üst
-          if (stats.totalWithHalfTime >= 3) {
-            const htOver05Rate = (stats.ht_over_05 / stats.totalWithHalfTime) * 100;
-            if (htOver05Rate >= 75) {
-              additionalInsights.push({
-                type: 'HT_OVER_05',
-                label: '🕐 İlk Yarı 0.5 Üst',
-                rate: Math.round(htOver05Rate * 10) / 10,
-                count: stats.ht_over_05,
-                total: stats.totalWithHalfTime
-              });
-            }
-          }
-
-          // İlk Yarı 1.5 Üst
-          if (stats.totalWithHalfTime >= 3) {
-            const htOver15Rate = (stats.ht_over_15 / stats.totalWithHalfTime) * 100;
-            if (htOver15Rate >= 75) {
-              additionalInsights.push({
-                type: 'HT_OVER_15',
-                label: '🕐 İlk Yarı 1.5 Üst',
-                rate: Math.round(htOver15Rate * 10) / 10,
-                count: stats.ht_over_15,
-                total: stats.totalWithHalfTime
-              });
-            }
-          }
-
-          // İlk Yarı KG Var
-          if (stats.totalWithHalfTime >= 3) {
-            const htGGRate = (stats.ht_gg_yes / stats.totalWithHalfTime) * 100;
-            if (htGGRate >= 75) {
-              additionalInsights.push({
-                type: 'HT_GG_YES',
-                label: '🕐⚽ İlk Yarı KG Var',
-                rate: Math.round(htGGRate * 10) / 10,
-                count: stats.ht_gg_yes,
-                total: stats.totalWithHalfTime
-              });
-            }
-          }
-
-          recommendations.push({
-            match,
-            exact_matches: historicalMatches.length,
-            total_analyzed: stats.totalValid,
-            win_rate: Math.round(msWinRate * 10) / 10,
-            recommendation: msType,
-            recommended_odds: msData.odds,
-            statistics: {
-              home_wins: stats.homeWins,
-              draws: stats.draws,
-              away_wins: stats.awayWins,
-              gg_yes: stats.ggYes,
-              gg_no: stats.ggNo,
-              over_25: stats.over_25,
-              over_35: stats.over_35
-            },
-            additional_insights: additionalInsights
-          });
-
-          console.log(`✅ Öneri: ${match.home_team} vs ${match.away_team} - ${msType} (${msWinRate.toFixed(1)}% | ${msData.odds} | ${stats.totalValid} maç) + ${additionalInsights.length} ek bilgi`);
-        } else {
-          console.log(`⏭️ Reddedildi: ${match.home_team} vs ${match.away_team} - MS Kriter: Win=${msWinRate.toFixed(1)}%, Maç=${stats.totalValid}, Oran=${msData.odds}`);
-        }
-      } catch (matchError) {
-        console.error('⚠️ Maç analiz hatası:', matchError);
-        continue;
+      for (const detail of (data || []) as MatchDetail[]) {
+        detailsByUuid.set(detail.match_uuid, detail);
       }
     }
 
-    // Kazanma oranına göre sırala
-    recommendations.sort((a, b) => b.win_rate - a.win_rate);
+    let analyzedCount = 0;
+    const recommendations = [];
 
-    console.log(`🎯 Analiz tamamlandı: ${analyzedCount} maç, ${recommendations.length} öneri`);
+    for (const match of matches) {
+      const detail = match.match_uuid ? detailsByUuid.get(match.match_uuid) : undefined;
+      if (!detail) continue;
+
+      const homeAttack = recentRate(detail.form_home, 'goals_for');
+      const homeDefense = recentRate(detail.form_home, 'goals_against');
+      const awayAttack = recentRate(detail.form_away, 'goals_for');
+      const awayDefense = recentRate(detail.form_away, 'goals_against');
+      if (homeAttack === null || homeDefense === null || awayAttack === null || awayDefense === null) continue;
+
+      const calculation = getGoalProfileCalculation({
+        home_attack: homeAttack,
+        home_defense: homeDefense,
+        away_attack: awayAttack,
+        away_defense: awayDefense,
+        season_home_attack: numeric(detail.season_home_attack),
+        season_home_defense: numeric(detail.season_home_defense),
+        season_away_attack: numeric(detail.season_away_attack),
+        season_away_defense: numeric(detail.season_away_defense),
+      });
+      if (!calculation) continue;
+      analyzedCount += 1;
+
+      const recommendation = calculation.favorite === 'home'
+        ? 'MS1'
+        : calculation.favorite === 'away'
+          ? 'MS2'
+          : 'MSX';
+      const recommendedOdds = validOdds(
+        recommendation === 'MS1' ? match.odd_1
+          : recommendation === 'MS2' ? match.odd_2
+            : match.odd_x,
+      );
+
+      // Keep only picks that have a real market price available. This does not
+      // affect the favorite/draw decision or add any goal-total criterion.
+      if (recommendedOdds === null) continue;
+
+      const modelGap = Number(Math.abs(calculation.homeExpectedGoal - calculation.awayExpectedGoal).toFixed(2));
+      recommendations.push({
+        match,
+        recommendation,
+        selection_type: calculation.favorite === 'draw' ? 'balanced' : 'favorite',
+        selection_label: favoriteLabel(calculation.favorite, match),
+        recommended_odds: recommendedOdds,
+        home_expected_goal: Number(calculation.homeExpectedGoal.toFixed(2)),
+        away_expected_goal: Number(calculation.awayExpectedGoal.toFixed(2)),
+        model_gap: modelGap,
+        profile: {
+          home_attack: Number(calculation.selectedHomeAttack.toFixed(2)),
+          away_attack: Number(calculation.selectedAwayAttack.toFixed(2)),
+          home_conceded: Number(calculation.selectedHomeConceded.toFixed(2)),
+          away_conceded: Number(calculation.selectedAwayConceded.toFixed(2)),
+        },
+      });
+    }
+
+    recommendations.sort((a, b) => {
+      if (a.selection_type !== b.selection_type) return a.selection_type === 'favorite' ? -1 : 1;
+      return a.selection_type === 'balanced' ? a.model_gap - b.model_gap : b.model_gap - a.model_gap;
+    });
 
     return NextResponse.json({
       success: true,
       analyzed_count: analyzedCount,
       recommended_count: recommendations.length,
-      recommendations
+      recommendations,
     });
-
   } catch (error) {
-    console.error('❌ API hatası:', error);
+    console.error('Akıllı kupon API hatası:', error);
     return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Sunucu hatası',
-        details: error instanceof Error ? error.message : 'Bilinmeyen hata'
-      },
-      { status: 500 }
+      { success: false, error: 'Sunucu hatası' },
+      { status: 500 },
     );
   }
 }

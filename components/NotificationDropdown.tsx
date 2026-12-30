@@ -77,10 +77,10 @@ export default function NotificationDropdown({
                     <p className="text-white font-bold text-sm mb-0.5">BetSmart Sizin İçin</p>
                     <div className="flex items-baseline gap-1.5">
                       <span className="text-[#00E99A] text-lg font-bold leading-none">{recommendedCount}</span>
-                      <span className="text-white text-sm font-semibold">Yüksek Başarı Bulundu</span>
+                      <span className="text-white text-sm font-semibold">Önerilen maç</span>
                     </div>
                     <div className="inline-block bg-[#00E99A]/20 border border-[#00E99A]/40 rounded px-2 py-0.5 mt-1.5">
-                      <span className="text-[#00E99A] text-[10px] font-semibold">+%75 kazanç potansiyeli</span>
+                      <span className="text-[#00E99A] text-[10px] font-semibold">Favori ve dengeli maç kurallarıyla</span>
                     </div>
                   </div>
                 </div>
@@ -99,7 +99,7 @@ export default function NotificationDropdown({
           ) : (
             <div className="text-center py-4">
               <p className="text-[#A5A5C5] text-sm">{formatDate(selectedDate)} - {totalMatches} maç var</p>
-              <p className="text-[#A5A5C5] text-xs mt-1">Yüksek başarılı öneri bulunamadı</p>
+              <p className="text-[#A5A5C5] text-xs mt-1">Favori veya dengeli maç önerisi bulunamadı</p>
             </div>
           )}
         </div>

@@ -7,7 +7,6 @@ export default function Settings() {
   // Tolerans ayarları - localStorage'dan yükle
   const [exactTolerance, setExactTolerance] = useState(0.01);
   const [similarTolerance, setSimilarTolerance] = useState(0.02);
-  const [smartCouponTolerance, setSmartCouponTolerance] = useState(0.05);
   const [hasChanges, setHasChanges] = useState(false);
 
   // Component mount olduğunda localStorage'dan yükle
@@ -15,22 +14,17 @@ export default function Settings() {
     if (typeof window !== 'undefined') {
       const storedExact = localStorage.getItem('exactTolerance');
       const storedSimilar = localStorage.getItem('similarTolerance');
-      const storedSmartCoupon = localStorage.getItem('smartCouponTolerance');
-      
       if (storedExact) setExactTolerance(parseFloat(storedExact));
       if (storedSimilar) setSimilarTolerance(parseFloat(storedSimilar));
-      if (storedSmartCoupon) setSmartCouponTolerance(parseFloat(storedSmartCoupon));
     }
   }, []);
 
   // Tolerans değiştiğinde
-  const handleToleranceChange = (type: 'exact' | 'similar' | 'smartCoupon', value: number) => {
+  const handleToleranceChange = (type: 'exact' | 'similar', value: number) => {
     if (type === 'exact') {
       setExactTolerance(value);
     } else if (type === 'similar') {
       setSimilarTolerance(value);
-    } else {
-      setSmartCouponTolerance(value);
     }
     setHasChanges(true);
   };
@@ -39,7 +33,6 @@ export default function Settings() {
   const resetToDefaults = () => {
     setExactTolerance(0.01);
     setSimilarTolerance(0.02);
-    setSmartCouponTolerance(0.05); // Default: ±5% (Dengeli)
     setHasChanges(true);
   };
 
@@ -48,12 +41,14 @@ export default function Settings() {
     if (typeof window !== 'undefined') {
       localStorage.setItem('exactTolerance', exactTolerance.toString());
       localStorage.setItem('similarTolerance', similarTolerance.toString());
-      localStorage.setItem('smartCouponTolerance', smartCouponTolerance.toString());
       setHasChanges(false);
       
       // Cache'i sil - yeni toleransla analiz yapılsın
       localStorage.removeItem('lastAnalysisTime');
       localStorage.removeItem('cachedAnalysisResults');
+      Object.keys(localStorage)
+        .filter((key) => key.startsWith('smartAnalysis_'))
+        .forEach((key) => localStorage.removeItem(key));
       console.log('🗑️ Cache temizlendi, yeni analiz tetiklenecek');
       
       // Yeniden analiz tetikle
@@ -152,81 +147,10 @@ export default function Settings() {
                 </div>
               </div>
 
-              {/* Akıllı Kupon Toleransı - 3 Seçenek */}
-              <div>
-                <div className="mb-3">
-                  <h3 className="text-sm font-bold text-text-primary">Kupon Öneri Toleransı</h3>
-                  <p className="text-xs text-text-secondary mt-1">Akıllı kupon önerileri için hassasiyet</p>
-                </div>
-                
-                {/* 3 Buton Seçeneği */}
-                <div className="grid grid-cols-3 gap-3">
-                  {/* Düşük - Çok Seçici */}
-                  <button
-                    onClick={() => handleToleranceChange('smartCoupon', 0.01)}
-                    className={`p-4 rounded-xl border-2 transition-all ${
-                      smartCouponTolerance === 0.01
-                        ? 'border-[#A04BFF] bg-[#A04BFF]/10'
-                        : 'border-border-color bg-bg-card-secondary hover:border-[#A04BFF]/50'
-                    }`}
-                  >
-                    <div className="text-center">
-                      <div className={`text-2xl font-bold mb-1 ${
-                        smartCouponTolerance === 0.01 ? 'text-[#A04BFF]' : 'text-text-primary'
-                      }`}>
-                        ±1%
-                      </div>
-                      <div className="text-xs text-text-secondary">Çok Seçici</div>
-                      <div className="text-xs text-text-muted mt-1">Az ama kesin</div>
-                    </div>
-                  </button>
-
-                  {/* Orta - Dengeli */}
-                  <button
-                    onClick={() => handleToleranceChange('smartCoupon', 0.05)}
-                    className={`p-4 rounded-xl border-2 transition-all ${
-                      smartCouponTolerance === 0.05
-                        ? 'border-[#A04BFF] bg-[#A04BFF]/10'
-                        : 'border-border-color bg-bg-card-secondary hover:border-[#A04BFF]/50'
-                    }`}
-                  >
-                    <div className="text-center">
-                      <div className={`text-2xl font-bold mb-1 ${
-                        smartCouponTolerance === 0.05 ? 'text-[#A04BFF]' : 'text-text-primary'
-                      }`}>
-                        ±5%
-                      </div>
-                      <div className="text-xs text-text-secondary">Dengeli</div>
-                      <div className="text-xs text-text-muted mt-1">Önerilen</div>
-                    </div>
-                  </button>
-
-                  {/* Yüksek - Geniş */}
-                  <button
-                    onClick={() => handleToleranceChange('smartCoupon', 0.10)}
-                    className={`p-4 rounded-xl border-2 transition-all ${
-                      smartCouponTolerance === 0.10
-                        ? 'border-[#A04BFF] bg-[#A04BFF]/10'
-                        : 'border-border-color bg-bg-card-secondary hover:border-[#A04BFF]/50'
-                    }`}
-                  >
-                    <div className="text-center">
-                      <div className={`text-2xl font-bold mb-1 ${
-                        smartCouponTolerance === 0.10 ? 'text-[#A04BFF]' : 'text-text-primary'
-                      }`}>
-                        ±10%
-                      </div>
-                      <div className="text-xs text-text-secondary">Geniş</div>
-                      <div className="text-xs text-text-muted mt-1">Çok öneri</div>
-                    </div>
-                  </button>
-                </div>
-              </div>
-
               {/* Info Box */}
               <div className="bg-accent-primary/5 border border-accent-primary/20 rounded-xl p-4">
                 <p className="text-xs text-text-secondary">
-                  <span className="font-bold text-accent-primary">💡 İpucu:</span> Düşük tolerans daha az ama kesin sonuç verir. Yüksek tolerans daha fazla ama çeşitli sonuç verir.
+                  <span className="font-bold text-accent-primary">💡 Bilgi:</span> Bu ayarlar oran analizindeki tam ve benzer eşleşmeleri etkiler. Akıllı kupon, skor tahmini sayfasındaki favori ve beraberlik kurallarını kullanır.
                 </p>
               </div>
 

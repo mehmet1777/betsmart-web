@@ -11,6 +11,15 @@ interface OddsChange {
   detected_at: string;
 }
 
+interface MatchRecommendationDetails {
+  recommendation: 'MS1' | 'MSX' | 'MS2';
+  selection_type: 'favorite' | 'balanced';
+  recommended_odds: number;
+  home_expected_goal: number;
+  away_expected_goal: number;
+  model_gap: number;
+}
+
 interface MatchCardProps {
   match: Match;
   leagueName: string;
@@ -19,11 +28,10 @@ interface MatchCardProps {
   selectedPrediction?: BetSelection['prediction'];
   isLive?: boolean;
   isRecommended?: boolean;
-  recommendedWinRate?: number;
-  recommendation?: any; // Tam recommendation objesi
+  recommendation?: MatchRecommendationDetails;
 }
 
-export default function MatchCard({ match, leagueName, leagueIcon, onSelect, selectedPrediction, isLive, isRecommended, recommendedWinRate, recommendation }: MatchCardProps) {
+export default function MatchCard({ match, leagueName, leagueIcon, onSelect, selectedPrediction, isLive, isRecommended, recommendation }: MatchCardProps) {
   const [showAnalysis, setShowAnalysis] = useState(false);
   const [latestChange, setLatestChange] = useState<OddsChange | null>(null);
   const [showRecommendationTooltip, setShowRecommendationTooltip] = useState(false);
@@ -207,49 +215,38 @@ export default function MatchCard({ match, leagueName, leagueIcon, onSelect, sel
                   </button>
                 </div>
                 
-                {/* Ana Öneri */}
-                <div className="bg-[#0f0f1e] rounded-lg p-3 mb-3 border border-[#8B5CF6]/30">
-                  <p className="text-[#A5A5C5] text-[10px] mb-1">📌 Ana Öneri</p>
-                  <div className="flex items-center justify-between">
-                    <span className="text-white font-bold">
-                      {recommendation?.recommendation === 'MS1' ? 'Ev Sahibi' : 
-                       recommendation?.recommendation === 'MSX' ? 'Beraberlik' : 
-                       recommendation?.recommendation === 'MS2' ? 'Deplasman' : 
-                       recommendation?.recommendation}
+                <div className="mb-3 rounded-lg border border-[#8B5CF6]/30 bg-[#0f0f1e] p-3">
+                  <p className="mb-1 text-[10px] text-[#A5A5C5]">📌 Sistem seçimi</p>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-bold text-white">
+                      {recommendation?.recommendation === 'MS1' ? 'Ev sahibi kazanır' :
+                        recommendation?.recommendation === 'MSX' ? 'Beraberlik' :
+                          recommendation?.recommendation === 'MS2' ? 'Deplasman kazanır' : recommendation?.recommendation}
                     </span>
-                    <span className="text-[#00E99A] text-xl font-black">%{recommendation?.win_rate}</span>
+                    <span className={`shrink-0 rounded-full border px-2 py-1 text-[10px] font-bold ${
+                      recommendation?.selection_type === 'balanced'
+                        ? 'border-amber-400/30 bg-amber-400/10 text-amber-300'
+                        : 'border-sky-400/30 bg-sky-400/10 text-sky-300'
+                    }`}>
+                      {recommendation?.selection_type === 'balanced' ? 'Dengeli maç' : 'Favori'}
+                    </span>
                   </div>
-                  <div className="text-[#A5A5C5] text-[10px] mt-1">
-                    Oran: {recommendation?.recommended_odds?.toFixed(2)}
-                  </div>
-                </div>
-                
-                {/* İstatistikler */}
-                <div className="bg-[#0f0f1e] rounded-lg p-2.5 mb-3 border border-[#8B5CF6]/20">
-                  <p className="text-[#A5A5C5] text-[10px] mb-2">📊 {recommendation?.exact_matches} benzer maç</p>
-                  <div className="flex items-center justify-between text-[10px]">
-                    <div className="flex gap-2">
-                      <span className="text-[#00E99A]">🏠 {recommendation?.statistics.home_wins}</span>
-                      <span className="text-[#F59E0B]">🤝 {recommendation?.statistics.draws}</span>
-                      <span className="text-[#3B82F6]">✈️ {recommendation?.statistics.away_wins}</span>
-                    </div>
+                  <div className="mt-1 text-[10px] text-[#A5A5C5]">
+                    Maç oranı: {recommendation?.recommended_odds?.toFixed(2)}
                   </div>
                 </div>
-                
-                {/* Alternatifler */}
-                {recommendation?.additional_insights && recommendation.additional_insights.length > 0 && (
-                  <div>
-                    <p className="text-[#A5A5C5] text-[10px] mb-2">💡 Ek Öneriler</p>
-                    <div className="space-y-1.5">
-                      {recommendation.additional_insights.slice(0, 3).map((alt: any, idx: number) => (
-                        <div key={idx} className="flex items-center justify-between text-[10px] bg-[#0f0f1e] rounded p-2">
-                          <span className="text-white">{alt.label}</span>
-                          <span className="text-[#00E99A] font-bold">%{alt.rate}</span>
-                        </div>
-                      ))}
-                    </div>
+
+                <div className="rounded-lg border border-[#8B5CF6]/20 bg-[#0f0f1e] p-2.5">
+                  <p className="mb-2 text-[10px] text-[#A5A5C5]">Kurala göre gol profili</p>
+                  <div className="grid grid-cols-3 gap-2 text-[10px]">
+                    <div><span className="block text-[#77758B]">Ev sahibi</span><b className="text-white">{recommendation?.home_expected_goal?.toFixed(2)}</b></div>
+                    <div><span className="block text-[#77758B]">Deplasman</span><b className="text-white">{recommendation?.away_expected_goal?.toFixed(2)}</b></div>
+                    <div><span className="block text-[#77758B]">Fark</span><b className="text-white">{recommendation?.model_gap?.toFixed(2)}</b></div>
                   </div>
-                )}
+                  <p className="mt-2 text-[9px] leading-relaxed text-[#77758B]">
+                    Toplam gol eşiği kullanılmadan skor tahmini sayfasındaki favori ve beraberlik kuralları uygulandı.
+                  </p>
+                </div>
               </div>
             </div>
           </div>
@@ -272,7 +269,6 @@ export default function MatchCard({ match, leagueName, leagueIcon, onSelect, sel
             >
               <span>⭐</span>
               <span>Önerilen</span>
-              {recommendedWinRate && <span className="text-[#FFD700]">%{recommendedWinRate}</span>}
             </button>
           </div>
         )}
