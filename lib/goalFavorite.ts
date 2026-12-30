@@ -1,5 +1,16 @@
 export type GoalFavorite = 'home' | 'away' | 'draw';
 
+export type GoalProfileCalculation = {
+  selectedHomeAttack: number;
+  selectedAwayAttack: number;
+  selectedHomeConceded: number;
+  selectedAwayConceded: number;
+  defenceGap: number;
+  homeExpectedGoal: number;
+  awayExpectedGoal: number;
+  favorite: GoalFavorite;
+};
+
 type GoalProfile = {
   home_attack?: number | null;
   home_defense?: number | null;
@@ -14,8 +25,8 @@ type GoalProfile = {
 const DRAW_PRESSURE_GAP = 0.3;
 const AWAY_ATTACK_SEASON_PULL_GAP = 0.2;
 
-// Keep the live badge aligned with backend/score_prediction_analyzer.py.
-export function getGoalFavorite(profile: GoalProfile): GoalFavorite | null {
+// Keep the live badge and visible calculation aligned with backend/score_prediction_analyzer.py.
+export function getGoalProfileCalculation(profile: GoalProfile): GoalProfileCalculation | null {
   const form = [profile.home_attack, profile.home_defense, profile.away_attack, profile.away_defense];
   const season = [profile.season_home_attack, profile.season_home_defense,
     profile.season_away_attack, profile.season_away_defense];
@@ -54,6 +65,21 @@ export function getGoalFavorite(profile: GoalProfile): GoalFavorite | null {
   const adjustedHome = Math.max(0, homeAttack + defenceGap);
   const adjustedAway = Math.max(0, awayAttack - defenceGap);
   const adjustedGap = adjustedHome - adjustedAway;
-  if (Math.abs(adjustedGap) <= DRAW_PRESSURE_GAP + 1e-9) return 'draw';
-  return adjustedGap > 0 ? 'home' : 'away';
+  const favorite: GoalFavorite = Math.abs(adjustedGap) <= DRAW_PRESSURE_GAP + 1e-9
+    ? 'draw'
+    : adjustedGap > 0 ? 'home' : 'away';
+  return {
+    selectedHomeAttack: homeAttack,
+    selectedAwayAttack: awayAttack,
+    selectedHomeConceded: homeConceded,
+    selectedAwayConceded: awayConceded,
+    defenceGap,
+    homeExpectedGoal: adjustedHome,
+    awayExpectedGoal: adjustedAway,
+    favorite,
+  };
+}
+
+export function getGoalFavorite(profile: GoalProfile): GoalFavorite | null {
+  return getGoalProfileCalculation(profile)?.favorite ?? null;
 }
