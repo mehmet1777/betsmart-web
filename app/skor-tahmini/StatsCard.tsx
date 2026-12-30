@@ -37,7 +37,8 @@ interface StatsCardProps {
 const formatGoals = (value?: number) =>
   value == null ? '—' : value.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-function rateSourceText(source: 'recent' | 'season' | 'blend', recent?: number, season?: number) {
+function rateSourceText(source: 'recent' | 'season' | 'blend' | 'attack-offset', recent?: number, season?: number, attackOffset = 0) {
+  if (source === 'attack-offset') return `atma farkı −${formatGoals(attackOffset)}`;
   if (source === 'blend' && recent != null && season != null) {
     return `(${formatGoals(recent)} son 5 + ${formatGoals(season)} sezon) ÷ 2`;
   }
@@ -294,7 +295,7 @@ export default function StatsCard({
                 <GoalRate label="Yediği" value={goalCalculation?.selectedHomeConceded ?? homeDefense} tone="defence" />
               </div>
               <div className="mt-1 border-t border-white/[0.06] pt-1.5 text-[8px] leading-snug text-slate-500">
-                Attığı: {rateSourceText(goalCalculation?.homeAttackSource ?? 'recent', homeAttack, seasonHomeAttack)} · Yediği: {rateSourceText(homeConcededSource, homeDefense, seasonHomeDefense)}
+                Attığı: {rateSourceText(goalCalculation?.homeAttackSource ?? 'recent', homeAttack, seasonHomeAttack)} · Yediği: {rateSourceText(homeConcededSource, homeDefense, seasonHomeDefense, goalCalculation?.homeConcededAttackOffset)}
               </div>
             </div>
             <div className="rounded-xl border border-violet-400/15 bg-violet-500/[0.06] p-2.5">
@@ -307,7 +308,7 @@ export default function StatsCard({
                 <GoalRate label="Yediği" value={goalCalculation?.selectedAwayConceded ?? awayDefense} tone="defence" />
               </div>
               <div className="mt-1 border-t border-white/[0.06] pt-1.5 text-[8px] leading-snug text-slate-500">
-                Attığı: {rateSourceText(goalCalculation?.awayAttackSource ?? 'recent', awayAttack, seasonAwayAttack)} · Yediği: {rateSourceText(awayConcededSource, awayDefense, seasonAwayDefense)}
+                Attığı: {rateSourceText(goalCalculation?.awayAttackSource ?? 'recent', awayAttack, seasonAwayAttack)} · Yediği: {rateSourceText(awayConcededSource, awayDefense, seasonAwayDefense, goalCalculation?.awayConcededAttackOffset)}
               </div>
             </div>
           </div>

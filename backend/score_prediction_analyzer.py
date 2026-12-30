@@ -285,16 +285,44 @@ def calculate_goal_profile(prediction, season_stats=None):
             away_conceded = (away_conceded + away_support) / 2
             away_conceded_source = "blend"
 
-    # Positive gap means the away side concedes more, so the defensive edge
-    # transfers to the home attack. Negative gap reverses the adjustment.
-    defence_gap = away_conceded - home_conceded
-    adjusted_home = max(0.0, home_attack + defence_gap)
-    adjusted_away = max(0.0, away_attack - defence_gap)
-    adjusted_gap = adjusted_home - adjusted_away
+    def adjusted_expectations():
+        # Positive gap means the away side concedes more, so the defensive edge
+        # transfers to the home attack. Negative gap reverses the adjustment.
+        gap = away_conceded - home_conceded
+        home_value = max(0.0, home_attack + gap)
+        away_value = max(0.0, away_attack - gap)
+        return gap, home_value, away_value, home_value - away_value
+
+    defence_gap, adjusted_home, adjusted_away, adjusted_gap = adjusted_expectations()
     favorite = (
         "draw" if abs(adjusted_gap) <= DRAW_PRESSURE_GAP + 1e-9
         else "home" if adjusted_gap > 0 else "away"
     )
+
+    # Keep the current defence-weighted candidate, then temper a defensive-only
+    # favourite with the opposing side's attack edge. Example: if away is the
+    # candidate but home attack is 0.30 higher, subtract 0.30 from home conceded
+    # before the final threshold check.
+    home_conceded_attack_offset = 0.0
+    away_conceded_attack_offset = 0.0
+    attack_gap = home_attack - away_attack
+    if favorite == "away" and attack_gap >= DRAW_PRESSURE_GAP - 1e-9:
+        previous_home_conceded = home_conceded
+        home_conceded = max(0.0, home_conceded - attack_gap)
+        home_conceded_attack_offset = previous_home_conceded - home_conceded
+        home_conceded_source = "attack-offset"
+    elif favorite == "home" and attack_gap <= -DRAW_PRESSURE_GAP + 1e-9:
+        previous_away_conceded = away_conceded
+        away_conceded = max(0.0, away_conceded + attack_gap)
+        away_conceded_attack_offset = previous_away_conceded - away_conceded
+        away_conceded_source = "attack-offset"
+
+    if home_conceded_attack_offset > 0 or away_conceded_attack_offset > 0:
+        defence_gap, adjusted_home, adjusted_away, adjusted_gap = adjusted_expectations()
+        favorite = (
+            "draw" if abs(adjusted_gap) <= DRAW_PRESSURE_GAP + 1e-9
+            else "home" if adjusted_gap > 0 else "away"
+        )
     return {
         "selected_home_attack": home_attack,
         "selected_away_attack": away_attack,
@@ -304,6 +332,8 @@ def calculate_goal_profile(prediction, season_stats=None):
         "selected_away_conceded": away_conceded,
         "home_conceded_source": home_conceded_source,
         "away_conceded_source": away_conceded_source,
+        "home_conceded_attack_offset": home_conceded_attack_offset,
+        "away_conceded_attack_offset": away_conceded_attack_offset,
         "defence_gap": defence_gap,
         "home_expected_goal": adjusted_home,
         "away_expected_goal": adjusted_away,

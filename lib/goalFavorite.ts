@@ -7,8 +7,10 @@ export type GoalProfileCalculation = {
   awayAttackSource: 'recent' | 'season' | 'blend';
   selectedHomeConceded: number;
   selectedAwayConceded: number;
-  homeConcededSource: 'recent' | 'season' | 'blend';
-  awayConcededSource: 'recent' | 'season' | 'blend';
+  homeConcededSource: 'recent' | 'season' | 'blend' | 'attack-offset';
+  awayConcededSource: 'recent' | 'season' | 'blend' | 'attack-offset';
+  homeConcededAttackOffset: number;
+  awayConcededAttackOffset: number;
   defenceGap: number;
   homeExpectedGoal: number;
   awayExpectedGoal: number;
@@ -105,10 +107,35 @@ export function getGoalProfileCalculation(profile: GoalProfile): GoalProfileCalc
   const defenceGap = awayConceded - homeConceded;
   const adjustedHome = Math.max(0, homeAttack + defenceGap);
   const adjustedAway = Math.max(0, awayAttack - defenceGap);
-  const adjustedGap = adjustedHome - adjustedAway;
-  const favorite: GoalFavorite = Math.abs(adjustedGap) <= DRAW_PRESSURE_GAP + 1e-9
+  let adjustedGap = adjustedHome - adjustedAway;
+  let favorite: GoalFavorite = Math.abs(adjustedGap) <= DRAW_PRESSURE_GAP + 1e-9
     ? 'draw'
     : adjustedGap > 0 ? 'home' : 'away';
+
+  let homeConcededAttackOffset = 0;
+  let awayConcededAttackOffset = 0;
+  const attackGap = homeAttack - awayAttack;
+  if (favorite === 'away' && attackGap >= DRAW_PRESSURE_GAP - 1e-9) {
+    const previousHomeConceded = homeConceded;
+    homeConceded = Math.max(0, homeConceded - attackGap);
+    homeConcededAttackOffset = previousHomeConceded - homeConceded;
+    homeConcededSource = 'attack-offset';
+  } else if (favorite === 'home' && attackGap <= -DRAW_PRESSURE_GAP + 1e-9) {
+    const previousAwayConceded = awayConceded;
+    awayConceded = Math.max(0, awayConceded + attackGap);
+    awayConcededAttackOffset = previousAwayConceded - awayConceded;
+    awayConcededSource = 'attack-offset';
+  }
+
+  if (homeConcededAttackOffset > 0 || awayConcededAttackOffset > 0) {
+    const correctedDefenceGap = awayConceded - homeConceded;
+    const correctedHome = Math.max(0, homeAttack + correctedDefenceGap);
+    const correctedAway = Math.max(0, awayAttack - correctedDefenceGap);
+    adjustedGap = correctedHome - correctedAway;
+    favorite = Math.abs(adjustedGap) <= DRAW_PRESSURE_GAP + 1e-9
+      ? 'draw'
+      : adjustedGap > 0 ? 'home' : 'away';
+  }
   return {
     selectedHomeAttack: homeAttack,
     selectedAwayAttack: awayAttack,
@@ -118,9 +145,11 @@ export function getGoalProfileCalculation(profile: GoalProfile): GoalProfileCalc
     selectedAwayConceded: awayConceded,
     homeConcededSource,
     awayConcededSource,
-    defenceGap,
-    homeExpectedGoal: adjustedHome,
-    awayExpectedGoal: adjustedAway,
+    homeConcededAttackOffset,
+    awayConcededAttackOffset,
+    defenceGap: awayConceded - homeConceded,
+    homeExpectedGoal: Math.max(0, homeAttack + awayConceded - homeConceded),
+    awayExpectedGoal: Math.max(0, awayAttack - (awayConceded - homeConceded)),
     favorite,
   };
 }
