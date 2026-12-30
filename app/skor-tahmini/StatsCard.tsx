@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Image from 'next/image';
-import { ATTACK_SEASON_BLEND_GAP, getGoalProfileCalculation } from '@/lib/goalFavorite';
+import { getGoalProfileCalculation } from '@/lib/goalFavorite';
 
 interface StatsCardProps {
   reasons: string[];
@@ -36,6 +36,13 @@ interface StatsCardProps {
 
 const formatGoals = (value?: number) =>
   value == null ? '—' : value.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function attackSourceText(source: 'recent' | 'season' | 'blend', recent?: number, season?: number) {
+  if (source === 'blend' && recent != null && season != null) {
+    return `(${formatGoals(recent)} son 5 + ${formatGoals(season)} sezon) ÷ 2`;
+  }
+  return source === 'season' ? 'sezon ortalaması' : 'son 5';
+}
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -157,12 +164,6 @@ export default function StatsCard({
     season_away_attack: seasonAwayAttack,
     season_away_defense: seasonAwayDefense,
   });
-  const attacksAreClose = homeAttack != null && awayAttack != null
-    && Math.abs(homeAttack - awayAttack) <= 0.3;
-  const awayAttackWasBlended = !attacksAreClose && awayAttack != null && seasonAwayAttack != null
-    && seasonAwayAttack > 0 && Math.abs(awayAttack - seasonAwayAttack) > ATTACK_SEASON_BLEND_GAP;
-  const homeAttackUsedSeason = !attacksAreClose && seasonHomeAttack != null && seasonHomeAttack > 0
-    && homeAttack != null && seasonHomeAttack > homeAttack;
   const homeDefenseUsedSeason = seasonHomeDefense != null && seasonHomeDefense > 0
     && homeDefense != null && seasonHomeDefense < homeDefense;
   const awayDefenseUsedSeason = seasonAwayDefense != null && seasonAwayDefense > 0;
@@ -291,7 +292,7 @@ export default function StatsCard({
                 <GoalRate label="Yediği" value={goalCalculation?.selectedHomeConceded ?? homeDefense} tone="defence" />
               </div>
               <div className="mt-1 border-t border-white/[0.06] pt-1.5 text-[8px] leading-snug text-slate-500">
-                Attığı: {homeAttackUsedSeason ? 'sezon ortalaması' : 'son 5'} · Yediği: {homeDefenseUsedSeason ? 'sezon ortalaması' : 'son 5'}
+                Attığı: {attackSourceText(goalCalculation?.homeAttackSource ?? 'recent', homeAttack, seasonHomeAttack)} · Yediği: {homeDefenseUsedSeason ? 'sezon ortalaması' : 'son 5'}
               </div>
             </div>
             <div className="rounded-xl border border-violet-400/15 bg-violet-500/[0.06] p-2.5">
@@ -304,9 +305,7 @@ export default function StatsCard({
                 <GoalRate label="Yediği" value={goalCalculation?.selectedAwayConceded ?? awayDefense} tone="defence" />
               </div>
               <div className="mt-1 border-t border-white/[0.06] pt-1.5 text-[8px] leading-snug text-slate-500">
-                {awayAttackWasBlended && awayAttack != null && seasonAwayAttack != null
-                  ? `Attığı: (${formatGoals(awayAttack)} son 5 + ${formatGoals(seasonAwayAttack)} sezon) ÷ 2`
-                  : `Attığı: ${attacksAreClose ? 'son 5 (oranlar yakın)' : 'son 5'}`} · Yediği: {awayDefenseUsedSeason ? 'sezon ortalaması' : 'son 5'}
+                Attığı: {attackSourceText(goalCalculation?.awayAttackSource ?? 'recent', awayAttack, seasonAwayAttack)} · Yediği: {awayDefenseUsedSeason ? 'sezon ortalaması' : 'son 5'}
               </div>
             </div>
           </div>

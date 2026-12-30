@@ -184,11 +184,11 @@ ATTACK_SEASON_BLEND_GAP = 0.20
 def calculate_goal_profile(prediction, season_stats=None):
     """Build a venue-aware attack profile and apply the agreed defence-gap rule.
 
-    Recent rates are the main signal when both teams' recent attacks are close.
-    Otherwise a weak home attack can fall back to its season rate, while the
-    away attack blends recent and season rates when they differ materially in
-    either direction. Home defence uses the better (lower conceded) of recent
-    and season rates; away defence uses the venue-season rate when available.
+    First select attack rates with the existing venue-aware rules. If the
+    selected attacks still differ by more than the draw threshold, check the
+    lower side's season attack rate and blend it in when it can support that
+    side. Home defence uses the lower of recent and season conceded rates;
+    away defence uses its season-away rate when available.
     """
     season_stats = season_stats if season_stats is not None else {
         key: prediction.get("season_" + key)
@@ -215,21 +215,43 @@ def calculate_goal_profile(prediction, season_stats=None):
     if not any(value > 0 for value in form.values()):
         return None
 
-    # If recent attacks are already close, keep the recent profile intact.
+    # First apply the current source-selection rule.
     if abs(form["home_attack"] - form["away_attack"]) <= DRAW_PRESSURE_GAP:
         home_attack = form["home_attack"]
         away_attack = form["away_attack"]
+        home_attack_source = "recent"
+        away_attack_source = "recent"
     else:
-        # A home side whose recent scoring is below its season level can use
-        # that season baseline. For away attack, blend recent and season rates
-        # whenever their difference is material in either direction.
+        # Keep the established home fallback and away recent-spike smoothing.
         home_attack = max(form["home_attack"], season["home_attack"] or 0)
+        home_attack_source = (
+            "season" if season["home_attack"] is not None
+            and season["home_attack"] > form["home_attack"] else "recent"
+        )
         season_away_attack = season["away_attack"]
         if (season_away_attack is not None and
-                abs(form["away_attack"] - season_away_attack) > ATTACK_SEASON_BLEND_GAP):
+                form["away_attack"] > season_away_attack + ATTACK_SEASON_BLEND_GAP):
             away_attack = (form["away_attack"] + season_away_attack) / 2
+            away_attack_source = "blend"
         else:
             away_attack = form["away_attack"]
+            away_attack_source = "recent"
+
+    # If the selected attacks still differ substantially, check whether the
+    # lower side's season attack rate supports lifting its selected value.
+    selected_attack_gap = home_attack - away_attack
+    if selected_attack_gap > DRAW_PRESSURE_GAP:
+        season_support = season["away_attack"]
+        if (season_support is not None and
+                season_support > away_attack + ATTACK_SEASON_BLEND_GAP):
+            away_attack = (away_attack + season_support) / 2
+            away_attack_source = "blend"
+    elif selected_attack_gap < -DRAW_PRESSURE_GAP:
+        season_support = season["home_attack"]
+        if (season_support is not None and
+                season_support > home_attack + ATTACK_SEASON_BLEND_GAP):
+            home_attack = (home_attack + season_support) / 2
+            home_attack_source = "blend"
 
     # Apply venue context to defence: home uses the lower conceded rate;
     # away keeps its season-away baseline so recent defensive streaks do not
@@ -255,6 +277,8 @@ def calculate_goal_profile(prediction, season_stats=None):
     return {
         "selected_home_attack": home_attack,
         "selected_away_attack": away_attack,
+        "home_attack_source": home_attack_source,
+        "away_attack_source": away_attack_source,
         "selected_home_conceded": home_conceded,
         "selected_away_conceded": away_conceded,
         "defence_gap": defence_gap,
