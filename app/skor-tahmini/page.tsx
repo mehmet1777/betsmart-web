@@ -795,9 +795,6 @@ export default function SkorTahmini() {
                               seasonHomeDefense={pred.season_home_defense || 0}
                               seasonAwayAttack={pred.season_away_attack || 0}
                               seasonAwayDefense={pred.season_away_defense || 0}
-                              seasonExpectedHome={pred.season_expected_home || 0}
-                              seasonExpectedAway={pred.season_expected_away || 0}
-                              seasonExpectedTotal={pred.season_expected_total || 0}
                               onAIClick={() => handleAIAnalysis(pred)}
                             />
                           </div>
@@ -889,9 +886,6 @@ export default function SkorTahmini() {
                               seasonHomeDefense={pred.season_home_defense || 0}
                               seasonAwayAttack={pred.season_away_attack || 0}
                               seasonAwayDefense={pred.season_away_defense || 0}
-                              seasonExpectedHome={pred.season_expected_home || 0}
-                              seasonExpectedAway={pred.season_expected_away || 0}
-                              seasonExpectedTotal={pred.season_expected_total || 0}
                               onAIClick={() => handleAIAnalysis(pred)}
                             />
                           </div>
