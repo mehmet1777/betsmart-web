@@ -177,49 +177,103 @@ def _most_likely_scores(home_expected, away_expected, favorite_side=None, limit=
     return (main_and_first_bonus + remaining_poisson)[:limit]
 
 
-def _favorite_side_for_match(match, analysis, season_stats):
-    """Mirror the score page's odds + pressure favorite decision."""
-    try:
-        home_odds, draw_odds, away_odds = (
-            float(match.get('odd_1')), float(match.get('odd_x')), float(match.get('odd_2'))
-        )
-    except (TypeError, ValueError):
-        return None
-    if any(not math.isfinite(value) or value <= 1 for value in (home_odds, draw_odds, away_odds)):
-        return None
+DRAW_PRESSURE_GAP = 0.30
+AWAY_ATTACK_SEASON_PULL_GAP = 0.20
 
-    def number(value):
+
+def calculate_goal_profile(prediction, season_stats=None):
+    """Build a venue-aware attack profile and apply the agreed defence-gap rule.
+
+    Recent rates are the main signal when both teams' recent attacks are close.
+    Otherwise a weak home attack can fall back to its season rate, while a
+    strong away recent rate is pulled partway toward season when the jump is
+    substantial. Home defence uses the better (lower conceded) of recent and
+    season rates; away defence uses the venue-season rate when available.
+    """
+    season_stats = season_stats if season_stats is not None else {
+        key: prediction.get("season_" + key)
+        for key in ("home_attack", "home_defense", "away_attack", "away_defense")
+    }
+
+    def number(source, key):
+        value = source.get(key) if isinstance(source, dict) else None
+        if value is None or isinstance(value, bool) or (isinstance(value, str) and not value.strip()):
+            return None
         try:
-            return float(value or 0)
+            value = float(value)
         except (TypeError, ValueError):
-            return 0.0
+            return None
+        return value if math.isfinite(value) and value >= 0 else None
 
-    home_pressure = sum(number(value) for value in (
-        analysis.get('home_attack'), season_stats.get('home_attack'),
-        analysis.get('away_defense'), season_stats.get('away_defense')
-    )) / 4
-    away_pressure = sum(number(value) for value in (
-        analysis.get('away_attack'), season_stats.get('away_attack'),
-        analysis.get('home_defense'), season_stats.get('home_defense')
-    )) / 4
+    form = {key: number(prediction, key) for key in
+            ("home_attack", "home_defense", "away_attack", "away_defense")}
+    season = {key: number(season_stats, key) for key in form}
+    # In this schema, zero season averages mean the detail was not available.
+    season = {key: (None if value == 0 else value) for key, value in season.items()}
+    if any(value is None for value in form.values()):
+        return None
+    if not any(value > 0 for value in form.values()):
+        return None
 
-    if home_odds <= draw_odds and home_odds <= away_odds:
-        pick = 'home'
-    elif away_odds <= draw_odds and away_odds <= home_odds:
-        pick = 'away'
+    # If recent attacks are already close, keep the recent profile intact.
+    if abs(form["home_attack"] - form["away_attack"]) <= DRAW_PRESSURE_GAP:
+        home_attack = form["home_attack"]
+        away_attack = form["away_attack"]
     else:
-        pick = 'draw'
+        # A home side whose recent scoring is below its season level can use
+        # that season baseline. A recent away spike is softened only when it
+        # clearly exceeds its season figure; small differences keep recent form.
+        home_attack = max(form["home_attack"], season["home_attack"] or 0)
+        season_away_attack = season["away_attack"]
+        if (season_away_attack is not None and
+                form["away_attack"] > season_away_attack + AWAY_ATTACK_SEASON_PULL_GAP):
+            away_attack = (form["away_attack"] + season_away_attack) / 2
+        else:
+            away_attack = form["away_attack"]
 
-    if abs(home_pressure - away_pressure) <= 0.1 and draw_odds <= 2.8:
-        pick = 'draw'
-    if home_pressure < 1 and away_pressure < 1 and min(home_odds, away_odds) > 1.4:
-        pick = 'draw'
-    if (
-        home_pressure >= 1 and away_pressure >= 1 and
-        abs(home_pressure - away_pressure) <= 0.4 and
-        abs(draw_odds - min(home_odds, away_odds)) <= 0.2
-    ):
-        pick = 'draw'
+    # Apply venue context to defence: home uses the lower conceded rate;
+    # away keeps its season-away baseline so recent defensive streaks do not
+    # erase the road disadvantage. Fall back to recent if season data is absent.
+    home_defence_candidates = [form["home_defense"]]
+    if season["home_defense"] is not None:
+        home_defence_candidates.append(season["home_defense"])
+    home_conceded = min(home_defence_candidates)
+    away_conceded = (season["away_defense"]
+                     if season["away_defense"] is not None
+                     else form["away_defense"])
+
+    # Positive gap means the away side concedes more, so the defensive edge
+    # transfers to the home attack. Negative gap reverses the adjustment.
+    defence_gap = away_conceded - home_conceded
+    adjusted_home = max(0.0, home_attack + defence_gap)
+    adjusted_away = max(0.0, away_attack - defence_gap)
+    adjusted_gap = adjusted_home - adjusted_away
+    favorite = (
+        "draw" if abs(adjusted_gap) <= DRAW_PRESSURE_GAP + 1e-9
+        else "home" if adjusted_gap > 0 else "away"
+    )
+    return {
+        "selected_home_attack": home_attack,
+        "selected_away_attack": away_attack,
+        "selected_home_conceded": home_conceded,
+        "selected_away_conceded": away_conceded,
+        "defence_gap": defence_gap,
+        "home_expected_goal": adjusted_home,
+        "away_expected_goal": adjusted_away,
+        "goal_gap": adjusted_gap,
+        "favorite": favorite,
+    }
+
+
+def goal_favorite(prediction, season_stats=None):
+    """Return home, away, draw, or None when the recent data is incomplete."""
+    profile = calculate_goal_profile(prediction, season_stats)
+    return profile["favorite"] if profile else None
+
+
+def _favorite_side_for_match(match, analysis, season_stats):
+    """Favoriyi yalnızca gol atma/yeme profiliyle belirle."""
+    pick = goal_favorite(analysis, season_stats)
     return pick if pick in ('home', 'away') else None
 
 
@@ -958,14 +1012,25 @@ def calculate_score_probability(match_data):
         form_home_expected = ((home_gf / home_form_count) + (away_ga / away_form_count)) / 2 if home_form_count and away_form_count else 0
         form_away_expected = ((away_gf / away_form_count) + (home_ga / home_form_count)) / 2 if home_form_count and away_form_count else 0
 
-        # Venue-specific season matchup is the baseline; form is a smaller adjustment.
-        if season_home_expected > 0 and form_home_expected > 0:
-            home_expected_goal = season_home_expected * 0.80 + form_home_expected * 0.20
+        # Use the agreed role-aware attack/defence rule for score generation.
+        # When recent attacking rates are close, keep that form signal. If they
+        # are far apart, a weak home attack can fall back to season, while a
+        # strong away spike is softened toward season. The selected defence gap
+        # then moves both expected attacks in the direction of the stronger
+        # defence before the score distribution is generated.
+        recent_profile = {
+            'home_attack': round(home_gf / home_form_count, 1) if home_form_count else 0,
+            'home_defense': round(home_ga / home_form_count, 1) if home_form_count else 0,
+            'away_attack': round(away_gf / away_form_count, 1) if away_form_count else 0,
+            'away_defense': round(away_ga / away_form_count, 1) if away_form_count else 0,
+        }
+        goal_profile = calculate_goal_profile(recent_profile, season_stats)
+        if goal_profile:
+            home_expected_goal = goal_profile['home_expected_goal']
+            away_expected_goal = goal_profile['away_expected_goal']
         else:
+            # Keep a graceful fallback for incomplete match-detail records.
             home_expected_goal = season_home_expected or form_home_expected
-        if season_away_expected > 0 and form_away_expected > 0:
-            away_expected_goal = season_away_expected * 0.80 + form_away_expected * 0.20
-        else:
             away_expected_goal = season_away_expected or form_away_expected
         total_expected_goal = home_expected_goal + away_expected_goal
 
@@ -978,7 +1043,14 @@ def calculate_score_probability(match_data):
             poisson_probability = probability_of_0_to_3_goals(total_expected_goal)
             weighted_probability += poisson_probability * 0.75
             total_weight += 0.75
-            reasons.append(f"Ev/deplasman sezonu + form beklenen toplamı: {total_expected_goal:.2f} gol")
+            reasons.append(f"Ev/deplasman gol profili beklenen toplamı: {total_expected_goal:.2f} gol")
+        if goal_profile:
+            gap_side = 'ev sahibi' if goal_profile['defence_gap'] > 0 else 'deplasman'
+            gap_text = (f"{gap_side} lehine {abs(goal_profile['defence_gap']):.2f}"
+                        if abs(goal_profile['defence_gap']) > 1e-9 else 'savunma farkı yok')
+            reasons.append(
+                f"Gol profili: Ev {home_expected_goal:.2f} / Deplasman {away_expected_goal:.2f}; {gap_text}"
+            )
 
         target_match_date = (
             match_data.get('match_datetime') or match_data.get('datetime') or match_data.get('target_date')
@@ -1028,10 +1100,10 @@ def calculate_score_probability(match_data):
         else:
             confidence = 'low'
 
-        form_home_attack = round(home_gf / 5, 1) if home_gf else 0
-        form_home_defense = round(home_ga / 5, 1) if home_ga else 0
-        form_away_attack = round(away_gf / 5, 1) if away_gf else 0
-        form_away_defense = round(away_ga / 5, 1) if away_ga else 0
+        form_home_attack = round(home_gf / home_form_count, 1) if home_form_count else 0
+        form_home_defense = round(home_ga / home_form_count, 1) if home_form_count else 0
+        form_away_attack = round(away_gf / away_form_count, 1) if away_form_count else 0
+        form_away_defense = round(away_ga / away_form_count, 1) if away_form_count else 0
         recommended = (
             home_form_count >= 4
             and away_form_count >= 4
@@ -1152,7 +1224,7 @@ def analyze_all_matches(target_date=None):
         
         # 1. future_matches'ten tüm maçları çek
         matches_result = client.table('future_matches')\
-            .select('match_uuid,home_team,away_team,league,datetime,odd_1,odd_x,odd_2')\
+            .select('match_uuid,home_team,away_team,league,datetime')\
             .execute()
         
         if not matches_result.data:

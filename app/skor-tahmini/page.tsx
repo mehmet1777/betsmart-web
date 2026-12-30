@@ -8,6 +8,7 @@ import AIModal from './AIModal';
 import KombinasyonModal from './KombinasyonModal';
 import { generateAICommentary } from './aiCommentary';
 import { MAJOR_LEAGUES, isMajorLeague } from '@/lib/constants';
+import { getGoalFavorite } from '@/lib/goalFavorite';
 
 interface Prediction {
   match_uuid: string;
@@ -27,9 +28,6 @@ interface Prediction {
   home_expected_goal?: number;
   away_expected_goal?: number;
   total_expected_goal?: number;
-  odd_1?: number | null;
-  odd_x?: number | null;
-  odd_2?: number | null;
   first_half_home_attack?: number;
   first_half_home_defense?: number;
   first_half_away_attack?: number;
@@ -294,47 +292,12 @@ export default function SkorTahmini() {
       && Number(pred.away_defense) <= 1.8;
   };
 
-  const getFavoriteBadge = (pred: Prediction) => {
-    const odds = [pred.odd_1, pred.odd_x, pred.odd_2];
-    if (odds.some((odd) => typeof odd !== 'number' || !Number.isFinite(odd) || odd <= 1)) return null;
-
-    const [homeOdds, drawOdds, awayOdds] = odds as [number, number, number];
-    const homePressure = (
-      (pred.home_attack || 0) +
-      (pred.season_home_attack || 0) +
-      (pred.away_defense || 0) +
-      (pred.season_away_defense || 0)
-    ) / 4;
-    const awayPressure = (
-      (pred.away_attack || 0) +
-      (pred.season_away_attack || 0) +
-      (pred.home_defense || 0) +
-      (pred.season_home_defense || 0)
-    ) / 4;
-
-    const marketPick: 'home' | 'draw' | 'away' =
-      homeOdds <= drawOdds && homeOdds <= awayOdds ? 'home' :
-      awayOdds <= drawOdds && awayOdds <= homeOdds ? 'away' : 'draw';
-
-    let pick: 'home' | 'draw' | 'away' = marketPick;
-    if (Math.abs(homePressure - awayPressure) <= 0.1 && drawOdds <= 2.8) {
-      pick = 'draw';
-    }
-    if (homePressure < 1 && awayPressure < 1 && Math.min(homeOdds, awayOdds) > 1.4) {
-      pick = 'draw';
-    }
-    if (
-      homePressure >= 1 &&
-      awayPressure >= 1 &&
-      Math.abs(homePressure - awayPressure) <= 0.4 &&
-      Math.abs(drawOdds - Math.min(homeOdds, awayOdds)) <= 0.2
-    ) {
-      pick = 'draw';
-    }
-
-    if (pick === 'draw') return { type: 'draw' as const, side: null, label: 'Dengeli maç' };
+  const getFavoriteBadge = (pred: Prediction): FavoriteBadge => {
+    const pick = getGoalFavorite(pred);
+    if (pick === null) return null;
+    if (pick === 'draw') return { type: 'draw', side: null, label: 'Dengeli maç' };
     return {
-      type: 'team' as const,
+      type: 'team',
       side: pick,
       label: `Sistem favorisi: ${pick === 'home' ? pred.home_team : pred.away_team}`,
     };

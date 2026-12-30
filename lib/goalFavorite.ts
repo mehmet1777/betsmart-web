@@ -1,0 +1,59 @@
+export type GoalFavorite = 'home' | 'away' | 'draw';
+
+type GoalProfile = {
+  home_attack?: number | null;
+  home_defense?: number | null;
+  away_attack?: number | null;
+  away_defense?: number | null;
+  season_home_attack?: number | null;
+  season_home_defense?: number | null;
+  season_away_attack?: number | null;
+  season_away_defense?: number | null;
+};
+
+const DRAW_PRESSURE_GAP = 0.3;
+const AWAY_ATTACK_SEASON_PULL_GAP = 0.2;
+
+// Keep the live badge aligned with backend/score_prediction_analyzer.py.
+export function getGoalFavorite(profile: GoalProfile): GoalFavorite | null {
+  const form = [profile.home_attack, profile.home_defense, profile.away_attack, profile.away_defense];
+  const season = [profile.season_home_attack, profile.season_home_defense,
+    profile.season_away_attack, profile.season_away_defense];
+  const valid = (values: (number | null | undefined)[]) => values.every(
+    (value) => typeof value === 'number' && Number.isFinite(value) && value >= 0,
+  );
+  if (!valid(form)) return null;
+  const [formHomeAttack, formHomeConceded, formAwayAttack, formAwayConceded] = form as number[];
+  const seasonRate = (index: number) => {
+    const value = season[index];
+    return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
+  };
+  const seasonHomeAttack = seasonRate(0);
+  const seasonHomeConceded = seasonRate(1);
+  const seasonAwayAttack = seasonRate(2);
+  const seasonAwayConceded = seasonRate(3);
+  if (!(form as number[]).some((value) => value > 0)) return null;
+
+  let homeAttack: number;
+  let awayAttack: number;
+  if (Math.abs(formHomeAttack - formAwayAttack) <= DRAW_PRESSURE_GAP) {
+    homeAttack = formHomeAttack;
+    awayAttack = formAwayAttack;
+  } else {
+    homeAttack = Math.max(formHomeAttack, seasonHomeAttack ?? 0);
+    awayAttack = seasonAwayAttack !== null
+      && formAwayAttack > seasonAwayAttack + AWAY_ATTACK_SEASON_PULL_GAP
+      ? (formAwayAttack + seasonAwayAttack) / 2
+      : formAwayAttack;
+  }
+
+  const homeConceded = seasonHomeConceded === null
+    ? formHomeConceded : Math.min(formHomeConceded, seasonHomeConceded);
+  const awayConceded = seasonAwayConceded ?? formAwayConceded;
+  const defenceGap = awayConceded - homeConceded;
+  const adjustedHome = Math.max(0, homeAttack + defenceGap);
+  const adjustedAway = Math.max(0, awayAttack - defenceGap);
+  const adjustedGap = adjustedHome - adjustedAway;
+  if (Math.abs(adjustedGap) <= DRAW_PRESSURE_GAP + 1e-9) return 'draw';
+  return adjustedGap > 0 ? 'home' : 'away';
+}
