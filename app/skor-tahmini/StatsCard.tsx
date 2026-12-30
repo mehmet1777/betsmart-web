@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Image from 'next/image';
-import { getGoalProfileCalculation } from '@/lib/goalFavorite';
+import { ATTACK_SEASON_BLEND_GAP, getGoalProfileCalculation } from '@/lib/goalFavorite';
 
 interface StatsCardProps {
   reasons: string[];
@@ -160,7 +160,7 @@ export default function StatsCard({
   const attacksAreClose = homeAttack != null && awayAttack != null
     && Math.abs(homeAttack - awayAttack) <= 0.3;
   const awayAttackWasBlended = !attacksAreClose && awayAttack != null && seasonAwayAttack != null
-    && seasonAwayAttack > 0 && awayAttack > seasonAwayAttack + 0.2;
+    && seasonAwayAttack > 0 && Math.abs(awayAttack - seasonAwayAttack) > ATTACK_SEASON_BLEND_GAP;
   const homeAttackUsedSeason = !attacksAreClose && seasonHomeAttack != null && seasonHomeAttack > 0
     && homeAttack != null && seasonHomeAttack > homeAttack;
   const homeDefenseUsedSeason = seasonHomeDefense != null && seasonHomeDefense > 0

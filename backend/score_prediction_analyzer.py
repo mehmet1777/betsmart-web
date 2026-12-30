@@ -178,17 +178,17 @@ def _most_likely_scores(home_expected, away_expected, favorite_side=None, limit=
 
 
 DRAW_PRESSURE_GAP = 0.30
-AWAY_ATTACK_SEASON_PULL_GAP = 0.20
+ATTACK_SEASON_BLEND_GAP = 0.20
 
 
 def calculate_goal_profile(prediction, season_stats=None):
     """Build a venue-aware attack profile and apply the agreed defence-gap rule.
 
     Recent rates are the main signal when both teams' recent attacks are close.
-    Otherwise a weak home attack can fall back to its season rate, while a
-    strong away recent rate is pulled partway toward season when the jump is
-    substantial. Home defence uses the better (lower conceded) of recent and
-    season rates; away defence uses the venue-season rate when available.
+    Otherwise a weak home attack can fall back to its season rate, while the
+    away attack blends recent and season rates when they differ materially in
+    either direction. Home defence uses the better (lower conceded) of recent
+    and season rates; away defence uses the venue-season rate when available.
     """
     season_stats = season_stats if season_stats is not None else {
         key: prediction.get("season_" + key)
@@ -221,12 +221,12 @@ def calculate_goal_profile(prediction, season_stats=None):
         away_attack = form["away_attack"]
     else:
         # A home side whose recent scoring is below its season level can use
-        # that season baseline. A recent away spike is softened only when it
-        # clearly exceeds its season figure; small differences keep recent form.
+        # that season baseline. For away attack, blend recent and season rates
+        # whenever their difference is material in either direction.
         home_attack = max(form["home_attack"], season["home_attack"] or 0)
         season_away_attack = season["away_attack"]
         if (season_away_attack is not None and
-                form["away_attack"] > season_away_attack + AWAY_ATTACK_SEASON_PULL_GAP):
+                abs(form["away_attack"] - season_away_attack) > ATTACK_SEASON_BLEND_GAP):
             away_attack = (form["away_attack"] + season_away_attack) / 2
         else:
             away_attack = form["away_attack"]

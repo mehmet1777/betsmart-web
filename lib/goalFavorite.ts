@@ -23,7 +23,7 @@ type GoalProfile = {
 };
 
 const DRAW_PRESSURE_GAP = 0.3;
-const AWAY_ATTACK_SEASON_PULL_GAP = 0.2;
+export const ATTACK_SEASON_BLEND_GAP = 0.2;
 
 // Keep the live badge and visible calculation aligned with backend/score_prediction_analyzer.py.
 export function getGoalProfileCalculation(profile: GoalProfile): GoalProfileCalculation | null {
@@ -53,7 +53,7 @@ export function getGoalProfileCalculation(profile: GoalProfile): GoalProfileCalc
   } else {
     homeAttack = Math.max(formHomeAttack, seasonHomeAttack ?? 0);
     awayAttack = seasonAwayAttack !== null
-      && formAwayAttack > seasonAwayAttack + AWAY_ATTACK_SEASON_PULL_GAP
+      && Math.abs(formAwayAttack - seasonAwayAttack) > ATTACK_SEASON_BLEND_GAP
       ? (formAwayAttack + seasonAwayAttack) / 2
       : formAwayAttack;
   }
