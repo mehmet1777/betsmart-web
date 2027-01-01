@@ -6,6 +6,7 @@ export const revalidate = 0;
 const REPORT_FILES = {
   score: 'skor_raporu.html',
   over25: '2_5_ust_raporu.html',
+  smart: 'akilli_kupon_raporu.html',
 } as const;
 
 export async function GET(request: Request) {
@@ -14,7 +15,7 @@ export async function GET(request: Request) {
   const type = searchParams.get('type') || '';
   const token = searchParams.get('token') || '';
 
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !['score', 'over25'].includes(type)) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !['score', 'over25', 'smart'].includes(type)) {
     return new NextResponse('Geçersiz rapor adresi.', { status: 400 });
   }
 
