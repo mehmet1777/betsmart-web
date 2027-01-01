@@ -26,6 +26,10 @@ const LEAGUE_ICONS: Record<number, string> = {
   1000001457: '👦',
 };
 
+function localDateKey(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
 export default function Home() {
   const [matches, setMatches] = useState<Match[]>([]);
   const [allMatches, setAllMatches] = useState<Match[]>([]); // Tüm maçları sakla
@@ -33,11 +37,7 @@ export default function Home() {
   const [selectedLeague, setSelectedLeague] = useState<number | 'all'>('all');
   const [selectedLeagueIds, setSelectedLeagueIds] = useState<number[]>([]); // Aynı lig adına ait tüm ID'ler
   const [selectedDate, setSelectedDate] = useState<string>(() => {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+    return localDateKey(new Date());
   });
   const [filterMode, setFilterMode] = useState<'single' | 'popular' | 'favorites'>('single');
   const [sortBy, setSortBy] = useState<'time' | 'league' | 'recommended'>('time');
@@ -90,9 +90,7 @@ export default function Home() {
     if (showLoader) setLoading(true);
     try {
       // Cache 60 dakika - Dengeli: Vercel limiti korunur + Oranlar yeterince güncel
-      const response = await fetch(`/api/matches`, {
-        next: { revalidate: 3600 } // 60 dakika cache (60 × 60 = 3600 saniye)
-      });
+      const response = await fetch('/api/matches', { cache: 'no-store' });
       if (response.ok) {
         const data = await response.json();
         
@@ -675,13 +673,13 @@ export default function Home() {
 
         {/* Section Header with Date Selector */}
         <SectionHeader 
-          title={activeTab === 'live' ? 'Canlı Maçlar' : 'Günün Maçları'} 
+          title={activeTab === 'live' ? 'Canlı Maçlar' : selectedDate === localDateKey(new Date()) ? 'Günün Maçları' : 'Yarının Maçları'}
           matchCount={displayMatches.length}
           selectedDate={selectedDate}
           onDateChange={setSelectedDate}
           sortBy={sortBy}
           onSortChange={setSortBy}
-          matches={displayMatches}
+          matches={allMatches}
         />
 
         {/* Matches */}

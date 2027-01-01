@@ -42,11 +42,14 @@ function getIstanbulNowParts() {
   return Object.fromEntries(parts.map(({ type, value }) => [type, value]));
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const now = getIstanbulNowParts();
-    const today = `${now.year}-${now.month}-${now.day}`;
-    const utcDayStart = new Date(`${today}T00:00:00+03:00`);
+    const requestedDay = new URL(request.url).searchParams.get('day') === 'tomorrow' ? 1 : 0;
+    const targetDate = new Date(Date.UTC(
+      Number(now.year), Number(now.month) - 1, Number(now.day) + requestedDay,
+    )).toISOString().slice(0, 10);
+    const utcDayStart = new Date(`${targetDate}T00:00:00+03:00`);
     const utcDayEnd = new Date(utcDayStart.getTime() + 24 * 60 * 60 * 1000);
     // Başlamış maçlar da gün sonu incelemesi için gün boyunca görünür.
     const { data: futureMatches, error: futureError } = await supabase
@@ -60,7 +63,7 @@ export async function GET() {
 
     const todayMatches = (futureMatches || []).filter((match) => {
       const datetime = normalizeIstanbulDateTime(match.datetime);
-      return Boolean(match.match_uuid && datetime && datetime.slice(0, 10) === today);
+      return Boolean(match.match_uuid && datetime && datetime.slice(0, 10) === targetDate);
     });
 
     // Tahmin kaydı duruyorsa maç listesi yenilense de gün içinde göster.
@@ -77,7 +80,7 @@ export async function GET() {
     }
 
     const predictions = (savedPredictions || []).filter((prediction) =>
-      normalizeIstanbulDateTime(prediction.datetime)?.slice(0, 10) === today
+      normalizeIstanbulDateTime(prediction.datetime)?.slice(0, 10) === targetDate
     );
     const matchIds = [...new Set([
       ...todayMatches.map((match) => match.match_uuid),
@@ -105,6 +108,7 @@ export async function GET() {
 
     return NextResponse.json({
       success: true,
+      target_date: targetDate,
       total_matches: matchIds.length,
       matches_with_details: detailedIds.size,
       predictions,

@@ -4,8 +4,9 @@ import { createClient } from '@supabase/supabase-js';
 // Edge Runtime - CPU limiti sayılmaz! ⚡
 export const runtime = 'edge';
 
-// Cache enabled - Dengeli: Backend 90dk'da günceller, cache 60dk
-export const revalidate = 3600; // 60 dakika cache (3600 saniye)
+// Yeni eklenen yarın maçları ana sayfada hemen görünmeli.
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 // Supabase client
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -14,29 +15,19 @@ const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 function parseDateTime(dateTimeStr: string): Date {
-  // "2026-12-19 10:00:00" (Supabase ISO format) veya "10.11.2026 21:00" formatını parse et
   try {
-    // ISO format kontrolü (YYYY-MM-DD)
-    if (dateTimeStr.includes('-') && dateTimeStr.match(/^\d{4}-\d{2}-\d{2}/)) {
-      // Supabase format: "2026-12-19 10:00:00"
-      return new Date(dateTimeStr.replace(' ', 'T'));
+    if (/^\d{4}-\d{2}-\d{2}/.test(dateTimeStr)) {
+      // Supabase stores this column as UTC without a timezone suffix.
+      const isoValue = dateTimeStr.replace(' ', 'T');
+      return new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(isoValue) ? isoValue : `${isoValue}Z`);
     }
-    
-    // Eski format: "10/11/2026 21:00" veya "10.11.2026 21:00"
+
+    // Legacy DD.MM.YYYY or DD/MM/YYYY values represent Istanbul local time.
     const [datePart, timePart] = dateTimeStr.split(' ');
-    
-    // Slash veya nokta ile ayrılmış olabilir
     const separator = datePart.includes('/') ? '/' : '.';
     const [day, month, year] = datePart.split(separator);
     const [hours, minutes] = timePart.split(':');
-    
-    return new Date(
-      parseInt(year),
-      parseInt(month) - 1,
-      parseInt(day),
-      parseInt(hours),
-      parseInt(minutes)
-    );
+    return new Date(`${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}T${hours}:${minutes}:00+03:00`);
   } catch (e) {
     console.error('Date parse error:', dateTimeStr, e);
     return new Date();
@@ -44,13 +35,17 @@ function parseDateTime(dateTimeStr: string): Date {
 }
 
 function formatDateTime(date: Date): string {
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const year = date.getFullYear();
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  
-  return `${day}.${month}.${year} ${hours}:${minutes}`;
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Istanbul',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date);
+  const value = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${value.day}.${value.month}.${value.year} ${value.hour}:${value.minute}`;
 }
 
 // Maçın canlı olup olmadığını kontrol et

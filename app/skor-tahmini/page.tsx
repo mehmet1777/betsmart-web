@@ -47,6 +47,7 @@ interface Prediction {
 
 interface PredictionsResponse {
   success: boolean;
+  target_date?: string;
   total_matches: number;
   matches_with_details: number;
   predictions: Prediction[];
@@ -161,6 +162,7 @@ function MatchCardHeader({
 
 export default function SkorTahmini() {
   const [predictions, setPredictions] = useState<Prediction[]>([]);
+  const [selectedDay, setSelectedDay] = useState<'today' | 'tomorrow'>('today');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expandedMatch, setExpandedMatch] = useState<string | null>(null);
@@ -193,16 +195,16 @@ export default function SkorTahmini() {
 
   useEffect(() => {
     if (isAuthenticated) {
-      loadPredictions();
+      loadPredictions(selectedDay);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, selectedDay]);
 
-  const loadPredictions = async () => {
+  const loadPredictions = async (day: 'today' | 'tomorrow') => {
     setLoading(true);
     setError(null);
     
     try {
-      const response = await fetch('/api/score-predictions', {
+      const response = await fetch(`/api/score-predictions?day=${day}`, {
         cache: 'no-store' // Her zaman fresh data çek
       });
       
@@ -257,7 +259,7 @@ export default function SkorTahmini() {
   };
 
   const formatDate = (datetime: string) => {
-    return 'Bugün';
+    return selectedDay === 'today' ? 'Bugün' : 'Yarın';
   };
 
   const separatePredictions = () => {
@@ -629,6 +631,27 @@ export default function SkorTahmini() {
             </button>
           </div>
 
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-white/[0.07] bg-[#10131E]/80 p-1.5">
+            <span className="pl-2 text-[10px] font-semibold text-slate-400">Maç günü</span>
+            <div className="flex rounded-xl bg-black/20 p-1">
+              {(['today', 'tomorrow'] as const).map((day) => (
+                <button
+                  key={day}
+                  type="button"
+                  onClick={() => setSelectedDay(day)}
+                  aria-pressed={selectedDay === day}
+                  className={`rounded-lg px-3 py-1.5 text-[10px] font-bold transition ${
+                    selectedDay === day
+                      ? 'bg-violet-500/20 text-violet-100 ring-1 ring-violet-300/20'
+                      : 'text-slate-500 hover:text-slate-200'
+                  }`}
+                >
+                  {day === 'today' ? 'Bugün' : 'Yarın'}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {predictions.length >= 2 && (
             <button
               onClick={() => setIsKombinasyonModalOpen(true)}
@@ -654,7 +677,7 @@ export default function SkorTahmini() {
                     <Activity className="h-3.5 w-3.5" />
                   </span>
                   <div>
-                    <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-slate-500">GÜNÜN PANOSU</p>
+                    <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-slate-500">{selectedDay === 'today' ? 'GÜNÜN PANOSU' : 'YARININ PANOSU'}</p>
                     <h2 className="mt-0.5 text-sm font-bold text-slate-100">Analiz durumu</h2>
                   </div>
                 </div>
@@ -816,7 +839,7 @@ export default function SkorTahmini() {
                     </span>
                     <div className="min-w-0">
                       <h2 className="text-[15px] font-extrabold tracking-tight text-slate-100">Diğer ligler</h2>
-                      <p className="mt-0.5 text-[10px] text-slate-500">Bugünün karşılaşmaları</p>
+                      <p className="mt-0.5 text-[10px] text-slate-500">{selectedDay === 'today' ? 'Bugünün karşılaşmaları' : 'Yarının karşılaşmaları'}</p>
                     </div>
                   </div>
                   <span className="shrink-0 rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[9px] font-bold text-slate-400">{general.length} maç</span>
@@ -906,7 +929,7 @@ export default function SkorTahmini() {
           <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mb-3">
             <Zap className="w-8 h-8 text-gray-600" />
           </div>
-          <p className="text-gray-400 text-sm">Henüz yeterli istatistik yok</p>
+          <p className="text-gray-400 text-sm">{selectedDay === 'today' ? 'Bugün için henüz yeterli istatistik yok' : 'Yarın için skor tahmini bulunamadı'}</p>
           <p className="text-gray-600 text-xs mt-1">Lütfen daha sonra tekrar kontrol edin</p>
         </div>
       )}
