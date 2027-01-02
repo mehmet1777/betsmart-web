@@ -2,11 +2,19 @@
 
 import { Bell, Moon, Globe, HelpCircle, Info, ChevronRight, Sliders } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import {
+  DEFAULT_SMART_COUPON_FILTER_MODE,
+  isSmartCouponFilterMode,
+  SMART_COUPON_FILTER_OPTIONS,
+  SMART_COUPON_FILTER_STORAGE_KEY,
+  type SmartCouponFilterMode,
+} from '@/lib/smartCouponFilter';
 
 export default function Settings() {
   // Tolerans ayarları - localStorage'dan yükle
   const [exactTolerance, setExactTolerance] = useState(0.01);
   const [similarTolerance, setSimilarTolerance] = useState(0.02);
+  const [smartCouponFilterMode, setSmartCouponFilterMode] = useState<SmartCouponFilterMode>(DEFAULT_SMART_COUPON_FILTER_MODE);
   const [hasChanges, setHasChanges] = useState(false);
 
   // Component mount olduğunda localStorage'dan yükle
@@ -14,8 +22,10 @@ export default function Settings() {
     if (typeof window !== 'undefined') {
       const storedExact = localStorage.getItem('exactTolerance');
       const storedSimilar = localStorage.getItem('similarTolerance');
+      const storedSmartCouponFilter = localStorage.getItem(SMART_COUPON_FILTER_STORAGE_KEY);
       if (storedExact) setExactTolerance(parseFloat(storedExact));
       if (storedSimilar) setSimilarTolerance(parseFloat(storedSimilar));
+      if (isSmartCouponFilterMode(storedSmartCouponFilter)) setSmartCouponFilterMode(storedSmartCouponFilter);
     }
   }, []);
 
@@ -33,6 +43,7 @@ export default function Settings() {
   const resetToDefaults = () => {
     setExactTolerance(0.01);
     setSimilarTolerance(0.02);
+    setSmartCouponFilterMode(DEFAULT_SMART_COUPON_FILTER_MODE);
     setHasChanges(true);
   };
 
@@ -41,6 +52,7 @@ export default function Settings() {
     if (typeof window !== 'undefined') {
       localStorage.setItem('exactTolerance', exactTolerance.toString());
       localStorage.setItem('similarTolerance', similarTolerance.toString());
+      localStorage.setItem(SMART_COUPON_FILTER_STORAGE_KEY, smartCouponFilterMode);
       setHasChanges(false);
       
       // Cache'i sil - yeni toleransla analiz yapılsın
@@ -81,11 +93,77 @@ export default function Settings() {
 
         {/* Settings Sections */}
         <div className="space-y-6">
-          {/* Analiz Ayarları */}
+          {/* Akıllı Kupon Seçiciliği */}
+          <section className="overflow-hidden rounded-2xl border border-border-color bg-bg-card">
+            <h2 className="flex items-center gap-2 border-b border-border-color px-5 py-4 text-lg font-bold text-text-primary">
+              <Sliders className="h-5 w-5 text-accent-primary" />
+              Akıllı Kupon Seçiciliği
+            </h2>
+            <div className="space-y-3 p-5">
+              {SMART_COUPON_FILTER_OPTIONS.map((option) => {
+                const selected = smartCouponFilterMode === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setSmartCouponFilterMode(option.value);
+                      setHasChanges(true);
+                    }}
+                    className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors ${
+                      selected
+                        ? 'border-accent-primary bg-accent-primary/10'
+                        : 'border-border-color bg-bg-app hover:border-accent-primary/50'
+                    }`}
+                  >
+                    <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                      selected ? 'border-accent-primary' : 'border-text-muted'
+                    }`}>
+                      {selected && <span className="h-2 w-2 rounded-full bg-accent-primary" />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-bold text-text-primary">{option.label}</span>
+                      <span className="mt-1 block text-xs leading-relaxed text-text-secondary">{option.description}</span>
+                    </span>
+                    {option.value !== 'all' && (
+                      <span className="shrink-0 rounded-lg bg-bg-elevated px-2 py-1 text-[10px] font-semibold text-text-secondary">
+                        Hücum / savunma
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+              <p className="rounded-xl border border-accent-primary/20 bg-accent-primary/5 p-3 text-xs leading-relaxed text-text-secondary">
+                İlk üç kademe yalnızca eşiği geçen favori maçları gösterir. Beraberlik seçimleri ve diğer tüm öneriler, <b className="text-text-primary">Tüm maçlar</b> seçeneğinde mevcut kurallarla listelenir.
+              </p>
+            </div>
+            <div className="flex gap-3 px-5 pb-5">
+              <button
+                onClick={resetToDefaults}
+                className="flex-1 rounded-xl bg-gray-700 px-4 py-3 font-semibold text-white transition-colors hover:bg-gray-600"
+              >
+                Varsayılana Dön
+              </button>
+              <button
+                onClick={saveSettings}
+                disabled={!hasChanges}
+                className={`flex-1 rounded-xl px-4 py-3 font-semibold transition-all ${
+                  hasChanges
+                    ? 'bg-gradient-to-r from-[#8B5CF6] to-[#6366F1] text-white hover:shadow-lg hover:shadow-accent-primary/50'
+                    : 'cursor-not-allowed bg-gray-700 text-gray-500'
+                }`}
+              >
+                {hasChanges ? 'Kaydet' : 'Kaydedildi ✓'}
+              </button>
+            </div>
+          </section>
+
+          {/* Oran analizi toleransları */}
           <section className="bg-bg-card rounded-2xl border border-border-color overflow-hidden">
             <h2 className="text-lg font-bold text-text-primary px-5 py-4 border-b border-border-color flex items-center gap-2">
               <Sliders className="w-5 h-5 text-accent-primary" />
-              Analiz Toleransı
+              Oran Analizi Toleransı
             </h2>
             
             <div className="p-5 space-y-8">
@@ -150,7 +228,7 @@ export default function Settings() {
               {/* Info Box */}
               <div className="bg-accent-primary/5 border border-accent-primary/20 rounded-xl p-4">
                 <p className="text-xs text-text-secondary">
-                  <span className="font-bold text-accent-primary">💡 Bilgi:</span> Bu ayarlar oran analizindeki tam ve benzer eşleşmeleri etkiler. Akıllı kupon, skor tahmini sayfasındaki favori ve beraberlik kurallarını kullanır.
+                  <span className="font-bold text-accent-primary">💡 Bilgi:</span> Bu iki tolerans yalnızca oran analizindeki tam ve benzer eşleşmeleri etkiler. Akıllı kupon seçiciliği yukarıdaki ayrı ayardan yönetilir.
                 </p>
               </div>
 

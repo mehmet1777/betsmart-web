@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Check, ChevronRight, Circle, X, Sparkles, Ticket, Target } from 'lucide-react';
+import { getSmartCouponFilterOption, type SmartCouponFilterMode } from '@/lib/smartCouponFilter';
 
 export interface SmartCouponRecommendation {
   match: {
@@ -32,6 +33,7 @@ interface SmartCouponModalProps {
   onClose: () => void;
   recommendations: SmartCouponRecommendation[];
   analyzedCount: number;
+  filterMode: SmartCouponFilterMode;
   onAddToCoupon: (recommendations: SmartCouponRecommendation[]) => void;
 }
 
@@ -46,6 +48,7 @@ export default function SmartCouponModal({
   onClose,
   recommendations,
   analyzedCount,
+  filterMode,
   onAddToCoupon,
 }: SmartCouponModalProps) {
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
@@ -59,6 +62,7 @@ export default function SmartCouponModal({
 
   const selectedRecommendations = recommendations.filter((item) => selectedIds.has(item.match.id));
   const totalOdds = selectedRecommendations.reduce((total, item) => total * item.recommended_odds, 1);
+  const filterOption = getSmartCouponFilterOption(filterMode);
 
   const toggleSelection = (matchId: number) => {
     setSelectedIds((current) => {
@@ -103,7 +107,10 @@ export default function SmartCouponModal({
           ) : (
             <div className="space-y-3">
               <div className="rounded-xl border border-[#8B5CF6]/25 bg-[#171633] px-3 py-2.5 text-xs text-[#C8C5DE]">
-                Maçlar skor tahmini sayfasındaki favori/beraberlik kurallarıyla sıralandı. Toplam gol filtresi uygulanmadı.
+                {filterMode === 'all'
+                  ? 'Bültendeki tüm maçlar skor tahmini sayfasındaki mevcut favori/beraberlik kurallarıyla analiz edildi. Ek seçicilik filtresi uygulanmadı.'
+                  : `${filterOption.label}: ${filterOption.description}. Yalnızca bu eşikleri geçen favoriler gösterilir; beraberlik seçimleri bu kademelerde listelenmez.`}
+                {' '}Toplam gol filtresi uygulanmadı.
               </div>
               {recommendations.map((item) => {
                 const selected = selectedIds.has(item.match.id);

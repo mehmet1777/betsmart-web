@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { getGoalProfileCalculation, type GoalFavorite } from '@/lib/goalFavorite';
+import {
+  DEFAULT_SMART_COUPON_FILTER_MODE,
+  getSmartCouponFilterOption,
+  isSmartCouponFilterMode,
+} from '@/lib/smartCouponFilter';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -62,6 +67,10 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const matches = Array.isArray(body?.matches) ? body.matches as MatchInput[] : [];
+    const filterMode = isSmartCouponFilterMode(body?.filter_mode)
+      ? body.filter_mode
+      : DEFAULT_SMART_COUPON_FILTER_MODE;
+    const filterOption = getSmartCouponFilterOption(filterMode);
 
     if (matches.length === 0) {
       return NextResponse.json({ success: false, error: 'Maç listesi boş' }, { status: 400 });
@@ -117,6 +126,23 @@ export async function POST(request: NextRequest) {
       if (!calculation) continue;
       analyzedCount += 1;
 
+      // Selective modes are calibrated on decisive favorite picks. Keep the
+      // existing balanced/favorite output untouched only in the default mode.
+      if (filterMode !== 'all') {
+        if (calculation.favorite === 'draw') continue;
+
+        const isHomeFavorite = calculation.favorite === 'home';
+        const attackAdvantage = isHomeFavorite
+          ? calculation.selectedHomeAttack - calculation.selectedAwayAttack
+          : calculation.selectedAwayAttack - calculation.selectedHomeAttack;
+        const defenseAdvantage = isHomeFavorite
+          ? calculation.selectedAwayConceded - calculation.selectedHomeConceded
+          : calculation.selectedHomeConceded - calculation.selectedAwayConceded;
+
+        if (attackAdvantage + 1e-9 < (filterOption.attackMin ?? 0)
+          || defenseAdvantage + 1e-9 < (filterOption.defenseMin ?? 0)) continue;
+      }
+
       const recommendation = calculation.favorite === 'home'
         ? 'MS1'
         : calculation.favorite === 'away'
@@ -160,6 +186,7 @@ export async function POST(request: NextRequest) {
       success: true,
       analyzed_count: analyzedCount,
       recommended_count: recommendations.length,
+      filter_mode: filterMode,
       recommendations,
     });
   } catch (error) {

@@ -16,6 +16,12 @@ import PWAInstallPrompt from '@/components/PWAInstallPrompt';
 import SearchModal from '@/components/SearchModal';
 import OddsAnalysisModal from '@/components/OddsAnalysisModal';
 import { BetSelection, Match, getLeagueName } from '@/types';
+import {
+  DEFAULT_SMART_COUPON_FILTER_MODE,
+  isSmartCouponFilterMode,
+  SMART_COUPON_FILTER_STORAGE_KEY,
+  type SmartCouponFilterMode,
+} from '@/lib/smartCouponFilter';
 
 const LEAGUE_ICONS: Record<number, string> = {
   1000001862: '⚽',
@@ -51,11 +57,14 @@ export default function Home() {
   const [analyzing, setAnalyzing] = useState(false);
   const [smartRecommendations, setSmartRecommendations] = useState<any[]>([]);
   const [analyzedCount, setAnalyzedCount] = useState(0);
+  const [smartCouponFilterMode, setSmartCouponFilterMode] = useState<SmartCouponFilterMode>(DEFAULT_SMART_COUPON_FILTER_MODE);
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   const [selectedMatchForAnalysis, setSelectedMatchForAnalysis] = useState<Match | null>(null);
 
   useEffect(() => {
     // İlk yükleme - loader göster
+    const storedSmartCouponFilter = localStorage.getItem(SMART_COUPON_FILTER_STORAGE_KEY);
+    if (isSmartCouponFilterMode(storedSmartCouponFilter)) setSmartCouponFilterMode(storedSmartCouponFilter);
     loadMatches(true);
     
     // AUTO-REFRESH KALDIRILDI - Vercel limiti için
@@ -335,7 +344,7 @@ export default function Home() {
       if (filteredMatches.length === 0 || analyzing) return;
 
       // Yeni favori/denge modeli için eski oran-eşleşme cache'ini kullanma.
-      const cacheKey = `smartAnalysis_favorite_v1_${selectedDate}`;
+      const cacheKey = `smartAnalysis_favorite_v2_${selectedDate}_${smartCouponFilterMode}`;
       
       // Cache kontrolü - 90 dakika (backend ile senkron)
       const CACHE_DURATION = 90 * 60 * 1000; // 90 dakika
@@ -392,7 +401,7 @@ export default function Home() {
         const response = await fetch('/api/smart-coupon', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ matches: matchData })
+          body: JSON.stringify({ matches: matchData, filter_mode: smartCouponFilterMode })
         });
 
         if (response.ok) {
@@ -431,7 +440,7 @@ export default function Home() {
     }, 1000);
 
     return () => clearTimeout(timer);
-  }, [selectedDate, filteredMatches.length]);
+  }, [selectedDate, filteredMatches.length, smartCouponFilterMode]);
   
   console.log('🔍 Filter mode:', filterMode);
   console.log('📊 Total matches:', matches.length);
@@ -645,6 +654,7 @@ export default function Home() {
         onClose={() => setIsSmartCouponOpen(false)}
         recommendations={smartRecommendations}
         analyzedCount={analyzedCount}
+        filterMode={smartCouponFilterMode}
         onAddToCoupon={handleSmartCouponAdd}
       />
 
